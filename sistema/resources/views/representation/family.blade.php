@@ -9,7 +9,12 @@
             @endforeach
         </ul>
         @if(auth()->user()->demo_code === null)
-            <div><x-ui.button :href="route('accounts.request')" variant="secondary" icon="list">Acompanhar meus pedidos</x-ui.button></div>
+            <div class="account-actions">
+                @if(in_array(\App\Representation\FamilyPower::Enroll, $powers, true))
+                    <x-ui.button :href="route('enrollment.family.index')" icon="list">Minhas matrículas</x-ui.button>
+                @endif
+                <x-ui.button :href="route('accounts.request')" variant="secondary" icon="list">Acompanhar meus pedidos</x-ui.button>
+            </div>
         @endif
     </article>
 @endsection

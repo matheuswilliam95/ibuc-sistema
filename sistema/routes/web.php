@@ -17,6 +17,7 @@ if (app()->environment(['local', 'testing'])) {
     Route::get('/jornadas', fn () => view('journeys', ['preview' => JourneyPreview::data()]))->name('journeys');
     require __DIR__.'/accounts.php';
     require __DIR__.'/representation.php';
+    require __DIR__.'/enrollment.php';
     Route::middleware(EnsureStructureDemo::class)->group(function () {
         Route::get('/acessos/demonstracao', [AccessContextController::class, 'demo'])->name('access.demo');
         Route::post('/acessos/demonstracao', [AccessContextController::class, 'enterDemo'])->name('access.enter-demo');

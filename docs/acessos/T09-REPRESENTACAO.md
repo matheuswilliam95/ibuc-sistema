@@ -44,4 +44,4 @@ Execute `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test
 
 A avaliação usa códigos de atendimento fictícios associados ao núcleo do convite. A designação operacional da secretaria, a conferência documental, a guarda de evidências e o procedimento presencial de retirada dependem das decisões D03 e D06 e do aceite da direção. A demonstração registra referências `DEMO-` e fica restrita aos ambientes locais de desenvolvimento e teste. [Regras propostas na T03](../governanca/responsabilidade-e-autorizacoes.md).
 
-A próxima entrega é a **T10**, que usará o poder de solicitar matrícula e manterá a aprovação por turma e módulo como decisão própria.
+O poder de solicitar matrícula habilita o fluxo familiar da T10, com análise separada pela secretaria da turma e do módulo. [Roteiro de matrícula](../organizacao/T10-MATRICULAS.md).

@@ -97,10 +97,7 @@ final class AccessControl
             }
             abort_unless($binding->scope !== 'global' && in_array('students.view', RoleCatalog::permissions($binding->role), true), 403);
 
-            return Person::whereHas('classroomLinks', function (Builder $query) use ($user, $context) {
-                $query->where('starts_at', '<=', now())->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-                    ->whereIn('classroom_id', $this->query($user, $context, Classroom::class)->select('classrooms.id'));
-            });
+            return Person::inClassroomsAt($this->query($user, $context, Classroom::class)->select('classrooms.id'), now());
         }
         abort_unless($binding instanceof AccessAssignment && in_array('structure.view', RoleCatalog::permissions($binding->role), true), 403);
         abort_unless(in_array($model, [Region::class, LocalUnit::class, Classroom::class, ModuleOffering::class, CurriculumEdition::class, CurriculumModule::class, Level::class, PedagogicalRule::class], true), 403);

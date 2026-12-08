@@ -73,7 +73,7 @@ O seeder usa as faixas escolhidas pelo usuário: N1 2–5, N2 6–8, N3 9–11 e
 
 Os regulamentos criados pela tela começam com decisões e vigência vazias. Uma edição em rascunho pode estar incompleta: a T06 impede sobreposição, mas a conferência de cobertura completa, aprovação, publicação e imutabilidade de versão adotada entrará antes da matrícula real. Não há enquadramento automático por idade.
 
-As datas de fevereiro–abril de 2027, 12 lições, capacidades de 25/50 e nomes do cenário são exemplos, sem confirmação de calendário, lotação ou conteúdo oficial. Capacidade é planejamento; ainda não há matrícula, ocupação de vaga ou soma operacional de vagas por oferta. T10 implementará essas regras após as decisões pertinentes.
+As datas de fevereiro–abril de 2027, 12 lições, capacidades de 25/50 e nomes do cenário são exemplos, sem confirmação de calendário, lotação ou conteúdo oficial. A T10 usa ofertas fictícias próprias para verificar a ocupação de vagas por turma e por oferta, mantendo os rascunhos dessa estrutura em avaliação. [Matrículas](T10-MATRICULAS.md).
 
 ## 5. Executar no Windows com PostgreSQL isolado
 

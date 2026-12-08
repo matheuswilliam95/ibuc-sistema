@@ -14,6 +14,7 @@ return [
     'array' => 'Selecione opções válidas para :attribute.',
     'required_if' => 'Informe :attribute.',
     'accepted_if' => 'Confirme a indicação do responsável para registrar a retirada.',
+    'accepted' => 'Confirme :attribute para continuar.',
     'date_format' => 'Informe uma data válida para :attribute.',
     'after' => 'A data de término precisa ser posterior ao início.',
     'min' => [
@@ -43,5 +44,9 @@ return [
         'ends_on' => 'a data de término',
         'kind' => 'o tipo de contato',
         'power' => 'o poder em revisão',
+        'classroom_id' => 'a turma',
+        'transfer_reason' => 'o motivo da transferência',
+        'confirmed' => 'o início do módulo',
+        'status' => 'a situação',
     ],
 ];

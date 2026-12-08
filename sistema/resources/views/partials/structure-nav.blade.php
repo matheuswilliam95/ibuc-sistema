@@ -26,8 +26,18 @@
             <x-ui.icon name="users" /><span>Representação</span>
         </a>
     @endif
+    @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'enrollments.manage'))
+        <a href="{{ route('enrollment.staff.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'enrollments']) @if($pageKey === 'enrollments') aria-current="page" @endif>
+            <x-ui.icon name="list" /><span>Matrículas</span>
+        </a>
+    @endif
     @elseif($currentContext?->kind === 'family')
-    <a href="{{ route('access.family') }}" class="nav-link is-active" aria-current="page"><x-ui.icon name="user" /><span>Meu dependente</span></a>
+    <a href="{{ route('access.family') }}" @class(['nav-link', 'is-active' => $pageKey === 'people']) @if($pageKey === 'people') aria-current="page" @endif><x-ui.icon name="user" /><span>Meu dependente</span></a>
+    @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'enrollments.request'))
+        <a href="{{ route('enrollment.family.index') }}" @class(['nav-link', 'is-active' => $pageKey === 'family-enrollment']) @if($pageKey === 'family-enrollment') aria-current="page" @endif>
+            <x-ui.icon name="list" /><span>Minhas matrículas</span>
+        </a>
+    @endif
     @endif
     @if(auth()->check())
     <a href="{{ route('access.contexts') }}" @class(['nav-link', 'is-active' => $pageKey === 'contexts']) @if($pageKey === 'contexts') aria-current="page" @endif><x-ui.icon name="users" /><span>Trocar contexto</span></a>

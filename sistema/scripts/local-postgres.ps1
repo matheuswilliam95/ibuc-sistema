@@ -112,7 +112,7 @@ if ($Action -eq 'Test') {
 } elseif ($Action -eq 'Prepare') {
     & php artisan migrate --force
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    & php artisan db:seed --class=AccountEntryDemoSeeder --force
+    & php artisan db:seed --class=EnrollmentDemoSeeder --force
 } else {
     & php artisan serve --host=127.0.0.1 "--port=$HttpPort" --no-reload
 }

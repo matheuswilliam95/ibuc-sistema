@@ -21,7 +21,7 @@ final class RoleCatalog
             'teacher' => [...$view, 'students.view', 'activities.manage', 'attendance.manage'],
             'assistant' => [...$view, 'students.view', 'attendance.draft'],
             'coordinator' => [...$view, 'students.view'],
-            'secretary' => [...$view, 'students.view', 'invitations.manage'],
+            'secretary' => [...$view, 'students.view', 'invitations.manage', 'enrollments.manage'],
             default => [],
         };
     }

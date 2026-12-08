@@ -121,7 +121,7 @@ A conclusão registra edição/módulo, lições reconhecidas, avaliações apli
 
 ## 7. Casos preparados para validação
 
-Resultados esperados da proposta, ainda sem implementação/teste funcional no Laravel.
+Os resultados são critérios da proposta. Os cenários P05, P06 e P07 foram exercitados no PostgreSQL com as ofertas fictícias da T10. [Matrículas](../organizacao/T10-MATRICULAS.md).
 
 | Caso | Situação fictícia | Resultado esperado |
 |---|---|---|

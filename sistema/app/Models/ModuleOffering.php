@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -11,7 +14,27 @@ class ModuleOffering extends RegionalModel
 
     protected function casts(): array
     {
-        return ['starts_on' => 'immutable_date', 'ends_on' => 'immutable_date', 'actual_started_at' => 'immutable_datetime', 'capacity' => 'integer'];
+        return ['starts_on' => 'immutable_date', 'ends_on' => 'immutable_date', 'actual_started_at' => 'immutable_datetime',
+            'capacity' => 'integer', 'enrollment_demo' => 'boolean'];
+    }
+
+    public function scopeEnrollmentDemo(Builder $query): Builder
+    {
+        return $query->where('enrollment_demo', true);
+    }
+
+    public function enrollmentEndsAt(): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->ends_on->toDateString(), $this->timezone)->addDay();
+    }
+
+    public function enrollmentWaitingReason(CarbonInterface $instant): ?string
+    {
+        return match (true) {
+            $this->enrollmentEndsAt() <= $instant => 'closed',
+            $this->actual_started_at !== null && $this->actual_started_at <= $instant => 'started',
+            default => null,
+        };
     }
 
     public function region(): BelongsTo

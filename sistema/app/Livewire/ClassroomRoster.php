@@ -66,8 +66,7 @@ class ClassroomRoster extends Component
     private function people(AccessContext $context, Classroom $classroom): Builder
     {
         return app(AccessControl::class)->query(auth()->user(), $context, Person::class)
-            ->whereHas('classroomLinks', fn ($q) => $q->where('classroom_id', $classroom->id)->where('starts_at', '<=', now())
-                ->where(fn ($period) => $period->whereNull('ends_at')->orWhere('ends_at', '>', now())));
+            ->inClassroomsAt($classroom->id, now());
     }
 
     public function render(): View
