@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,6 +23,14 @@ class ClassroomPersonLink extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'person_id');
+    }
+
+    public function scopeEffectiveAt(Builder $query, CarbonInterface $instant): Builder
+    {
+        $time = $instant->format('Y-m-d H:i:s.uP');
+
+        return $query->where('starts_at', '<=', $time)
+            ->where(fn (Builder $period) => $period->whereNull('ends_at')->orWhere('ends_at', '>', $time));
     }
 
     public function classroom(): BelongsTo

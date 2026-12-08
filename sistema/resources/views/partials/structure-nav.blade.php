@@ -10,6 +10,14 @@
     ] as $key => [$route, $label, $icon])
     <a href="{{ route($route, ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === $key]) @if($pageKey === $key) aria-current="page" @endif><x-ui.icon :name="$icon" /><span>{{ $label }}</span></a>
     @endforeach
+    @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'students.view'))
+        <a href="{{ route('profiles.students.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'students']) @if($pageKey === 'students') aria-current="page" @endif>
+            <x-ui.icon name="user" /><span>Alunos</span>
+        </a>
+    @endif
+    <a href="{{ route('profiles.collaborators.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'collaborators']) @if($pageKey === 'collaborators') aria-current="page" @endif>
+        <x-ui.icon name="users" /><span>Colaboradores</span>
+    </a>
     @if($canCreateStructure ?? false)
     <a href="{{ route('structure.create.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'create']) @if($pageKey === 'create') aria-current="page" @endif><x-ui.icon name="text" /><span>Novo cadastro</span></a>
     @endif
@@ -32,7 +40,7 @@
         </a>
     @endif
     @elseif($currentContext?->kind === 'family')
-    <a href="{{ route('access.family') }}" @class(['nav-link', 'is-active' => $pageKey === 'people']) @if($pageKey === 'people') aria-current="page" @endif><x-ui.icon name="user" /><span>Meu dependente</span></a>
+    <a href="{{ route('access.family') }}" @class(['nav-link', 'is-active' => in_array($pageKey, ['people', 'students'], true)]) @if(in_array($pageKey, ['people', 'students'], true)) aria-current="page" @endif><x-ui.icon name="user" /><span>Meu dependente</span></a>
     @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'enrollments.request'))
         <a href="{{ route('enrollment.family.index') }}" @class(['nav-link', 'is-active' => $pageKey === 'family-enrollment']) @if($pageKey === 'family-enrollment') aria-current="page" @endif>
             <x-ui.icon name="list" /><span>Minhas matrículas</span>

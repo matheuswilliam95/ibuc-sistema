@@ -26,10 +26,10 @@ if (app()->environment(['local', 'testing'])) {
         Route::post('/acessos/sair', [AccessContextController::class, 'logout'])->name('access.logout');
     });
     Route::middleware([EnsureStructureDemo::class, EnsureCommunityAccount::class, RequireAccessContext::class])->group(function () {
+        require __DIR__.'/profiles.php';
         Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');
         Route::post('/acessos/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revoke'])->whereNumber('assignment')->name('access.revoke');
         Route::get('/estrutura/turmas/{classroom}/alunos', [ProtectedPeopleController::class, 'roster'])->whereNumber('classroom')->name('access.roster');
-        Route::get('/pessoas/{person}', [ProtectedPeopleController::class, 'person'])->whereNumber('person')->name('access.person');
         Route::get('/familia/dependente', [ProtectedPeopleController::class, 'family'])->name('access.family');
         Route::get('/estrutura', [StructureController::class, 'index'])->name('structure.index');
         Route::get('/estrutura/nucleos', [StructureController::class, 'units'])->name('structure.units');

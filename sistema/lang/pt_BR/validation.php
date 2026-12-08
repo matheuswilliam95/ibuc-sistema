@@ -17,6 +17,8 @@ return [
     'accepted' => 'Confirme :attribute para continuar.',
     'date_format' => 'Informe uma data válida para :attribute.',
     'after' => 'A data de término precisa ser posterior ao início.',
+    'before_or_equal' => 'Informe uma data válida para :attribute.',
+    'required_with' => 'Informe :attribute.',
     'min' => [
         'numeric' => 'Selecione uma opção válida para :attribute.',
         'string' => 'Use pelo menos :min caracteres em :attribute.',
@@ -48,5 +50,11 @@ return [
         'transfer_reason' => 'o motivo da transferência',
         'confirmed' => 'o início do módulo',
         'status' => 'a situação',
+        'birth_date' => 'a data de nascimento',
+        'city' => 'a cidade',
+        'state' => 'a UF',
+        'phone' => 'o telefone',
+        'phones.*' => 'o telefone do responsável',
+        'preferred_name' => 'o nome de preferência',
     ],
 ];

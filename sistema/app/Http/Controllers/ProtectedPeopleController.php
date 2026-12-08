@@ -36,15 +36,6 @@ final class ProtectedPeopleController extends Controller
         return view('access.roster', $this->data($request, 'Alunos da turma') + ['classroom' => $record]);
     }
 
-    public function person(Request $request, int $person): View
-    {
-        $context = app(AccessControl::class)->current($request->user());
-        $record = app(AccessControl::class)->query($request->user(), $context, Person::class)->select('id', 'name')->findOrFail($person);
-        Gate::forUser($request->user())->authorize('view', [$record, $context]);
-
-        return view('access.person', $this->data($request, 'Acompanhamento') + ['person' => $record]);
-    }
-
     public function family(Request $request): View
     {
         $access = app(AccessControl::class);

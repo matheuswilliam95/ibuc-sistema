@@ -34,8 +34,16 @@ class Person extends Model
                 // Legacy T07 examples illustrate access until a T10 period begins.
                 ->orWhere(fn (Builder $demo) => $demo->whereDoesntHave('enrollments', fn (Builder $enrollments) => $enrollments
                     ->where('starts_at', '<=', $time))->whereHas('classroomLinks', fn (Builder $links) => $links
-                    ->whereIn('classroom_id', $classroomIds)->where('starts_at', '<=', $time)
-                    ->where(fn (Builder $period) => $period->whereNull('ends_at')->orWhere('ends_at', '>', $time))));
+                    ->effectiveAt($instant)->whereIn('classroom_id', $classroomIds)));
         });
+    }
+
+    public function classroomIdsAt(CarbonInterface $instant): Builder
+    {
+        if ($this->enrollments()->where('starts_at', '<=', $instant->format('Y-m-d H:i:s.uP'))->exists()) {
+            return $this->enrollments()->effectiveAt($instant)->select('classroom_id')->getQuery();
+        }
+
+        return $this->classroomLinks()->effectiveAt($instant)->select('classroom_id')->getQuery();
     }
 }

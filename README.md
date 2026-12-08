@@ -2,7 +2,7 @@
 
 Sistema em desenvolvimento para aproximar famílias, colaboradores e igrejas participantes do IBUC. O projeto prevê administrações regionais independentes, comunicação com confirmação de ciência, agenda, presença e acompanhamento pedagógico.
 
-A aplicação apresenta a identidade visual em Laravel e três jornadas interativas com estado temporário no navegador. A T06 acrescenta cadastros de organização e currículo no PostgreSQL local. A T07 protege consultas e gravações por papel, escopo, vigência e contexto. A T08 implementa a entrada por convite com confirmação de e-mail, recuperação de senha e MFA para a equipe. A T09 acrescenta a conferência da representação pela secretaria e os poderes por dependente. A T10 acrescenta solicitações de matrícula, decisões por turma e módulo, fila de espera e transferências com histórico.
+A aplicação apresenta a identidade visual em Laravel e três jornadas interativas com estado temporário no navegador. A T06 acrescenta cadastros de organização e currículo no PostgreSQL local. A T07 protege consultas e gravações por papel, escopo, vigência e contexto. A T08 implementa a entrada por convite com confirmação de e-mail, recuperação de senha e MFA para a equipe. A T09 acrescenta a conferência da representação pela secretaria e os poderes por dependente. A T10 acrescenta solicitações de matrícula, decisões por turma e módulo, fila de espera e transferências com histórico. A T11 acrescenta telas próprias para perfis de alunos e colaboradores.
 
 ![Identidade visual no computador](docs/identidade-visual/previa-inicial.jpg)
 
@@ -68,11 +68,13 @@ Na T09, a família abre **Solicitar vínculo** em **Meu pedido**. A secretaria d
 
 Na T10, o contexto familiar com poder de matrícula abre **Minhas matrículas**. No contexto da secretaria, **Matrículas** reúne links para as telas de solicitações, histórico e ofertas. [Roteiro e telas da T10](docs/organizacao/T10-MATRICULAS.md).
 
+Na T11, entre como **Eva** na demonstração e use as entradas **Alunos** e **Colaboradores**. A ficha de Lia exemplifica dois responsáveis. A ficha de Ana mostra função, lotação e turma. [Roteiro e telas da T11](docs/organizacao/T11-PERFIS.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. Organização, controle de acesso, entrada restrita, representação familiar e matrícula estão em avaliação local. O próximo trabalho é a **T11**, para perfis de alunos e colaboradores.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. Organização, controle de acesso, entrada restrita, representação, matrícula e perfis estão em avaliação local. O próximo trabalho é a **T12**, para convites e atribuições de colaboradores.
 
 | Material | Conteúdo |
 |---|---|
@@ -93,6 +95,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Entrada restrita](docs/acessos/T08-ENTRADA-RESTRITA.md) | T08: convite, contato verificado, pedido pendente, recuperação e MFA |
 | [Representação familiar](docs/acessos/T09-REPRESENTACAO.md) | T09: conferência, poderes por dependente, revisão de guarda e contatos de apoio |
 | [Matrículas](docs/organizacao/T10-MATRICULAS.md) | T10: solicitação, aprovação, capacidade, espera e transferência por turma e módulo |
+| [Perfis](docs/organizacao/T11-PERFIS.md) | T11: alunos, colaboradores, responsáveis e acesso por finalidade |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 
@@ -107,6 +110,6 @@ php vendor/bin/pint --test
 npm run build
 ```
 
-Para incluir os testes PostgreSQL de estrutura, autorização, entrada restrita, representação e matrícula, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Use `-Filter AccountEntryTest` para a T08, `-Filter RepresentationTest` para a T09 ou `-Filter EnrollmentTest` para a T10. A execução comum do PHP sinaliza como ignorados os casos que exigem a base dedicada.
+Para incluir os testes PostgreSQL, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Use `-Filter ProfileTest` para repetir os testes da T11. A execução comum do PHP sinaliza como ignorados os casos que exigem a base dedicada.
 
 As instruções de desenvolvimento estão em [AGENTS.md](AGENTS.md). Credenciais, dependências, logs, banco de dados e arquivos gerados ficam fora do versionamento. A identidade e os materiais institucionais mantêm os direitos de seus respectivos titulares.

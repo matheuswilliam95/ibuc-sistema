@@ -42,4 +42,4 @@ Execute `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test
 
 As autorizações e ofertas habilitadas pertencem à demonstração local. Corte etário, adoção da versão pedagógica, equivalência de lições e mudanças em módulo em andamento ou entre núcleos seguem em validação institucional. [Propostas da T02](../governanca/regras-pedagogicas.md).
 
-A próxima entrega prevista é a **T11**, com perfis distintos para alunos e colaboradores e controles de acesso por finalidade.
+Os vínculos vigentes da matrícula servem à consulta de turma no perfil do aluno. [Perfis da T11](T11-PERFIS.md).
