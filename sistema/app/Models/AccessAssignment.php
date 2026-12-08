@@ -16,7 +16,8 @@ class AccessAssignment extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'is_substitute' => 'boolean'];
+        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'is_substitute' => 'boolean',
+            'representation_designated_at' => 'immutable_datetime'];
     }
 
     public function scopeInEffect(Builder $query): Builder

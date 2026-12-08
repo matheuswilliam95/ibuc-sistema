@@ -2,7 +2,7 @@
 
 Sistema em desenvolvimento para aproximar famílias, colaboradores e igrejas participantes do IBUC. O projeto prevê administrações regionais independentes, comunicação com confirmação de ciência, agenda, presença e acompanhamento pedagógico.
 
-A aplicação apresenta a identidade visual em Laravel e três jornadas interativas com estado temporário no navegador. A T06 acrescenta cadastros de organização e currículo no PostgreSQL local. A T07 protege consultas e gravações por papel, escopo, vigência e contexto. A T08 implementa a entrada por convite com confirmação de e-mail, recuperação de senha e MFA para a equipe.
+A aplicação apresenta a identidade visual em Laravel e três jornadas interativas com estado temporário no navegador. A T06 acrescenta cadastros de organização e currículo no PostgreSQL local. A T07 protege consultas e gravações por papel, escopo, vigência e contexto. A T08 implementa a entrada por convite com confirmação de e-mail, recuperação de senha e MFA para a equipe. A T09 acrescenta a conferência da representação pela secretaria e os poderes por dependente.
 
 ![Identidade visual no computador](docs/identidade-visual/previa-inicial.jpg)
 
@@ -64,11 +64,13 @@ O auxiliar mantém banco, credenciais, sessões e dados fora do projeto/OneDrive
 
 Para avaliar a T08, abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Na caixa de demonstração, consulte `familia.t08@example.invalid` e abra o convite do Núcleo Jardim, com código **JARDIM**. O [guia da T08](docs/acessos/T08-ENTRADA-RESTRITA.md) mostra como confirmar o contato, recuperar o acesso e entrar como equipe com MFA. A demonstração aceita endereços fictícios e usa uma caixa de e-mail local.
 
+Na T09, a família abre **Solicitar vínculo** em **Meu pedido**. A secretaria designada confere o caso em **Representação**. Use `LIA` ou `MATEUS` para avaliar pedidos fictícios do Núcleo Jardim. [Roteiro e telas da T09](docs/acessos/T09-REPRESENTACAO.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. Organização, controle de acesso e entrada restrita estão em avaliação local. O próximo trabalho é a **T09**, para verificação da representação e poderes por dependente.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. Organização, controle de acesso, entrada restrita e representação familiar estão em avaliação local. O próximo trabalho é a **T10**, para solicitação e aprovação de matrícula por turma e módulo.
 
 | Material | Conteúdo |
 |---|---|
@@ -87,6 +89,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Organização e currículo](docs/organizacao/T06-ESTRUTURA.md) | T06: modelo PostgreSQL, oito cadastros locais, isolamento dos testes e evidências da interface |
 | [Controle de acesso](docs/acessos/T07-CONTROLE-DE-ACESSO.md) | T07: papéis, escopo, vigência, contextos, Policies e proteção Livewire |
 | [Entrada restrita](docs/acessos/T08-ENTRADA-RESTRITA.md) | T08: convite, contato verificado, pedido pendente, recuperação e MFA |
+| [Representação familiar](docs/acessos/T09-REPRESENTACAO.md) | T09: conferência, poderes por dependente, revisão de guarda e contatos de apoio |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 
@@ -101,6 +104,6 @@ php vendor/bin/pint --test
 npm run build
 ```
 
-Para incluir os testes PostgreSQL de estrutura, autorização e entrada restrita, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Use `-Filter AccountEntryTest` para repetir só os casos da T08. A execução comum do PHP sinaliza como ignorados os casos que exigem a base dedicada.
+Para incluir os testes PostgreSQL de estrutura, autorização, entrada restrita e representação, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Use `-Filter AccountEntryTest` para a T08 ou `-Filter RepresentationTest` para a T09. A execução comum do PHP sinaliza como ignorados os casos que exigem a base dedicada.
 
 As instruções de desenvolvimento estão em [AGENTS.md](AGENTS.md). Credenciais, dependências, logs, banco de dados e arquivos gerados ficam fora do versionamento. A identidade e os materiais institucionais mantêm os direitos de seus respectivos titulares.

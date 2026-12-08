@@ -14,6 +14,7 @@ use App\Models\PedagogicalRule;
 use App\Models\Person;
 use App\Models\Region;
 use App\Models\User;
+use App\Representation\FamilyPower;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,10 @@ final class AccessControl
     public function resolve(User $user, AccessContext $context): AccessAssignment|GuardianLink
     {
         abort_unless($context->userId === $user->id, 403);
-        $accountQuery = User::whereKey($user->id)->where('is_active', true)->whereDoesntHave('registrationRequest');
+        $accountQuery = User::whereKey($user->id)->where('is_active', true);
+        if ($context->kind === 'assignment') {
+            $accountQuery->whereDoesntHave('registrationRequest');
+        }
         if (DB::transactionLevel() > 0) {
             $accountQuery->sharedLock();
         }
@@ -36,10 +40,7 @@ final class AccessControl
             $query = AccessAssignment::inEffect()->whereKey($context->id)->where('user_id', $account->id);
         } else {
             abort_unless($account->person_id, 403);
-            $query = GuardianLink::whereKey($context->id)->where('guardian_person_id', $account->person_id)
-                ->where('status', 'verified')->where('can_view', true)->whereNull('revoked_at')
-                ->where('verified_at', '<=', now())->where('starts_at', '<=', now())
-                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()));
+            $query = $this->familyLinks($account)->whereKey($context->id);
         }
         if (DB::transactionLevel() > 0) {
             $query->sharedLock();
@@ -65,9 +66,24 @@ final class AccessControl
     public function permits(User $user, AccessContext $context, string $ability): bool
     {
         $binding = $this->resolve($user, $context);
+        if ($binding instanceof GuardianLink) {
+            $power = FamilyPower::forAbility($ability);
 
-        return $binding instanceof GuardianLink ? $ability === 'dependents.view'
-            : in_array($ability, RoleCatalog::permissions($binding->role), true);
+            return $power !== null && $binding->allows($power);
+        }
+        if ($ability === 'representation.verify') {
+            return $user->demo_code === null && $user->hasVerifiedEmail() && $binding->role === 'secretary'
+                && $binding->representation_designated_at !== null && $binding->representation_designated_at <= now();
+        }
+
+        return in_array($ability, RoleCatalog::permissions($binding->role), true);
+    }
+
+    public function permitsForDependent(User $user, AccessContext $context, FamilyPower $power, int $dependentId): bool
+    {
+        $binding = $this->resolve($user, $context);
+
+        return $binding instanceof GuardianLink && $binding->dependent_person_id === $dependentId && $binding->allows($power);
     }
 
     public function query(User $user, AccessContext $context, string $model): Builder
@@ -75,6 +91,8 @@ final class AccessControl
         $binding = $this->resolve($user, $context);
         if ($model === Person::class) {
             if ($binding instanceof GuardianLink) {
+                abort_unless($binding->allows(FamilyPower::View), 403);
+
                 return Person::whereKey($binding->dependent_person_id);
             }
             abort_unless($binding->scope !== 'global' && in_array('students.view', RoleCatalog::permissions($binding->role), true), 403);
@@ -146,7 +164,8 @@ final class AccessControl
     {
         $binding = $this->resolve($user, $context);
         if ($binding instanceof GuardianLink) {
-            return 'Responsável por '.$binding->dependent->name;
+            return $binding->allows(FamilyPower::View) ? 'Responsável por '.$binding->dependent->name
+                : 'Vínculo familiar · pedido '.$binding->representationRequest?->id;
         }
         $scopeLabel = match ($binding->scope) {
             'global' => 'Estrutura global', 'region' => $binding->region->name,
@@ -159,11 +178,12 @@ final class AccessControl
 
     public function contexts(User $user): array
     {
-        abort_unless(User::whereKey($user->id)->where('is_active', true)->exists(), 403);
-        $refs = AccessAssignment::where('user_id', $user->id)->pluck('id')->map(fn ($id) => new AccessContext($user->id, 'assignment', $id))->all();
-        $personId = User::whereKey($user->id)->value('person_id');
-        if ($personId) {
-            foreach (GuardianLink::where('guardian_person_id', $personId)->pluck('id') as $id) {
+        $account = User::whereKey($user->id)->where('is_active', true)->first();
+        abort_unless($account, 403);
+        $refs = $account->registrationRequest()->exists() ? []
+            : AccessAssignment::where('user_id', $user->id)->pluck('id')->map(fn ($id) => new AccessContext($user->id, 'assignment', $id))->all();
+        if ($account->person_id) {
+            foreach ($this->familyLinks($account)->pluck('id') as $id) {
                 $refs[] = new AccessContext($user->id, 'family', $id);
             }
         }
@@ -180,5 +200,21 @@ final class AccessControl
         }
 
         return $result;
+    }
+
+    public function hasFamilyContext(User $account): bool
+    {
+        return $account->person_id !== null && $this->familyLinks($account)->exists();
+    }
+
+    private function familyLinks(User $account): Builder
+    {
+        $links = GuardianLink::forFamilyContext()->where('guardian_person_id', $account->person_id);
+        if ($account->demo_code === null) {
+            $links->whereHas('representationRequest', fn (Builder $review) => $review->where('status', 'approved')
+                ->whereHas('registrationRequest', fn (Builder $registration) => $registration->where('user_id', $account->id)));
+        }
+
+        return $links;
     }
 }

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Access\AccessControl;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
+use App\Models\GuardianLink;
 use App\Models\Person;
+use App\Representation\FamilyPower;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -45,11 +47,17 @@ final class ProtectedPeopleController extends Controller
 
     public function family(Request $request): View
     {
-        $context = app(AccessControl::class)->current($request->user());
-        abort_unless($context->kind === 'family', 403);
-        $person = app(AccessControl::class)->query($request->user(), $context, Person::class)->select('id', 'name')->firstOrFail();
-        Gate::forUser($request->user())->authorize('view', [$person, $context]);
+        $access = app(AccessControl::class);
+        $context = $access->current($request->user());
+        $link = $access->resolve($request->user(), $context);
+        abort_unless($link instanceof GuardianLink, 403);
+        $powers = array_filter(FamilyPower::cases(), fn (FamilyPower $power) => $link->allows($power));
+        $person = null;
+        if (in_array(FamilyPower::View, $powers, true)) {
+            $person = $access->query($request->user(), $context, Person::class)->select('id', 'name')->firstOrFail();
+            Gate::forUser($request->user())->authorize('view', [$person, $context]);
+        }
 
-        return view('access.person', $this->data($request, 'Meu dependente') + ['person' => $person]);
+        return view('representation.family', $this->data($request, 'Meu dependente') + ['person' => $person, 'powers' => $powers]);
     }
 }

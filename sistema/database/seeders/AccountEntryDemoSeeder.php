@@ -39,6 +39,12 @@ class AccountEntryDemoSeeder extends Seeder
                 'approved_at' => now(), 'decision_reference' => 'DEMO-T08-SEM-ACEITE-INSTITUCIONAL',
                 'reason' => 'Equipe fictícia para exercitar a entrada restrita.',
             ]);
+            // Upgrade the same synthetic T08 assignment on databases already prepared for the demo.
+            if ($assignment->decision_reference === 'DEMO-T08-SEM-ACEITE-INSTITUCIONAL'
+                && $assignment->local_unit_id === $unit->id && $assignment->representation_designated_at === null
+                && AccessAssignment::inEffect()->whereKey($assignment->id)->exists()) {
+                $assignment->forceFill(['representation_designated_at' => now()])->save();
+            }
 
             if ($operator->is_active && $operator->hasVerifiedEmail()
                 && AccessAssignment::inEffect()->whereKey($assignment->id)->exists()

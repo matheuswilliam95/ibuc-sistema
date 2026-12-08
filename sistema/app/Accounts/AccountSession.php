@@ -38,11 +38,11 @@ final class AccountSession
         if (! $user->hasVerifiedEmail()) {
             return 'accounts.verification.notice';
         }
-        if ($user->registrationRequest()->exists()) {
-            return 'accounts.request';
-        }
         if ($user->mfa_confirmed_at && ! $request->session()->get(self::KEY.'.mfa')) {
             return 'accounts.mfa.challenge';
+        }
+        if ($user->registrationRequest()->exists()) {
+            return app(AccessControl::class)->hasFamilyContext($user) ? 'access.contexts' : 'accounts.request';
         }
         if (! $user->mfa_confirmed_at && AccessAssignment::inEffect()->where('user_id', $user->id)->exists()) {
             return 'accounts.mfa.setup';

@@ -62,7 +62,7 @@ O catálogo é fechado e nega papéis/ações desconhecidos. As capacidades de a
 
 A tela **Atribuições** permite consultar e revogar somente os vínculos administráveis, com confirmação explícita e rótulos de vigente, programada, vencida ou revogada. Formulários de convite/nomeação/aprovação com pessoas reais ficam para T08/T12, depois das decisões aplicáveis. Os métodos de domínio já permitem testar as regras sem abrir essa entrada antecipadamente.
 
-`people` contém apenas referência fictícia e nome. `classroom_person_links` possui restrição de vínculo demonstrativo; não representa matrícula T10. `guardian_links` separa representação da conta e permite somente o poder básico de acompanhar. A verificação documental e os demais poderes por finalidade serão tratados na T09; ficha completa, na T11.
+`people` contém apenas referência fictícia e nome. `classroom_person_links` registra o vínculo demonstrativo de turma. Os exemplos da T07 em `guardian_links` trazem o poder básico de acompanhar. A T09 acrescenta a conferência fictícia e os poderes por finalidade. A ficha completa é prevista na T11. [Representação familiar](T09-REPRESENTACAO.md).
 
 ## 4. Livewire e navegador
 
@@ -103,8 +103,8 @@ Na inspeção local foram conferidos pesquisa Livewire sem resultado fora da tur
 
 Laravel foi atualizado de 13.42.0 para 13.45.0 e as dependências Symfony afetadas foram atualizadas nas versões compatíveis, após avisos da auditoria. Livewire está em 4.4.12. A auditoria posterior não apontou vulnerabilidades conhecidas. O ambiente continua em PHP 8.3.30; PHP 8.4 permanece alvo da implantação.
 
-Permanecem pendentes o aceite de D01/F0, a representação T09, a matrícula T10, os perfis completos T11, a entrada de colaboradores T12, a auditoria e recuperação T13 e o acervo T14. Filas, arquivos, exportações e módulos posteriores ainda precisam aplicar esse contrato nas suas próprias entregas. Leitor de tela, texto ampliado, conexão limitada, concorrência em processos separados, Android físico e avaliação com participantes aguardam ensaio.
+Permanecem pendentes o aceite de D01/F0, a conferência documental da representação, a matrícula T10, os perfis completos T11, a entrada de colaboradores T12, a auditoria e recuperação T13 e o acervo T14. Filas, arquivos, exportações e módulos posteriores ainda precisam aplicar esse contrato nas suas próprias entregas. Leitor de tela, texto ampliado, conexão limitada, concorrência em processos separados, Android físico e avaliação com participantes aguardam ensaio.
 
 Referências de implementação: [Policies do Laravel](https://laravel.com/php/docs/13.x/authorization) e [segurança do Livewire](https://livewire.laravel.com/docs/4.x/security). A [matriz T01](../governanca/matriz-de-acesso.md) continua sendo a proposta institucional de referência.
 
-A [T08](T08-ENTRADA-RESTRITA.md) acrescentou convite, verificação de contato, recuperação e MFA à avaliação local. A próxima entrega é a **T09**.
+A avaliação local inclui convite, verificação de contato, recuperação e MFA, além da conferência de vínculos e dos poderes por dependente. [T08](T08-ENTRADA-RESTRITA.md) · [T09](T09-REPRESENTACAO.md).

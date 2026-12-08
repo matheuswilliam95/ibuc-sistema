@@ -21,6 +21,11 @@
             <x-ui.icon name="mail" /><span>Convites</span>
         </a>
     @endif
+    @if(config('accounts.demo_enabled') && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'representation.verify'))
+        <a href="{{ route('representation.review.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'representation']) @if($pageKey === 'representation') aria-current="page" @endif>
+            <x-ui.icon name="users" /><span>Representação</span>
+        </a>
+    @endif
     @elseif($currentContext?->kind === 'family')
     <a href="{{ route('access.family') }}" class="nav-link is-active" aria-current="page"><x-ui.icon name="user" /><span>Meu dependente</span></a>
     @endif

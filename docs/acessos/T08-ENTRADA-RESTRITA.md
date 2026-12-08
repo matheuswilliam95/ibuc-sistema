@@ -30,7 +30,7 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Se a porta 8001 estiv
 |---|---|
 | Emissão e destino | A direção regional, a direção local e a secretaria podem emitir convites no seu escopo vigente após a autenticação. O convite guarda o e-mail, o núcleo e quem o emitiu. O código do núcleo confere o destino registrado e pode se repetir em regionais diferentes. |
 | Convite | Validade de 48 horas e consumo por POST. Reemitir para a mesma combinação de núcleo e e-mail substitui o convite disponível. A operação registra conta e pedido em uma transação. Um e-mail já existente recebe a mesma resposta e conserva sua conta. |
-| Confirmação de contato | Código de e-mail de uma hora e uso único. A confirmação habilita a consulta do próprio pedido. A conferência de identidade e representação é trabalho da T09. |
+| Confirmação de contato | Código de e-mail de uma hora e uso único. A confirmação habilita a consulta do próprio pedido e a solicitação de vínculo da T09. |
 | Recuperação de senha | Código de 30 minutos e uso único. A tela exibe a mesma resposta para endereços elegíveis e desconhecidos. A nova senha encerra as sessões anteriores e preserva o autenticador e os códigos disponíveis. |
 | MFA | Qualquer atribuição profissional vigente exige o segundo fator antes da escolha de contexto. Após a ativação, a conta continua exigindo MFA nos próximos acessos. O autenticador usa TOTP de seis dígitos. O sistema mostra oito códigos de recuperação, cada um com um uso. |
 | Pedido pendente | A conta autenticada e com e-mail confirmado pode abrir a situação do próprio pedido. A autorização no servidor bloqueia turmas, listas nominais e administração até que o vínculo aplicável seja conferido. |
@@ -67,4 +67,4 @@ Os testes HTTP em PostgreSQL exercitam criação por convite, destino, expiraç�
 
 O convite e a recuperação foram conferidos no navegador. As telas inspecionadas em 320 e 390 px ficaram sem rolagem horizontal. O formulário de convite mantém ícones, texto de entrada de 16 px, apoio de 12 px e controles de 48 px. A configuração e a confirmação do MFA foram exercitadas pela suíte HTTP. Validação em Android físico, múltiplos processos concorrentes e avaliação com participantes ficam pendentes.
 
-A implantação depende do canal de e-mail transacional e das decisões institucionais aplicáveis. Em caso de perda do autenticador e dos códigos, a recuperação assistida depende do procedimento da direção. A próxima entrega é a **T09**, que vai tratar a verificação da representação e os poderes por dependente.
+A implantação depende do canal de e-mail transacional e das decisões institucionais aplicáveis. Em caso de perda do autenticador e dos códigos, a recuperação assistida depende do procedimento da direção. A conta verificada da família pode solicitar a conferência da representação no fluxo local da [T09](T09-REPRESENTACAO.md).

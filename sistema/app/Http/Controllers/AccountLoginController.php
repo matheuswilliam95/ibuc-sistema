@@ -48,12 +48,18 @@ final class AccountLoginController extends Controller
     public function pending(Request $request): View|RedirectResponse
     {
         $next = $this->session->next($request, $request->user());
-        if ($next !== 'accounts.request') {
+        if (! in_array($next, ['accounts.request', 'access.contexts'], true)) {
             return redirect()->route($next);
         }
 
-        $registration = $request->user()->registrationRequest()->with('invitation.localUnit.region')->firstOrFail();
+        $registration = $request->user()->registrationRequest()->with([
+            'invitation.localUnit.region', 'representationRequests.guardianLink', 'representationRequests.disputes',
+        ])->first();
+        if (! $registration) {
+            return redirect()->route($next);
+        }
 
-        return view('accounts.request', ['registration' => $registration, 'unit' => $registration->invitation->localUnit]);
+        return view('accounts.request', ['registration' => $registration, 'unit' => $registration->invitation->localUnit,
+            'hasFamilyContext' => $next === 'access.contexts']);
     }
 }
