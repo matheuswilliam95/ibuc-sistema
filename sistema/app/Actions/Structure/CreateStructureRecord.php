@@ -2,6 +2,8 @@
 
 namespace App\Actions\Structure;
 
+use App\Access\AccessContext;
+use App\Access\AccessControl;
 use App\Models\Classroom;
 use App\Models\CurriculumEdition;
 use App\Models\CurriculumModule;
@@ -10,9 +12,11 @@ use App\Models\LocalUnit;
 use App\Models\ModuleOffering;
 use App\Models\PedagogicalRule;
 use App\Models\Region;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -21,8 +25,16 @@ final class CreateStructureRecord
 {
     public const TYPES = ['region', 'unit', 'edition', 'level', 'module', 'rule', 'offering', 'classroom'];
 
-    // T07 will authorize the actor before calling this action. The T06 HTTP entry is local-only.
-    public function handle(string $type, ?Region $region, array $input): Model
+    public function handle(User $actor, AccessContext $context, string $type, ?Region $region, array $input): Model
+    {
+        return DB::transaction(function () use ($actor, $context, $type, $region, $input) {
+            Gate::forUser($actor)->authorize('create', [Region::class, $context, $type, $region]);
+
+            return $this->createValidated($actor, $context, $type, $region, $input);
+        });
+    }
+
+    private function createValidated(User $actor, AccessContext $context, string $type, ?Region $region, array $input): Model
     {
         abort_unless(in_array($type, self::TYPES, true), 404);
         abort_if($type !== 'region' && $region === null, 404);
@@ -34,7 +46,7 @@ final class CreateStructureRecord
         $base = ['code' => ['required', 'string', 'regex:/^[A-Z0-9][A-Z0-9_-]{1,39}$/'], 'name' => ['required', 'string', 'min:2', 'max:120']];
         $editionId = filter_var($data['curriculum_edition_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
         $offeringId = filter_var($data['module_offering_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
-        $offering = $type === 'classroom' ? ModuleOffering::forRegion($region->id)->find($offeringId) : null;
+        $offering = $type === 'classroom' ? app(AccessControl::class)->query($actor, $context, ModuleOffering::class)->find($offeringId) : null;
         if ($type === 'classroom') {
             $editionId = $offering?->curriculum_edition_id;
         }
@@ -72,6 +84,12 @@ final class CreateStructureRecord
             'between' => 'Informe um valor entre :min e :max.', 'timezone' => 'Escolha um fuso horário válido.',
             'min' => 'Informe pelo menos :min caracteres.', 'max' => 'Use no máximo :max caracteres.',
         ])->validate();
+
+        foreach (['local_unit_id' => LocalUnit::class, 'curriculum_edition_id' => CurriculumEdition::class, 'curriculum_module_id' => CurriculumModule::class, 'pedagogical_rule_id' => PedagogicalRule::class, 'module_offering_id' => ModuleOffering::class, 'level_id' => Level::class] as $field => $relatedModel) {
+            if (isset($validated[$field]) && ! app(AccessControl::class)->query($actor, $context, $relatedModel)->whereKey($validated[$field])->exists()) {
+                throw ValidationException::withMessages([$field => 'Escolha uma opção do seu contexto autorizado.']);
+            }
+        }
 
         if ($type !== 'region') {
             $validated['region_id'] = $region->id;

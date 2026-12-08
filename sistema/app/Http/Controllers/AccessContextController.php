@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Access\AccessContext;
+use App\Access\AccessControl;
+use App\Access\DemoAccounts;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+final class AccessContextController extends Controller
+{
+    private function viewData(string $title): array
+    {
+        return ['structurePageTitle' => $title, 'pageKey' => 'contexts', 'regions' => collect(), 'region' => null, 'currentContext' => null, 'contextLabel' => null, 'canCreateStructure' => false];
+    }
+
+    public function demo(): View
+    {
+        return view('access.demo', $this->viewData('Avaliar os acessos') + [
+            'accounts' => User::whereIn('demo_code', array_keys(DemoAccounts::NAMES))->where('is_active', true)->select('id', 'name', 'demo_code')->orderBy('name')->get(),
+        ]);
+    }
+
+    public function enterDemo(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['account' => ['required', 'string', Rule::in(array_keys(DemoAccounts::NAMES))]]);
+        $user = User::where('demo_code', $data['account'])->where('is_active', true)->firstOrFail();
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('access.contexts');
+    }
+
+    public function contexts(Request $request, AccessControl $access): View|RedirectResponse
+    {
+        if (! $request->user()) {
+            return redirect()->route('access.demo');
+        }
+
+        return view('access.contexts', $this->viewData('Escolher contexto') + ['contexts' => $access->contexts($request->user())]);
+    }
+
+    public function activate(Request $request, AccessControl $access): RedirectResponse
+    {
+        abort_unless($request->user(), 401);
+        $data = $request->validate(['kind' => ['required', Rule::in(['assignment', 'family'])], 'reference_id' => ['required', 'integer', 'min:1']]);
+        $context = new AccessContext($request->user()->id, $data['kind'], (int) $data['reference_id']);
+        $access->resolve($request->user(), $context);
+        $request->session()->regenerate();
+        $request->session()->put(AccessControl::SESSION_KEY, $context->toArray());
+
+        return redirect()->route($context->kind === 'family' ? 'access.family' : 'structure.classrooms');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('access.demo');
+    }
+}

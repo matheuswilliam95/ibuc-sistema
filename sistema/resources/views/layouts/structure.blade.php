@@ -9,8 +9,12 @@
 
     <x-ui.alert tone="warning" title="Ambiente local de demonstração">Use apenas dados fictícios. As configurações permanecem em rascunho; matrículas e acesso de participantes ainda não estão liberados.</x-ui.alert>
 
+    @if($contextLabel ?? null)
+    <section class="panel access-context-bar" aria-label="Contexto ativo"><div><span class="structure-eyebrow">VOCÊ ESTÁ ATUANDO COMO</span><p>{{ $contextLabel }}</p></div><x-ui.button :href="route('access.contexts')" variant="secondary" icon="users">Trocar contexto</x-ui.button></section>
+    @endif
+
     @if(session('status'))
-    <div role="status"><x-ui.alert tone="success" title="Cadastro salvo">{{ session('status') }}</x-ui.alert></div>
+    <div role="status"><x-ui.alert tone="success" title="Resultado da operação">{{ session('status') }}</x-ui.alert></div>
     @endif
     @if($errors->any())
     <div class="structure-errors" role="alert" tabindex="-1" data-error-summary>

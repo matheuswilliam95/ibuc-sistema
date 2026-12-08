@@ -1,6 +1,6 @@
 # T06 — Organização, currículo e turmas
 
-**Estado:** Em validação técnica e institucional. **Data:** 14/11/2026. Esta entrega implementa a estrutura no Laravel e no PostgreSQL, com telas próprias para consulta e cadastro local. O uso real continua dependendo da autorização T07, do acesso restrito T08 e das decisões da F0 aplicáveis ao fluxo.
+**Estado:** Em validação técnica e institucional. **Data:** 14/11/2026; continuidade atualizada em 07/12/2026. Esta entrega implementa a estrutura no Laravel e no PostgreSQL, com telas próprias para consulta e cadastro local. A [autorização T07](../acessos/T07-CONTROLE-DE-ACESSO.md) já protege essas operações; o uso real continua dependendo do acesso restrito T08 e das decisões da F0 aplicáveis ao fluxo.
 
 ## 1. O que pode ser experimentado
 
@@ -65,7 +65,7 @@ Uma restrição de exclusão GiST impede faixas etárias sobrepostas por ediçã
 
 `ClassroomDirectory` exige a regional e confere o núcleo opcional dentro dela. A busca trata `%` e `_` como caracteres literais, usa parâmetros e retorna até 100 turmas por consulta. Os seletores usam IDs e identificam os contextos; nomes não funcionam como chave de vínculo.
 
-**Limite desta entrega:** selecionar regional não comprova permissão. A entrada HTTP é uma ferramenta temporária de desenvolvimento, protegida por ambiente, opção explícita, acesso de loopback e base local dedicada. Não há autenticação/RBAC de participantes implementados. Na T07, a regional deverá vir de uma atribuição vigente verificada e Policies deverão proteger consultas e ações, inclusive contagens, filtros, URL direta e componentes Livewire.
+**Atualização T07:** selecionar regional não comprova permissão. Agora a conta fictícia precisa escolher um contexto vigente; Policies, consultas e ações verificam papel, escopo e vínculo no servidor, inclusive contagens, filtros, URL direta e Livewire. A entrada HTTP permanece restrita por ambiente, opção explícita, loopback e base dedicada. O acesso definitivo de participantes depende da T08.
 
 ## 4. Decisões pedagógicas preservadas
 
@@ -89,7 +89,7 @@ pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Prepare
 pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Serve
 ```
 
-Abra [Organização](http://127.0.0.1:8001/estrutura), [Turmas](http://127.0.0.1:8001/estrutura/turmas) ou [Novo cadastro](http://127.0.0.1:8001/estrutura/novo-cadastro). `Prepare` migra e adiciona o cenário fictício; não apaga a base nem recria contas de usuário. `Serve` fica executando no terminal até Ctrl+C. O seeder também pode ser chamado explicitamente por `php artisan db:seed --class=StructureDemoSeeder` **depois** de configurar uma base local dedicada válida.
+Abra [Avaliar os acessos](http://127.0.0.1:8001/acessos/demonstracao), selecione uma conta fictícia e um contexto. A partir daí, navegue por Organização, Turmas e cadastros permitidos. `Prepare` migra e adiciona o cenário T06/T07 sem apagar a base ou reativar acessos retirados. `Serve` fica executando no terminal até Ctrl+C. O `StructureDemoSeeder` continua sem criar usuários; as contas de avaliação são acrescentadas pelo `AccessDemoSeeder`.
 
 | Recurso do auxiliar | Configuração |
 |---|---|
@@ -138,8 +138,8 @@ Na revisão das telas separadas, as seis páginas e os oito formulários foram n
 - [x] Modelo, integridade PostgreSQL, consulta por regional e oito formulários locais implementados.
 - [x] Cenário fictício reutilizável, testes de servidor/banco e conferência responsiva executados.
 - [ ] Decisões institucionais aplicáveis e avaliação com a equipe registradas.
-- [ ] T07: atribuições, vigência, contexto autorizado e Policies, negando por padrão.
+- [x] T07: atribuições, vigência, contexto autorizado e Policies implementados e verificados com dados fictícios; aceite institucional pendente.
 - [ ] T08–T12: acesso restrito, representação, matrícula e colaboradores.
 - [ ] T13/T14: auditoria, recuperação ensaiada e acervo privado.
 
-O próximo ID é **T07**. Ele não deve transformar esta entrada local em administração pública ou usar o seletor de regional como credencial. Os detalhes do Hetzner podem ser incorporados quando o usuário os fornecer, conforme a T05.
+O próximo ID é **T08**. Mantenha a entrada fictícia restrita até implementar convite, verificação de contato, recuperação e MFA. Os detalhes do Hetzner podem ser incorporados quando o usuário os fornecer, conforme a T05.

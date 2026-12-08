@@ -1,8 +1,12 @@
 <?php
 
 use App\Actions\Structure\CreateStructureRecord;
+use App\Http\Controllers\AccessContextController;
+use App\Http\Controllers\AssignmentsController;
+use App\Http\Controllers\ProtectedPeopleController;
 use App\Http\Controllers\StructureController;
 use App\Http\Middleware\EnsureStructureDemo;
+use App\Http\Middleware\RequireAccessContext;
 use App\Support\JourneyPreview;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +15,18 @@ if (app()->environment(['local', 'testing'])) {
     Route::view('/identidade-visual', 'design-system')->name('design-system');
     Route::get('/jornadas', fn () => view('journeys', ['preview' => JourneyPreview::data()]))->name('journeys');
     Route::middleware(EnsureStructureDemo::class)->group(function () {
+        Route::get('/acessos/demonstracao', [AccessContextController::class, 'demo'])->name('access.demo');
+        Route::post('/acessos/demonstracao', [AccessContextController::class, 'enterDemo'])->name('access.enter-demo');
+        Route::get('/acessos/contextos', [AccessContextController::class, 'contexts'])->name('access.contexts');
+        Route::post('/acessos/contexto', [AccessContextController::class, 'activate'])->name('access.activate');
+        Route::post('/acessos/sair', [AccessContextController::class, 'logout'])->name('access.logout');
+    });
+    Route::middleware([EnsureStructureDemo::class, RequireAccessContext::class])->group(function () {
+        Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');
+        Route::post('/acessos/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revoke'])->whereNumber('assignment')->name('access.revoke');
+        Route::get('/estrutura/turmas/{classroom}/alunos', [ProtectedPeopleController::class, 'roster'])->whereNumber('classroom')->name('access.roster');
+        Route::get('/pessoas/{person}', [ProtectedPeopleController::class, 'person'])->whereNumber('person')->name('access.person');
+        Route::get('/familia/dependente', [ProtectedPeopleController::class, 'family'])->name('access.family');
         Route::get('/estrutura', [StructureController::class, 'index'])->name('structure.index');
         Route::get('/estrutura/nucleos', [StructureController::class, 'units'])->name('structure.units');
         Route::get('/estrutura/turmas', [StructureController::class, 'classrooms'])->name('structure.classrooms');

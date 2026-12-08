@@ -25,3 +25,7 @@ edition?.addEventListener('change', filterEditionOptions);
 offering?.addEventListener('change', filterEditionOptions);
 filterEditionOptions();
 one('[data-error-summary]')?.focus();
+
+// Prevent a previous account/context's private DOM from reappearing through browser history.
+window.addEventListener('pagehide', () => { document.body.replaceChildren(); });
+window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });

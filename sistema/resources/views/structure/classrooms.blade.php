@@ -1,7 +1,9 @@
 @extends('layouts.structure')
 @section('structure-description', 'Encontre as turmas desta regional por nome ou núcleo.')
 @section('structure-actions')
+@can('create', [\App\Models\Region::class, $currentContext, 'classroom', $region])
 <x-ui.button :href="route('structure.create', ['type' => 'classroom', 'region' => $region?->id, 'back' => 'classrooms'] + array_intersect_key($filters, array_flip(['unit', 'q'])))" icon="users">Nova turma</x-ui.button>
+@endcan
 @endsection
 
 @section('structure-content')
@@ -26,6 +28,9 @@
                         <div><dt>Oferta</dt><dd>{{ $classroom->offering->name }} · {{ $classroom->offering->module->name }}</dd></div>
                         <div><dt>Período proposto</dt><dd>{{ $classroom->offering->starts_on->format('d/m/Y') }} a {{ $classroom->offering->ends_on->format('d/m/Y') }}</dd></div>
                         <div><dt>Identificação</dt><dd>{{ $classroom->code }} · {{ $classroom->edition->code }} v{{ $classroom->edition->version }}</dd></div></dl>
+                    @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'students.view'))
+                    <x-ui.button :href="route('access.roster', ['classroom' => $classroom->id])" variant="secondary" icon="users">Ver alunos</x-ui.button>
+                    @endif
                 </article>
                 @empty<div class="structure-empty"><x-ui.icon name="users" :size="32" /><h3>Nenhuma turma encontrada</h3><p>Confira os filtros ou cadastre uma turma nesta regional.</p></div>@endforelse
             </div>

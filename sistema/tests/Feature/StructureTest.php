@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\Structure\CreateStructureRecord;
 use App\Models\Classroom;
 use App\Models\CurriculumEdition;
 use App\Models\Level;
@@ -17,10 +16,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\HasStructureAccess;
 use Tests\PostgresTestCase;
 
 class StructureTest extends PostgresTestCase
 {
+    use HasStructureAccess;
+
     private function scenario(): array
     {
         config(['structure.demo_enabled' => true]);
@@ -44,15 +46,14 @@ class StructureTest extends PostgresTestCase
 
     public function test_all_records_can_be_created_and_relationships_are_derived_from_the_offering(): void
     {
-        $create = app(CreateStructureRecord::class);
-        $region = $create->handle('region', null, ['code' => 'nova', 'name' => 'Regional Exemplo', 'timezone' => 'America/Manaus']);
-        $unit = $create->handle('unit', $region, ['code' => 'SEDE', 'name' => 'Núcleo Exemplo']);
-        $edition = $create->handle('edition', $region, ['code' => 'CURSO', 'name' => 'Edição Exemplo', 'version' => 2]);
-        $level = $create->handle('level', $region, ['code' => 'N1', 'name' => 'Nível Exemplo', 'curriculum_edition_id' => $edition->id, 'position' => 1, 'min_age' => 2, 'max_age' => 5]);
-        $module = $create->handle('module', $region, ['code' => 'M1', 'name' => 'Módulo Exemplo', 'curriculum_edition_id' => $edition->id, 'position' => 1, 'lesson_count' => 12]);
-        $rule = $create->handle('rule', $region, ['curriculum_edition_id' => $edition->id, 'version' => 1, 'cutoff_policy' => 'birthday', 'status' => 'active']);
-        $offering = $create->handle('offering', $region, ['code' => 'OF-01', 'name' => 'Oferta Exemplo', 'local_unit_id' => $unit->id, 'curriculum_edition_id' => $edition->id, 'curriculum_module_id' => $module->id, 'pedagogical_rule_id' => $rule->id, 'starts_on' => '2027-02-02', 'ends_on' => '2027-04-27', 'capacity' => 50]);
-        $classroom = $create->handle('classroom', $region, ['code' => 'S1', 'name' => 'Sementes', 'module_offering_id' => $offering->id, 'level_id' => $level->id, 'capacity' => 25, 'local_unit_id' => 999, 'curriculum_edition_id' => 999, 'status' => 'active']);
+        $region = $this->createStructure('region', null, ['code' => 'nova', 'name' => 'Regional Exemplo', 'timezone' => 'America/Manaus']);
+        $unit = $this->createStructure('unit', $region, ['code' => 'SEDE', 'name' => 'Núcleo Exemplo']);
+        $edition = $this->createStructure('edition', $region, ['code' => 'CURSO', 'name' => 'Edição Exemplo', 'version' => 2]);
+        $level = $this->createStructure('level', $region, ['code' => 'N1', 'name' => 'Nível Exemplo', 'curriculum_edition_id' => $edition->id, 'position' => 1, 'min_age' => 2, 'max_age' => 5]);
+        $module = $this->createStructure('module', $region, ['code' => 'M1', 'name' => 'Módulo Exemplo', 'curriculum_edition_id' => $edition->id, 'position' => 1, 'lesson_count' => 12]);
+        $rule = $this->createStructure('rule', $region, ['curriculum_edition_id' => $edition->id, 'version' => 1, 'cutoff_policy' => 'birthday', 'status' => 'active']);
+        $offering = $this->createStructure('offering', $region, ['code' => 'OF-01', 'name' => 'Oferta Exemplo', 'local_unit_id' => $unit->id, 'curriculum_edition_id' => $edition->id, 'curriculum_module_id' => $module->id, 'pedagogical_rule_id' => $rule->id, 'starts_on' => '2027-02-02', 'ends_on' => '2027-04-27', 'capacity' => 50]);
+        $classroom = $this->createStructure('classroom', $region, ['code' => 'S1', 'name' => 'Sementes', 'module_offering_id' => $offering->id, 'level_id' => $level->id, 'capacity' => 25, 'local_unit_id' => 999, 'curriculum_edition_id' => 999, 'status' => 'active']);
         $this->assertSame('NOVA', $region->code);
         $this->assertTrue($classroom->localUnit->is($unit));
         $this->assertTrue($classroom->offering->module->is($module));
@@ -68,18 +69,18 @@ class StructureTest extends PostgresTestCase
     {
         [$aurora, $horizonte] = $this->scenario();
         $directory = app(ClassroomDirectory::class);
-        $first = $directory->search($aurora, null, 'sementes');
-        $second = $directory->search($horizonte, null, 'Sementes');
+        $first = $directory->search($this->structureActor(), $this->structureContext(), $aurora, null, 'sementes');
+        $second = $directory->search($this->structureActor(), $this->structureContext(), $horizonte, null, 'Sementes');
         $this->assertCount(1, $first);
         $this->assertCount(1, $second);
         $this->assertNotSame($first[0]->id, $second[0]->id);
         $this->assertSame('Núcleo Jardim', $first[0]->localUnit->name);
         $this->assertSame('Núcleo Farol', $second[0]->localUnit->name);
-        $this->assertCount(0, $directory->search($aurora, $aurora->localUnits()->where('code', 'PONTE')->first()->id, 'Sementes'));
-        $this->assertCount(0, $directory->search($aurora, null, '%'));
-        $this->assertCount(0, $directory->search($aurora, null, '_'));
+        $this->assertCount(0, $directory->search($this->structureActor(), $this->structureContext(), $aurora, $aurora->localUnits()->where('code', 'PONTE')->first()->id, 'Sementes'));
+        $this->assertCount(0, $directory->search($this->structureActor(), $this->structureContext(), $aurora, null, '%'));
+        $this->assertCount(0, $directory->search($this->structureActor(), $this->structureContext(), $aurora, null, '_'));
         $this->expectException(ModelNotFoundException::class);
-        $directory->search($aurora, $horizonte->localUnits()->first()->id);
+        $directory->search($this->structureActor(), $this->structureContext(), $aurora, $horizonte->localUnits()->first()->id);
     }
 
     public static function invalidClassroomScopes(): array
@@ -146,9 +147,8 @@ class StructureTest extends PostgresTestCase
     public function test_same_region_still_cannot_mix_editions(string $table, string $column, string $type): void
     {
         [$region] = $this->scenario();
-        $create = app(CreateStructureRecord::class);
-        $edition = $create->handle('edition', $region, ['code' => 'OUTRA', 'name' => 'Outra edição', 'version' => 1]);
-        $related = $create->handle($type, $region, ['curriculum_edition_id' => $edition->id, 'code' => 'ITEM-01', 'name' => 'Outro item', 'version' => 1, 'position' => 1, 'min_age' => 2, 'max_age' => 5, 'lesson_count' => 12]);
+        $edition = $this->createStructure('edition', $region, ['code' => 'OUTRA', 'name' => 'Outra edição', 'version' => 1]);
+        $related = $this->createStructure($type, $region, ['curriculum_edition_id' => $edition->id, 'code' => 'ITEM-01', 'name' => 'Outro item', 'version' => 1, 'position' => 1, 'min_age' => 2, 'max_age' => 5, 'lesson_count' => 12]);
         $this->expectException(QueryException::class);
         $this->expectExceptionCode('23503');
         DB::table($table)->where('id', DB::table($table)->value('id'))->update([$column => $related->id]);
@@ -158,10 +158,13 @@ class StructureTest extends PostgresTestCase
     {
         $this->scenario();
         $migration = require database_path('migrations/2026_11_14_000001_create_organization_and_curriculum_tables.php');
+        $accessMigration = require database_path('migrations/2026_12_07_000001_create_scoped_access_tables.php');
+        $accessMigration->down();
         $migration->down();
         $this->assertFalse(Schema::hasTable('classrooms'));
         $this->assertTrue(Schema::hasTable('users'));
         $migration->up();
+        $accessMigration->up();
         foreach (['regions', 'local_units', 'curriculum_editions', 'levels', 'curriculum_modules', 'pedagogical_rules', 'module_offerings', 'classrooms'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
@@ -171,7 +174,7 @@ class StructureTest extends PostgresTestCase
     {
         [$region] = $this->scenario();
         try {
-            app(CreateStructureRecord::class)->handle('level', $region, ['code' => 'OVERLAP', 'name' => 'Faixa conflitante', 'curriculum_edition_id' => $region->editions()->first()->id, 'position' => 5, 'min_age' => 5, 'max_age' => 6]);
+            $this->createStructure('level', $region, ['code' => 'OVERLAP', 'name' => 'Faixa conflitante', 'curriculum_edition_id' => $region->editions()->first()->id, 'position' => 5, 'min_age' => 5, 'max_age' => 6]);
             $this->fail('Uma faixa sobreposta foi aceita.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('min_age', $exception->errors());
@@ -203,6 +206,7 @@ class StructureTest extends PostgresTestCase
 
     public function test_http_page_and_options_use_only_the_selected_region(): void
     {
+        $this->signInStructureAdmin();
         [$aurora, $horizonte] = $this->scenario();
         $this->get('/estrutura/turmas?region='.$aurora->id.'&q=Sementes')->assertOk()->assertSee('Núcleo Jardim')->assertDontSee('Núcleo Farol')->assertHeader('Cache-Control', 'no-store, private');
         $this->get('/estrutura/turmas?region='.$horizonte->id.'&q=Sementes')->assertOk()->assertSee('Núcleo Farol')->assertDontSee('Núcleo Jardim');
@@ -211,6 +215,7 @@ class StructureTest extends PostgresTestCase
 
     public function test_http_store_persists_a_classroom_and_rejects_a_foreign_level(): void
     {
+        $this->signInStructureAdmin();
         [$aurora, $horizonte] = $this->scenario();
         $offering = ModuleOffering::forRegion($aurora->id)->first();
         $input = ['region_id' => $aurora->id, 'name' => 'Turma de teste', 'code' => 'HTTP-01', 'module_offering_id' => $offering->id, 'level_id' => Level::forRegion($horizonte->id)->first()->id, 'capacity' => 20];
@@ -226,12 +231,14 @@ class StructureTest extends PostgresTestCase
 
     public function test_post_rejects_malformed_ids_instead_of_using_another_scope(): void
     {
+        $this->signInStructureAdmin();
         [$region] = $this->scenario();
         $this->postJson('/estrutura/classroom', ['region_id' => $region->id, 'module_offering_id' => ['bad'], 'level_id' => ['bad']])->assertUnprocessable()->assertJsonValidationErrors(['module_offering_id', 'level_id']);
     }
 
     public function test_browsing_pages_and_new_record_form_have_separate_content(): void
     {
+        $this->signInStructureAdmin();
         [$region] = $this->scenario();
         foreach (['/estrutura', '/estrutura/nucleos', '/estrutura/turmas', '/estrutura/ofertas', '/estrutura/curriculo', '/estrutura/novo-cadastro'] as $path) {
             $this->get($path.'?region='.$region->id)->assertOk()->assertDontSee('data-structure-form', false);
@@ -243,6 +250,7 @@ class StructureTest extends PostgresTestCase
 
     public function test_cancel_link_returns_to_classroom_filters_and_preserves_region_in_navigation(): void
     {
+        $this->signInStructureAdmin();
         [$region] = $this->scenario();
         $unit = $region->localUnits()->first();
         $query = ['region' => $region->id, 'unit' => $unit->id, 'q' => 'Sementes'];
@@ -255,6 +263,7 @@ class StructureTest extends PostgresTestCase
 
     public function test_bookmarks_from_combined_screen_redirect_to_the_corresponding_page(): void
     {
+        $this->signInStructureAdmin();
         [$region] = $this->scenario();
         $this->get('/estrutura?region='.$region->id.'&form=classroom')->assertRedirect(route('structure.create', ['type' => 'classroom', 'region' => $region->id]));
         $this->get('/estrutura?region='.$region->id.'&q=Sementes')->assertRedirect(route('structure.classrooms', ['region' => $region->id, 'q' => 'Sementes']));
@@ -262,6 +271,7 @@ class StructureTest extends PostgresTestCase
 
     public function test_demo_entry_denies_remote_requests_disabled_mode_and_production(): void
     {
+        $this->signInStructureAdmin();
         $this->scenario();
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.5'])->get('/estrutura')->assertNotFound();
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);

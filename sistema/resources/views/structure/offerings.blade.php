@@ -1,7 +1,9 @@
 @extends('layouts.structure')
 @section('structure-description', 'Consulte a execução proposta de cada módulo, com período e núcleo próprios.')
 @section('structure-actions')
+@can('create', [\App\Models\Region::class, $currentContext, 'offering', $region])
 <x-ui.button :href="route('structure.create', ['type' => 'offering', 'region' => $region?->id])" icon="calendar">Nova oferta</x-ui.button>
+@endcan
 @endsection
 
 @section('structure-content')

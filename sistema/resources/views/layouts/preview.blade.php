@@ -1,6 +1,7 @@
 @php
     $isJourneyPreview = $isJourneyPreview ?? false;
     $isStructurePreview = $isStructurePreview ?? false;
+    $currentContext = $currentContext ?? null;
     $pageTitle = $isStructurePreview ? ($structurePageTitle ?? 'Organização') : ($isJourneyPreview ? 'Jornadas da comunidade' : 'Identidade visual');
     $navigation = $isStructurePreview ? 'partials.structure-nav' : ($isJourneyPreview ? 'partials.journey-nav' : 'partials.preview-nav');
 @endphp
@@ -15,6 +16,7 @@
     <link rel="icon" type="image/png" href="{{ asset('brand/ibuc-original.png') }}">
     <link rel="preload" href="{{ Vite::asset('resources/fonts/Manrope-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
     @vite(['resources/css/app.css', $isStructurePreview ? 'resources/js/structure.js' : ($isJourneyPreview ? 'resources/js/journeys.js' : 'resources/js/app.js')])
+    @if($isStructurePreview) @livewireStyles @endif
 </head>
 <body @class(['journeys-page' => $isJourneyPreview])>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -31,7 +33,7 @@
                 <strong>Perto, em qualquer tela.</strong>
                 <p>Uma experiência para o celular e o computador.</p>
             </div>
-            <div class="preview-profile"><span class="avatar">I</span><div><strong data-preview-person>{{ $isJourneyPreview ? 'Bruno Exemplo' : 'Equipe IBUC' }}</strong><small data-preview-role>{{ $isStructurePreview ? 'Organização · demonstração' : ($isJourneyPreview ? 'Responsável · demonstração' : 'Avaliação de interface') }}</small></div><x-ui.icon name="sparkles" :size="17" /></div>
+            <div class="preview-profile"><span class="avatar">I</span><div><strong data-preview-person>{{ $isStructurePreview ? (auth()->user()?->name ?? 'Equipe IBUC') : ($isJourneyPreview ? 'Bruno Exemplo' : 'Equipe IBUC') }}</strong><small data-preview-role>{{ $isStructurePreview ? ($contextLabel ?? 'Avaliação local de acessos') : ($isJourneyPreview ? 'Responsável · demonstração' : 'Avaliação de interface') }}</small></div><x-ui.icon name="sparkles" :size="17" /></div>
         </div>
     </aside>
 
@@ -81,5 +83,6 @@
     </dialog>
     @endunless
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden><x-ui.icon name="check-circle" :size="19" /><span></span><button class="icon-button" type="button" aria-label="Dispensar mensagem" data-dismiss-toast><x-ui.icon name="close" :size="16" /></button></div>
+    @if($isStructurePreview) @livewireScripts @endif
 </body>
 </html>

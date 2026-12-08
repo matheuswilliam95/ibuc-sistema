@@ -2,7 +2,7 @@
 
 Sistema em desenvolvimento para aproximar famílias, colaboradores e igrejas participantes do IBUC. O projeto prevê administrações regionais independentes, comunicação com confirmação de ciência, agenda, presença e acompanhamento pedagógico.
 
-A aplicação apresenta a identidade visual em Laravel e três jornadas interativas: família confirma aviso por filho, professor fecha chamada e secretaria registra entrega parcial de material. Essas jornadas usam estado temporário no navegador. A T06 acrescenta cadastros de organização e currículo persistidos no PostgreSQL local, com dados fictícios; autorização de participantes e demais operações continuam nas próximas entregas.
+A aplicação apresenta a identidade visual em Laravel e três jornadas interativas: família confirma aviso por filho, professor fecha chamada e secretaria registra entrega parcial de material. Essas jornadas usam estado temporário no navegador. A T06 acrescenta cadastros de organização e currículo no PostgreSQL local. A T07 protege consultas e gravações por papel, escopo, vigência e contexto, com contas fictícias para avaliação.
 
 ![Identidade visual no computador](docs/identidade-visual/previa-inicial.jpg)
 
@@ -56,15 +56,17 @@ pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Prepare
 pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Serve
 ```
 
-Abra [Organização](http://127.0.0.1:8001/estrutura). Núcleos, [Turmas](http://127.0.0.1:8001/estrutura/turmas), Ofertas e Currículo têm telas próprias. [Novo cadastro](http://127.0.0.1:8001/estrutura/novo-cadastro) abre a escolha do tipo; cada formulário possui sua própria página. Navegação, criação e cancelamento preservam o contexto da regional.
+Abra [Avaliar os acessos](http://127.0.0.1:8001/acessos/demonstracao), escolha uma conta fictícia e depois o contexto. Ana possui contextos separados de professora e responsável; Fábio administra a estrutura global sem acesso nominal a alunos. O [guia da T07](docs/acessos/T07-CONTROLE-DE-ACESSO.md) apresenta os demais exemplos e as regras verificadas.
 
-O auxiliar mantém banco, credenciais e dados fora do projeto/OneDrive, separa demonstração e testes e preserva o `.env` existente. Os cadastros pedagógicos ficam em rascunho. Essas telas são uma entrada temporária de desenvolvimento; a administração com usuários e permissões virá nas T07/T08.
+Núcleos, [Turmas](http://127.0.0.1:8001/estrutura/turmas), Ofertas e Currículo têm telas próprias. Cada formulário de criação também possui sua página e aparece conforme a permissão. A navegação mantém a regional autorizada; cancelar preserva os filtros de origem. A lista Livewire mostra somente alunos da turma permitida.
+
+O auxiliar mantém banco, credenciais e dados fora do projeto/OneDrive, separa demonstração e testes e preserva o `.env` existente. Os cadastros pedagógicos ficam em rascunho. A escolha de conta é exclusiva do demonstrador local; convites, verificação de contato, recuperação e MFA serão implementados na T08. Não há acesso real de famílias liberado.
 
 ## Seguir a implementação
 
-O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos de negócio e as verificações de autorização no servidor serão implementados na F1 e nas fases seguintes.
+O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. O plano detalha ondas, suporte, ambientes, custos e recuperação; especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A T06 já implementa a estrutura local de regionais, núcleos, currículo, ofertas e turmas. O próximo trabalho é a T07, com atribuições, vigência, contexto autorizado e Policies. A implantação real continua pendente.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A estrutura T06 e o controle de acesso T07 estão implementados e verificados localmente. O próximo trabalho é a **T08**, para entrada restrita por convite. A implantação real e o aceite institucional continuam pendentes.
 
 | Material | Conteúdo |
 |---|---|
@@ -81,6 +83,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Arquitetura e custos](docs/infraestrutura/ARQUITETURA-E-CUSTOS.md) | T05: inventário Hetzner pendente, ambientes, capacidade e custos adicionais/total |
 | [Recuperação e operação](docs/infraestrutura/RECUPERACAO-E-OPERACAO.md) | T05: metas propostas, cópias, alertas e roteiro de restauração a executar na T13 |
 | [Organização e currículo](docs/organizacao/T06-ESTRUTURA.md) | T06: modelo PostgreSQL, oito cadastros locais, isolamento dos testes e evidências da interface |
+| [Controle de acesso](docs/acessos/T07-CONTROLE-DE-ACESSO.md) | T07: papéis, escopo, vigência, contextos, Policies e proteção Livewire |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 
@@ -95,6 +98,6 @@ php vendor/bin/pint --test
 npm run build
 ```
 
-Para incluir os testes de integridade PostgreSQL da T06, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Sem esse ambiente dedicado, os casos T06 são informados como ignorados; SQLite não valida essas restrições.
+Para incluir os testes PostgreSQL de estrutura e autorização T06/T07, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Sem esse ambiente dedicado, esses casos são informados como ignorados; SQLite não valida essas restrições. Resultado da T07: **70 testes PHP / 695 asserções e 10 testes JavaScript passaram**; Vite, Blade, Pint, requisitos de plataforma e auditoria Composer também foram conferidos.
 
 As instruções de desenvolvimento estão em [AGENTS.md](AGENTS.md). Credenciais, dependências, logs, banco de dados e arquivos gerados ficam fora do versionamento. A identidade e os materiais institucionais mantêm os direitos de seus respectivos titulares.

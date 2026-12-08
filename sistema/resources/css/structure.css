@@ -54,12 +54,20 @@
 .structure-details dd { margin: 2px 0 0; font-size: var(--font-size-sm); }
 .structure-create-page { width: 100%; max-width: 850px; margin-inline: auto; }
 .structure-cancel { margin-top: var(--space-5); min-height: 44px; }
+.access-context-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.access-context-bar p { margin-top: 6px; font-weight: 650; overflow-wrap: anywhere; }
+.access-people-list { display: grid; gap: var(--space-3); }
+.access-person { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
+.structure-record details summary { min-height: 44px; padding-block: 10px; color: var(--color-danger); cursor: pointer; font-weight: 650; }
+.structure-record details form { margin-top: var(--space-4); }
+.structure-record details .button { white-space: normal; }
 @media (max-width: 650px) {
     .structure-heading, .structure-section-heading, .structure-context-form { flex-direction: column; align-items: stretch; }
     .structure-heading > .badge { align-self: flex-start; }
     .structure-search, .structure-form-row, .structure-classrooms, .structure-destinations, .structure-records { grid-template-columns: minmax(0, 1fr); }
     .structure-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .structure-card-heading { flex-wrap: wrap; }
+    .access-context-bar, .access-person { flex-direction: column; align-items: stretch; }
     .structure-classroom { padding: var(--space-4); }
     .structure-context-form .button, .structure-search .button, .structure-form .button { width: 100%; }
 }

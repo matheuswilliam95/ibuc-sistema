@@ -1,7 +1,9 @@
 @extends('layouts.structure')
 @section('structure-description', 'Consulte as edições, os níveis, os módulos e os regulamentos em preparação.')
 @section('structure-actions')
+@can('create', [\App\Models\Region::class, $currentContext, 'edition', $region])
 <x-ui.button :href="route('structure.create', ['type' => 'edition', 'region' => $region?->id])" icon="book">Nova edição</x-ui.button>
+@endcan
 @endsection
 
 @section('structure-content')

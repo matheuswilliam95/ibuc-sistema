@@ -1,0 +1,14 @@
+@extends('layouts.structure')
+@section('structure-description', 'Consulte as atribuições que este contexto pode administrar.')
+@section('structure-content')
+<div class="structure-records">
+    @forelse($assignments as $assignment)
+    <article class="panel structure-record"><h2>{{ $assignment->user->name }}</h2><p>{{ \App\Access\RoleCatalog::LABELS[$assignment->role] }} · {{ implode(' · ', array_filter([$assignment->region?->name, $assignment->localUnit?->name, $assignment->classroom?->name])) ?: 'Estrutura global' }}</p>
+        <p>Estado: {{ match(true) { $assignment->status === 'revoked' => 'Revogada', $assignment->status === 'pending' => 'Pendente de aprovação', $assignment->ends_at && $assignment->ends_at <= now() => 'Vencida', $assignment->starts_at > now() => 'Programada', default => 'Vigente' } }}. Início: {{ $assignment->starts_at->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }}. Fim: {{ $assignment->ends_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') ?? 'Sem término definido' }}.</p>
+        @if($assignment->status !== 'revoked')
+        <details><summary>Revogar acesso</summary><p>As próximas operações que dependem desta atribuição serão recusadas. O histórico será preservado.</p><form method="POST" action="{{ route('access.revoke', ['assignment' => $assignment->id, 'region' => $region?->id]) }}">@csrf<x-ui.button type="submit" variant="danger" icon="lock">Confirmar revogação de {{ explode(' ', $assignment->user->name)[0] }}</x-ui.button></form></details>
+        @endif
+    </article>
+    @empty<div class="panel structure-empty"><p>Nenhuma atribuição administrável neste contexto.</p></div>@endforelse
+</div>
+@endsection

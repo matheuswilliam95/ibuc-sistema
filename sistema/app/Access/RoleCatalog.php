@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Access;
+
+final class RoleCatalog
+{
+    public const LABELS = [
+        'global_admin' => 'Administração global', 'regional_director' => 'Direção regional',
+        'local_director' => 'Direção local', 'coordinator' => 'Coordenação',
+        'teacher' => 'Professor', 'assistant' => 'Auxiliar', 'secretary' => 'Secretaria',
+    ];
+
+    public static function permissions(string $role): array
+    {
+        $view = ['structure.view'];
+
+        return match ($role) {
+            'global_admin' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'assignments.manage'],
+            'regional_director' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage'],
+            'local_director' => [...$view, 'classrooms.manage', 'students.view', 'assignments.manage'],
+            'teacher' => [...$view, 'students.view', 'activities.manage', 'attendance.manage'],
+            'assistant' => [...$view, 'students.view', 'attendance.draft'],
+            'coordinator', 'secretary' => [...$view, 'students.view'],
+            default => [],
+        };
+    }
+
+    public static function scopes(string $role): string
+    {
+        return match ($role) {
+            'global_admin' => 'global', 'regional_director' => 'region',
+            'local_director', 'secretary' => 'unit',
+            'coordinator', 'teacher', 'assistant' => 'classroom',
+            default => '',
+        };
+    }
+
+    public static function delegates(string $role): array
+    {
+        return match ($role) {
+            'global_admin' => ['global_admin', 'regional_director'],
+            'regional_director' => ['local_director', 'coordinator', 'teacher', 'assistant', 'secretary'],
+            'local_director' => ['coordinator', 'teacher', 'assistant', 'secretary'],
+            default => [],
+        };
+    }
+}

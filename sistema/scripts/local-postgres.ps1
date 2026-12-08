@@ -106,6 +106,8 @@ if ($Action -eq 'Test') {
     & php artisan migrate --force
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & php artisan db:seed --class=StructureDemoSeeder --force
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & php artisan db:seed --class=AccessDemoSeeder --force
 } else {
     & php artisan serve --host=127.0.0.1 "--port=$HttpPort" --no-reload
 }

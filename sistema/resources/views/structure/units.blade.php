@@ -1,7 +1,9 @@
 @extends('layouts.structure')
 @section('structure-description', 'Consulte os núcleos e acesse as turmas ou ofertas de cada unidade.')
 @section('structure-actions')
+@can('create', [\App\Models\Region::class, $currentContext, 'unit', $region])
 <x-ui.button :href="route('structure.create', ['type' => 'unit', 'region' => $region?->id])" icon="building">Novo núcleo</x-ui.button>
+@endcan
 @endsection
 
 @section('structure-content')

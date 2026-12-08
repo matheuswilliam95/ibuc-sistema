@@ -1,7 +1,9 @@
 @extends('layouts.structure')
 @section('structure-description', 'Escolha a área que deseja consultar ou organizar nesta regional.')
 @section('structure-actions')
+@can('create', [\App\Models\Region::class, $currentContext, 'region', $region])
 <x-ui.button :href="route('structure.create', ['type' => 'region', 'region' => $region?->id])" variant="secondary" icon="building">Nova regional</x-ui.button>
+@endcan
 @endsection
 
 @section('structure-content')
@@ -17,6 +19,8 @@
         <h2>{{ $label }}</h2><p>{{ $description }}</p><span class="text-link">Abrir {{ mb_strtolower($label) }} <x-ui.icon name="arrow-right" :size="17" /></span>
     </a>
     @endforeach
+    @if($canCreateStructure)
     <a class="panel structure-destination" href="{{ route('structure.create.index', ['region' => $region?->id]) }}"><span class="structure-destination-icon"><x-ui.icon name="text" :size="24" /></span><h2>Novo cadastro</h2><p>Escolha o que deseja adicionar e abra o formulário correspondente.</p><span class="text-link">Escolher cadastro <x-ui.icon name="arrow-right" :size="17" /></span></a>
+    @endif
 </section>
 @endsection

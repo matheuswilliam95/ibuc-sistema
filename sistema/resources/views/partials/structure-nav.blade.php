@@ -1,15 +1,28 @@
 <nav class="side-nav" aria-label="Seções da organização">
     <span class="nav-heading">NOSSA COMUNIDADE</span>
+    @if($currentContext?->kind === 'assignment')
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],
         'units' => ['structure.units', 'Núcleos', 'building'],
         'classrooms' => ['structure.classrooms', 'Turmas', 'users'],
         'offerings' => ['structure.offerings', 'Ofertas', 'calendar'],
         'curriculum' => ['structure.curriculum', 'Currículo', 'book'],
-        'create' => ['structure.create.index', 'Novo cadastro', 'text'],
     ] as $key => [$route, $label, $icon])
     <a href="{{ route($route, ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === $key]) @if($pageKey === $key) aria-current="page" @endif><x-ui.icon :name="$icon" /><span>{{ $label }}</span></a>
     @endforeach
+    @if($canCreateStructure ?? false)
+    <a href="{{ route('structure.create.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'create']) @if($pageKey === 'create') aria-current="page" @endif><x-ui.icon name="text" /><span>Novo cadastro</span></a>
+    @endif
+    @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'assignments.manage'))
+    <a href="{{ route('access.assignments', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'assignments']) @if($pageKey === 'assignments') aria-current="page" @endif><x-ui.icon name="lock" /><span>Atribuições</span></a>
+    @endif
+    @elseif($currentContext?->kind === 'family')
+    <a href="{{ route('access.family') }}" class="nav-link is-active" aria-current="page"><x-ui.icon name="user" /><span>Meu dependente</span></a>
+    @endif
+    @if(auth()->check())
+    <a href="{{ route('access.contexts') }}" @class(['nav-link', 'is-active' => $pageKey === 'contexts']) @if($pageKey === 'contexts') aria-current="page" @endif><x-ui.icon name="users" /><span>Trocar contexto</span></a>
+    @endif
+    <a href="{{ route('access.demo') }}" class="nav-link"><x-ui.icon name="user" /><span>Contas de demonstração</span></a>
     <a href="{{ route('journeys') }}" class="nav-link"><x-ui.icon name="arrow-right" /><span>Experimentar jornadas</span></a>
     <a href="{{ route('design-system') }}" class="nav-link"><x-ui.icon name="palette" /><span>Identidade visual</span></a>
 </nav>
