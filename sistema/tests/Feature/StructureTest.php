@@ -159,12 +159,15 @@ class StructureTest extends PostgresTestCase
         $this->scenario();
         $migration = require database_path('migrations/2026_11_14_000001_create_organization_and_curriculum_tables.php');
         $accessMigration = require database_path('migrations/2026_12_07_000001_create_scoped_access_tables.php');
+        $accountMigration = require database_path('migrations/2026_12_07_000002_create_account_entry_tables.php');
+        $accountMigration->down();
         $accessMigration->down();
         $migration->down();
         $this->assertFalse(Schema::hasTable('classrooms'));
         $this->assertTrue(Schema::hasTable('users'));
         $migration->up();
         $accessMigration->up();
+        $accountMigration->up();
         foreach (['regions', 'local_units', 'curriculum_editions', 'levels', 'curriculum_modules', 'pedagogical_rules', 'module_offerings', 'classrooms'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }

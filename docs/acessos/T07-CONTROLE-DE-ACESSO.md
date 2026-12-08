@@ -11,7 +11,7 @@ pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Prepare
 pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Serve
 ```
 
-Abra [Avaliar os acessos](http://127.0.0.1:8001/acessos/demonstracao). Escolha uma conta e depois seu contexto. Os endereços de organização agora exigem essa seleção autorizada. O auxiliar usa sessão em arquivo e mantém as credenciais e bases fora do projeto/OneDrive.
+Abra [Avaliar os acessos](http://127.0.0.1:8001/acessos/demonstracao). Escolha uma conta e depois seu contexto. Os endereços de organização exigem essa seleção autorizada. O auxiliar usa sessões cifradas no PostgreSQL e mantém as credenciais e bases fora do projeto/OneDrive.
 
 | Conta fictícia | Cenário disponível |
 |---|---|
@@ -24,7 +24,7 @@ Abra [Avaliar os acessos](http://127.0.0.1:8001/acessos/demonstracao). Escolha u
 | Renata | Direção da Regional Aurora |
 | Fábio / Helena | Administração global de estrutura e nomeações delegáveis; sem consulta nominal de alunos |
 
-A escolha de conta é um adaptador de demonstração, disponível somente em `local`/`testing`, por loopback, com opção explícita e PostgreSQL dedicado. Não é o login definitivo. As senhas são aleatórias, não divulgadas e não utilizadas nessa tela. Não há autocadastro, convite ou recuperação implementados nesta entrega.
+A escolha de conta da T07 é um adaptador de demonstração por loopback, com opção explícita e PostgreSQL dedicado nos ambientes `local` e `testing`. A avaliação de [convite, recuperação e MFA](T08-ENTRADA-RESTRITA.md) usa o fluxo de entrada próprio da T08.
 
 `Prepare` é repetível e não reativa contas desativadas, atribuições revogadas ou poderes familiares retirados. A T06 mantém seu seeder sem usuários; o novo `AccessDemoSeeder` acrescenta as contas fictícias e vínculos de avaliação. Não use esses seeders em produção.
 
@@ -103,8 +103,8 @@ Na inspeção local foram conferidos pesquisa Livewire sem resultado fora da tur
 
 Laravel foi atualizado de 13.42.0 para 13.45.0 e as dependências Symfony afetadas foram atualizadas nas versões compatíveis, após avisos da auditoria. Livewire está em 4.4.12. A auditoria posterior não apontou vulnerabilidades conhecidas. O ambiente continua em PHP 8.3.30; PHP 8.4 permanece alvo da implantação.
 
-Permanecem pendentes: aceite de D01/F0, login e convites T08, representação T09, matrícula T10, perfis completos T11, entrada de colaboradores T12, auditoria/recuperação T13 e acervo T14. Filas, arquivos, exportações e módulos posteriores ainda precisam aplicar esse contrato nas suas próprias entregas. Leitor de tela, texto ampliado, conexão limitada, concorrência em processos separados, Android físico e avaliação com participantes não foram homologados nesta etapa.
+Permanecem pendentes o aceite de D01/F0, a representação T09, a matrícula T10, os perfis completos T11, a entrada de colaboradores T12, a auditoria e recuperação T13 e o acervo T14. Filas, arquivos, exportações e módulos posteriores ainda precisam aplicar esse contrato nas suas próprias entregas. Leitor de tela, texto ampliado, conexão limitada, concorrência em processos separados, Android físico e avaliação com participantes aguardam ensaio.
 
 Referências de implementação: [Policies do Laravel](https://laravel.com/php/docs/13.x/authorization) e [segurança do Livewire](https://livewire.laravel.com/docs/4.x/security). A [matriz T01](../governanca/matriz-de-acesso.md) continua sendo a proposta institucional de referência.
 
-**Próxima entrega: T08**, com convite de uso único, verificação de contato, recuperação e MFA para privilégios. Manter o demonstrador restrito e usar dados fictícios enquanto as decisões aplicáveis estiverem pendentes.
+A [T08](T08-ENTRADA-RESTRITA.md) acrescentou convite, verificação de contato, recuperação e MFA à avaliação local. A próxima entrega é a **T09**.

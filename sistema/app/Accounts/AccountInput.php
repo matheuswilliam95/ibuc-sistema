@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Accounts;
+
+use Closure;
+use Illuminate\Validation\Rules\Password;
+
+final class AccountInput
+{
+    public static function email(mixed $email): string
+    {
+        return is_string($email) ? strtolower(trim($email)) : '';
+    }
+
+    public static function emailRules(): array
+    {
+        return ['required', 'string', 'max:254', 'email:rfc', 'ends_with:@example.invalid'];
+    }
+
+    public static function passwordRules(): array
+    {
+        return [
+            'required', 'string', 'confirmed', Password::min(15),
+            function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && strlen($value) > 72) {
+                    $fail('Use uma senha de até 72 bytes.');
+                }
+            },
+        ];
+    }
+}

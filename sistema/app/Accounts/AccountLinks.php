@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Accounts;
+
+use App\Access\AccessContext;
+use App\Access\AccessControl;
+use App\Models\AccountLink;
+use App\Models\LocalUnit;
+use App\Models\RegistrationRequest;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Timebox;
+use Illuminate\Validation\ValidationException;
+
+final class AccountLinks
+{
+    public const UNAVAILABLE = 'Este código está indisponível. Solicite uma nova mensagem.';
+
+    public function __construct(
+        private readonly AccessControl $access,
+        private readonly LocalAccountMailbox $mailbox,
+    ) {}
+
+    public function unitsFor(User $actor, AccessContext $context): Builder
+    {
+        abort_unless($actor->demo_code === null && $actor->hasVerifiedEmail()
+            && $this->access->permits($actor, $context, 'invitations.manage'), 403);
+
+        return $this->access->query($actor, $context, LocalUnit::class);
+    }
+
+    public function invite(User $actor, AccessContext $context, int $unitId, string $email): void
+    {
+        DB::transaction(function () use ($actor, $context, $unitId, $email) {
+            $unit = $this->unitsFor($actor, $context)->lockForUpdate()->findOrFail($unitId);
+            AccountLink::available()->where('purpose', LinkPurpose::Invitation)
+                ->where('local_unit_id', $unit->id)->where('recipient', $email)
+                ->update(['revoked_at' => now()]);
+            $this->issue(LinkPurpose::Invitation, $email, [
+                'local_unit_id' => $unit->id,
+                'issued_by' => $actor->id,
+            ]);
+        }, 3);
+    }
+
+    public function accept(#[\SensitiveParameter] string $token, string $unitCode, string $name, #[\SensitiveParameter] string $password): void
+    {
+        DB::transaction(function () use ($token, $unitCode, $name, $password) {
+            $invite = $this->find(LinkPurpose::Invitation, $token)->lockForUpdate()->first();
+            if (! $invite || $invite->expires_at <= now()) {
+                throw $this->unavailable();
+            }
+            if ($invite->localUnit->code !== strtoupper($unitCode)) {
+                throw ValidationException::withMessages(['unit_code' => 'Confira o código do núcleo informado no convite.']);
+            }
+
+            $user = User::firstOrCreate(['email' => $invite->recipient], fn () => ['name' => $name, 'password' => Hash::make($password)]);
+            if ($user->wasRecentlyCreated) {
+                $user->forceFill(['is_active' => true])->save();
+                RegistrationRequest::create(['user_id' => $user->id, 'invitation_id' => $invite->id]);
+                $this->issue(LinkPurpose::Verification, $user->email, ['user_id' => $user->id]);
+            }
+            $this->consume($invite);
+        }, 3);
+    }
+
+    public function resendVerification(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            $account = User::whereKey($user->id)->lockForUpdate()->first();
+            if ($account && $account->is_active && ! $account->hasVerifiedEmail()
+                && $account->auth_version === $user->auth_version) {
+                $this->replace(LinkPurpose::Verification, $account);
+            }
+        }, 3);
+    }
+
+    public function requestReset(string $email): void
+    {
+        (new Timebox)->call(function () use ($email) {
+            DB::transaction(function () use ($email) {
+                $user = User::where('email', $email)->whereNull('demo_code')->where('is_active', true)
+                    ->whereNotNull('email_verified_at')->lockForUpdate()->first();
+                if ($user) {
+                    $this->replace(LinkPurpose::PasswordReset, $user);
+                }
+            }, 3);
+        }, 300_000);
+    }
+
+    public function verify(#[\SensitiveParameter] string $token): void
+    {
+        $this->useForAccount(LinkPurpose::Verification, $token, function (User $user) {
+            if (! $user->hasVerifiedEmail()) {
+                $user->markEmailAsVerified();
+            }
+        });
+    }
+
+    public function reset(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): void
+    {
+        $this->useForAccount(LinkPurpose::PasswordReset, $token, function (User $user) use ($password) {
+            if (! $user->hasVerifiedEmail()) {
+                throw $this->unavailable();
+            }
+            $user->forceFill([
+                'password' => Hash::make($password),
+                'remember_token' => null,
+                'auth_version' => $user->auth_version + 1,
+            ])->save();
+        });
+    }
+
+    private function issue(LinkPurpose $purpose, string $recipient, array $references): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $link = AccountLink::create($references + [
+            'purpose' => $purpose,
+            'recipient' => $recipient,
+            'digest' => hash('sha256', $token),
+            'expires_at' => now()->addMinutes($purpose->minutes()),
+        ]);
+        $this->mailbox->deliver($link, $token);
+        $this->mailbox->discardUnavailable();
+    }
+
+    private function replace(LinkPurpose $purpose, User $user): void
+    {
+        $outstanding = AccountLink::available()->where('user_id', $user->id)->where('purpose', $purpose);
+        if ((clone $outstanding)->where('created_at', '>', now()->subMinute())->exists()) {
+            return;
+        }
+        $outstanding->update(['revoked_at' => now()]);
+        $this->issue($purpose, $user->email, ['user_id' => $user->id]);
+    }
+
+    private function find(LinkPurpose $purpose, #[\SensitiveParameter] string $token): Builder
+    {
+        return AccountLink::available()->where('purpose', $purpose)->where('digest', hash('sha256', $token));
+    }
+
+    private function useForAccount(LinkPurpose $purpose, #[\SensitiveParameter] string $token, callable $action): void
+    {
+        DB::transaction(function () use ($purpose, $token, $action) {
+            // Lock in the same order as delivery and replacement of account links.
+            $userId = $this->find($purpose, $token)->value('user_id');
+            $user = $userId ? User::whereKey($userId)->whereNull('demo_code')->where('is_active', true)->lockForUpdate()->first() : null;
+            $link = $user ? $this->find($purpose, $token)->where('user_id', $user->id)->lockForUpdate()->first() : null;
+            if (! $link || $link->expires_at <= now() || $link->recipient !== $user->email) {
+                throw $this->unavailable();
+            }
+            $action($user);
+            $this->consume($link);
+        }, 3);
+    }
+
+    private function consume(AccountLink $link): void
+    {
+        $link->update(['consumed_at' => now()]);
+        $this->mailbox->discardUnavailable();
+    }
+
+    private function unavailable(): ValidationException
+    {
+        return ValidationException::withMessages(['link_token' => self::UNAVAILABLE]);
+    }
+}

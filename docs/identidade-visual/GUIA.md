@@ -72,7 +72,7 @@ Os componentes Blade ficam em `sistema/resources/views/components/ui/`:
 | `x-ui.switch` | `name`, `label`, `hint`; aceita `checked` e `disabled` |
 | `x-ui.badge` | `tone`: neutral, success, warning, danger, info, level-1 a level-4; `dot` ou `icon` |
 | `x-ui.alert` | `tone`, `title` e explicação no slot |
-| `x-ui.form-header` | `title`, `eyebrow`, `icon` e conteúdo complementar no slot |
+| `x-ui.form-header` | `title`, `eyebrow`, `icon`, `page-title` para usar o título como `h1` e conteúdo complementar no slot |
 | `x-ui.icon` | `name` e `size`; sem significado acessível próprio quando acompanha texto |
 
 ```blade

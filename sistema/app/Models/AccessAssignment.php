@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,15 @@ class AccessAssignment extends Model
     protected function casts(): array
     {
         return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'is_substitute' => 'boolean'];
+    }
+
+    public function scopeInEffect(Builder $query): Builder
+    {
+        $instant = now();
+
+        return $query->where('status', 'active')->whereNull('revoked_at')
+            ->where('approved_at', '<=', $instant)->where('starts_at', '<=', $instant)
+            ->where(fn (Builder $period) => $period->whereNull('ends_at')->orWhere('ends_at', '>', $instant));
     }
 
     public function user(): BelongsTo

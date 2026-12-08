@@ -15,5 +15,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [PrivateAccessHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(['email', 'link_token', 'mfa_code', 'recovery_code']);
     })->create();

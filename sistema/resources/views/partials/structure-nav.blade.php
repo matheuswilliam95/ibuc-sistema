@@ -16,6 +16,11 @@
     @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'assignments.manage'))
     <a href="{{ route('access.assignments', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'assignments']) @if($pageKey === 'assignments') aria-current="page" @endif><x-ui.icon name="lock" /><span>Atribuições</span></a>
     @endif
+    @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'invitations.manage'))
+        <a href="{{ route('accounts.invitations', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'invitations']) @if($pageKey === 'invitations') aria-current="page" @endif>
+            <x-ui.icon name="mail" /><span>Convites</span>
+        </a>
+    @endif
     @elseif($currentContext?->kind === 'family')
     <a href="{{ route('access.family') }}" class="nav-link is-active" aria-current="page"><x-ui.icon name="user" /><span>Meu dependente</span></a>
     @endif

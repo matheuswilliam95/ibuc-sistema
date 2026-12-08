@@ -3,7 +3,8 @@ param(
     [string]$Action = 'Start',
     [string]$PostgresBin = "$env:LOCALAPPDATA/IBUC/postgresql-17.12/pgsql/bin",
     [int]$Port = 55432,
-    [int]$HttpPort = 8001
+    [int]$HttpPort = 8001,
+    [string]$Filter
 )
 
 $ErrorActionPreference = 'Stop'
@@ -93,21 +94,25 @@ $env:DB_DATABASE = $taskDatabase
 $env:DB_USERNAME = $taskDatabase
 $env:DB_PASSWORD = $taskSecrets[$taskDatabase].GetNetworkCredential().Password
 $env:DB_SSLMODE = 'disable'
-$env:CACHE_STORE = 'array'
+$env:CACHE_STORE = if ($Action -eq 'Test') { 'array' } else { 'database' }
+$env:DB_CACHE_CONNECTION = 'pgsql'
 $env:QUEUE_CONNECTION = 'sync'
-$env:SESSION_DRIVER = if ($Action -eq 'Test') { 'array' } else { 'file' }
+$env:SESSION_DRIVER = if ($Action -eq 'Test') { 'array' } else { 'database' }
+$env:SESSION_CONNECTION = 'pgsql'
+$env:SESSION_ENCRYPT = 'true'
 $env:IBUC_STRUCTURE_DEMO = 'true'
+$env:IBUC_ACCOUNTS_DEMO = 'true'
 $env:MAIL_MAILER = 'array'
+$env:APP_URL = "http://127.0.0.1:$HttpPort"
+if ($Action -ne 'Test') { $env:APP_DEBUG = 'false' }
 if (Test-Path -LiteralPath 'bootstrap/cache/config.php') { throw 'Remova o cache de configuração local antes de usar o ambiente isolado.' }
 if ($Action -eq 'Test') {
     $env:IBUC_POSTGRES_TESTS = '1'
-    & php artisan test
+    if ($Filter) { & php artisan test "--filter=$Filter" } else { & php artisan test }
 } elseif ($Action -eq 'Prepare') {
     & php artisan migrate --force
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    & php artisan db:seed --class=StructureDemoSeeder --force
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    & php artisan db:seed --class=AccessDemoSeeder --force
+    & php artisan db:seed --class=AccountEntryDemoSeeder --force
 } else {
     & php artisan serve --host=127.0.0.1 "--port=$HttpPort" --no-reload
 }

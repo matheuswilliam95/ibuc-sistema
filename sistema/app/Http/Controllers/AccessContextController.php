@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Access\DemoAccounts;
+use App\Accounts\AccountSession;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,10 +63,11 @@ final class AccessContextController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $accountLogin = config('accounts.demo_enabled') && $request->session()->has(AccountSession::KEY);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('access.demo');
+        return redirect()->route($accountLogin ? 'accounts.login' : 'access.demo');
     }
 }

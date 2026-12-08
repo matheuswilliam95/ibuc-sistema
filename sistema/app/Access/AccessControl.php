@@ -26,17 +26,14 @@ final class AccessControl
     public function resolve(User $user, AccessContext $context): AccessAssignment|GuardianLink
     {
         abort_unless($context->userId === $user->id, 403);
-        $accountQuery = User::whereKey($user->id)->where('is_active', true);
+        $accountQuery = User::whereKey($user->id)->where('is_active', true)->whereDoesntHave('registrationRequest');
         if (DB::transactionLevel() > 0) {
             $accountQuery->sharedLock();
         }
         $account = $accountQuery->first();
         abort_unless($account, 403);
         if ($context->kind === 'assignment') {
-            $query = AccessAssignment::whereKey($context->id)->where('user_id', $account->id)
-                ->where('status', 'active')->whereNull('revoked_at')
-                ->where('approved_at', '<=', now())->where('starts_at', '<=', now())
-                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()));
+            $query = AccessAssignment::inEffect()->whereKey($context->id)->where('user_id', $account->id);
         } else {
             abort_unless($account->person_id, 403);
             $query = GuardianLink::whereKey($context->id)->where('guardian_person_id', $account->person_id)

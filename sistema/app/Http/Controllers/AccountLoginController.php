@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Accounts\AccountInput;
+use App\Accounts\AccountSession;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Timebox;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+final class AccountLoginController extends Controller
+{
+    public function __construct(private readonly AccountSession $session) {}
+
+    public function login(Request $request): View|RedirectResponse
+    {
+        $user = $this->session->user($request);
+
+        return $user ? redirect()->route($this->session->next($request, $user)) : view('accounts.login');
+    }
+
+    public function authenticate(Request $request): RedirectResponse
+    {
+        $request->merge(['email' => AccountInput::email($request->input('email'))]);
+        $data = $request->validate(['email' => AccountInput::emailRules(), 'password' => ['required', 'string', 'max:72']]);
+        $user = (new Timebox)->call(function () use ($data) {
+            $candidate = User::where('email', $data['email'])->whereNull('demo_code')->where('is_active', true)->first();
+
+            return $candidate && strlen($data['password']) <= 72 && Hash::check($data['password'], $candidate->password) ? $candidate : null;
+        }, 300_000);
+        if (! $user) {
+            throw ValidationException::withMessages(['email' => 'Confira o e-mail e a senha.']);
+        }
+        $this->session->start($request, $user);
+
+        return redirect()->route($this->session->next($request, $user));
+    }
+
+    public function home(Request $request): RedirectResponse
+    {
+        return redirect()->route($this->session->next($request, $request->user()));
+    }
+
+    public function pending(Request $request): View|RedirectResponse
+    {
+        $next = $this->session->next($request, $request->user());
+        if ($next !== 'accounts.request') {
+            return redirect()->route($next);
+        }
+
+        $registration = $request->user()->registrationRequest()->with('invitation.localUnit.region')->firstOrFail();
+
+        return view('accounts.request', ['registration' => $registration, 'unit' => $registration->invitation->localUnit]);
+    }
+}

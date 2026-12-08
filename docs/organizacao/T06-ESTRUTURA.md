@@ -99,7 +99,7 @@ Abra [Avaliar os acessos](http://127.0.0.1:8001/acessos/demonstracao), selecione
 | Testes | Banco/papel `ibuc_structure_test`, separado da demonstração |
 | Credenciais | Geradas localmente, cifradas por DPAPI para a conta Windows e guardadas no diretório restrito; não impressas ou versionadas |
 | Papéis da aplicação | Sem superusuário, criação de base ou criação de papel; conexão cruzada entre demo/test recusada |
-| Navegador | Loopback, sessão em arquivo para CSRF/retorno do formulário, cache em memória e e-mails interceptados |
+| Navegador | Loopback, sessão cifrada e cache no PostgreSQL dedicado, caixa local para mensagens fictícias da T08 |
 
 O auxiliar confere o diretório do cluster antes de preparar bancos e recusa configuração Laravel em cache. Ele não registra serviço do Windows, altera DNS ou acessa o Hetzner. `Stop` encerra o PostgreSQL dedicado, preservando os dados:
 
@@ -142,4 +142,4 @@ Na revisão das telas separadas, as seis páginas e os oito formulários foram n
 - [ ] T08–T12: acesso restrito, representação, matrícula e colaboradores.
 - [ ] T13/T14: auditoria, recuperação ensaiada e acervo privado.
 
-O próximo ID é **T08**. Mantenha a entrada fictícia restrita até implementar convite, verificação de contato, recuperação e MFA. Os detalhes do Hetzner podem ser incorporados quando o usuário os fornecer, conforme a T05.
+A [T08](../acessos/T08-ENTRADA-RESTRITA.md) implementa a avaliação de entrada restrita. O próximo ID é **T09**. Os detalhes do Hetzner podem ser incorporados quando o usuário os fornecer, conforme a T05.

@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Accounts\AccountInput;
+use App\Accounts\AccountLinks;
+use App\Accounts\AccountSession;
+use App\Accounts\LinkPurpose;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\View\View;
+
+final class AccountLinkController extends Controller
+{
+    public function __construct(private readonly AccountLinks $links) {}
+
+    public function invitation(Request $request): View
+    {
+        return $this->form($request, LinkPurpose::Invitation, 'invitation');
+    }
+
+    public function accept(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'unit_code' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'password' => AccountInput::passwordRules(),
+        ]);
+        $this->links->accept($this->token($request, LinkPurpose::Invitation), $data['unit_code'], $data['name'], $data['password']);
+        $this->forget($request, LinkPurpose::Invitation);
+
+        return redirect()->route('accounts.login')
+            ->with('status', 'Se o cadastro pôde ser encaminhado, a confirmação foi enviada ao e-mail do convite.');
+    }
+
+    public function verification(Request $request): View
+    {
+        return $this->form($request, LinkPurpose::Verification, 'verification');
+    }
+
+    public function verify(Request $request, AccountSession $session): RedirectResponse
+    {
+        $this->links->verify($this->token($request, LinkPurpose::Verification));
+        $this->forget($request, LinkPurpose::Verification);
+        $destination = $session->user($request) ? 'accounts.home' : 'accounts.login';
+
+        return redirect()->route($destination)->with('status', 'E-mail confirmado. Entre para acompanhar seu pedido ou acessar seus contextos.');
+    }
+
+    public function notice(Request $request, AccountSession $session): View|RedirectResponse
+    {
+        $next = $session->next($request, $request->user());
+
+        return $next === 'accounts.verification.notice' ? view('accounts.verification-notice') : redirect()->route($next);
+    }
+
+    public function resend(Request $request): RedirectResponse
+    {
+        $this->links->resendVerification($request->user());
+
+        return redirect()->route('accounts.verification.notice')
+            ->with('status', 'Confira a mensagem mais recente na sua caixa de demonstração.');
+    }
+
+    public function forgot(): View
+    {
+        return view('accounts.forgot');
+    }
+
+    public function sendReset(Request $request): RedirectResponse
+    {
+        $request->merge(['email' => AccountInput::email($request->input('email'))]);
+        $data = $request->validate(['email' => AccountInput::emailRules()]);
+        $this->links->requestReset($data['email']);
+
+        return redirect()->route('accounts.forgot')
+            ->with('status', 'Se for possível recuperar o acesso com esse e-mail, você receberá uma mensagem.');
+    }
+
+    public function resetForm(Request $request): View
+    {
+        return $this->form($request, LinkPurpose::PasswordReset, 'reset');
+    }
+
+    public function reset(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['password' => AccountInput::passwordRules()]);
+        $this->links->reset($this->token($request, LinkPurpose::PasswordReset), $data['password']);
+        $this->forget($request, LinkPurpose::PasswordReset);
+
+        return redirect()->route('accounts.login')->with('status', 'Senha atualizada. Entre com a nova senha.');
+    }
+
+    private function form(Request $request, LinkPurpose $purpose, string $view): View
+    {
+        return view('accounts.'.$view, [
+            'imported' => $request->session()->has('ibuc.account_links.'.$purpose->value),
+        ]);
+    }
+
+    private function token(Request $request, LinkPurpose $purpose): string
+    {
+        $key = 'ibuc.account_links.'.$purpose->value;
+        if ($request->filled('link_token')) {
+            $this->forget($request, $purpose);
+
+            return $request->validate(['link_token' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/']],
+                ['link_token.regex' => AccountLinks::UNAVAILABLE])['link_token'];
+        }
+        if ($request->session()->has($key)) {
+            return Crypt::decryptString($request->session()->get($key));
+        }
+
+        return $request->validate(['link_token' => ['required']], ['link_token.required' => 'Informe o código da mensagem.'])['link_token'];
+    }
+
+    private function forget(Request $request, LinkPurpose $purpose): void
+    {
+        $request->session()->forget('ibuc.account_links.'.$purpose->value);
+    }
+}

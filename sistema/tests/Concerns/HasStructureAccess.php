@@ -19,7 +19,7 @@ trait HasStructureAccess
     private function structureActor(): User
     {
         if (! $this->structureAdmin) {
-            $this->structureAdmin = User::factory()->create(['name' => 'Administrador Fictício', 'is_active' => true]);
+            $this->structureAdmin = User::factory()->create(['name' => 'Administrador Fictício', 'is_active' => true, 'demo_code' => 'fabio']);
             $requester = User::factory()->create(['is_active' => true]);
             $reviewer = User::factory()->create(['is_active' => true]);
             $assignment = AccessAssignment::create(['user_id' => $this->structureAdmin->id, 'role' => 'global_admin', 'scope' => 'global',

@@ -1,0 +1,50 @@
+.account-page {
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    background: linear-gradient(160deg, var(--color-primary-soft), var(--color-canvas) 58%);
+}
+.account-topbar, .account-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4) clamp(var(--space-4), 5vw, var(--space-12));
+}
+.account-topbar { border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.account-brand { display: inline-flex; align-items: center; gap: var(--space-3); font-weight: 750; color: var(--color-ink); }
+.account-brand img { width: 72px; height: auto; }
+.account-shell { width: min(100% - 2 * var(--space-4), 560px); margin: clamp(var(--space-6), 5vh, var(--space-12)) auto; }
+.account-panel {
+    --panel-padding-block: clamp(var(--space-4), 5vw, var(--space-8));
+    --panel-padding-inline: var(--panel-padding-block);
+    padding: var(--panel-padding-block) var(--panel-padding-inline);
+}
+.account-panel .form-heading h1 { font-size: clamp(var(--font-size-heading), 5vw, 30px); line-height: 1.2; }
+.account-panel .form-heading > svg { flex-shrink: 0; }
+.account-panel .form-heading { gap: var(--space-4); }
+.account-stack, .account-form, .account-messages { display: grid; gap: var(--space-4); min-width: 0; }
+.account-form { gap: var(--space-5); }
+.account-form .button, .account-stack > .button { justify-self: start; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.account-secondary { border-top: 1px solid var(--color-border); padding-top: var(--space-4); margin-top: var(--space-5); }
+.account-footer, .account-topbar .badge { font-size: var(--font-size-sm); }
+.account-footer { color: var(--color-muted); }
+.account-description { color: var(--color-muted); }
+.account-panel, .account-messages, .account-secret { overflow-wrap: anywhere; }
+.account-messages { list-style: none; padding: 0; margin: 0; }
+.account-message { padding: var(--space-4); background: var(--color-surface-subtle); border-radius: var(--radius-control); }
+.account-message h2 { font-size: var(--font-size-base); }
+.account-message p { font-size: var(--font-size-sm); color: var(--color-muted); }
+.account-message form { margin-top: var(--space-3); }
+.account-secret { font-family: ui-monospace, Consolas, monospace; color: var(--color-ink); }
+.account-authenticator { display: grid; justify-items: start; gap: var(--space-3); }
+.account-authenticator img { width: 196px; max-width: 100%; height: auto; }
+.account-authenticator summary { min-height: var(--control-height-compact); color: var(--color-primary); cursor: pointer; }
+.account-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: var(--space-3); padding: 0; list-style: none; }
+.account-codes li { padding: var(--space-3); background: var(--color-surface-subtle); border-radius: var(--radius-sm); }
+@media (max-width: 480px) {
+    .account-form .button { justify-self: stretch; }
+    .account-topbar, .account-footer { padding-inline: var(--space-4); }
+}
