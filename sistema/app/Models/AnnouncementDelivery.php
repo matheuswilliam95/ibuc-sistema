@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AnnouncementDelivery extends Model
 {
@@ -24,5 +25,15 @@ class AnnouncementDelivery extends Model
     public function version(): BelongsTo
     {
         return $this->belongsTo(AnnouncementVersion::class, 'version_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function participants(): HasMany
+    {
+        return $this->hasMany(AcknowledgementParticipant::class, 'delivery_id');
     }
 }

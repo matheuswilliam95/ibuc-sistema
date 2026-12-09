@@ -26,7 +26,7 @@ A demonstração tenta entregar assim que a publicação termina. Se a tentativa
 pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action DeliverAnnouncements
 ```
 
-O sininho usa a caixa interna do aplicativo e atualiza a contagem na página ativa a cada 30 segundos. Abrir o detalhe registra a primeira abertura daquela entrega. A confirmação de ciência e as obrigações do responsável ficam previstas na T16, conforme D04. Push no Android entra na T28.
+O sininho usa a caixa interna do aplicativo e atualiza a contagem na página ativa a cada 30 segundos. Abrir o detalhe registra a primeira abertura daquela entrega. A T16 acrescenta a ação de confirmar ciência, o acompanhamento e os lembretes. Push no Android entra na T28. [Confirmação de ciência](T16-CIENCIA.md).
 
 ## Avaliação local em 09/12/2026
 

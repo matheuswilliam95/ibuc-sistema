@@ -5,6 +5,7 @@
     @if($canPublish)
         <x-ui.button :href="route('announcements.create', $filters)" icon="plus">Novo aviso</x-ui.button>
         <x-ui.button :href="route('announcements.published.index', ['region' => $region?->id])" variant="secondary" icon="list">Meus avisos publicados</x-ui.button>
+        <x-ui.button :href="route('announcements.acknowledgements.index', ['region' => $region?->id])" variant="secondary" icon="check">Acompanhamento de ciências</x-ui.button>
     @endif
 @endsection
 

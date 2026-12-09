@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Announcements\Audience;
 use App\Announcements\Priority;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,11 +16,20 @@ class AnnouncementVersion extends Model
 
     protected $dateFormat = 'Y-m-d H:i:sP';
 
-    protected $fillable = ['announcement_id', 'region_id', 'number', 'title', 'body', 'priority', 'audience', 'published_at'];
+    protected $fillable = ['announcement_id', 'region_id', 'number', 'title', 'body', 'priority', 'audience', 'published_at',
+        'requires_acknowledgement', 'publication_key'];
 
     protected function casts(): array
     {
-        return ['priority' => Priority::class, 'audience' => Audience::class, 'published_at' => 'immutable_datetime'];
+        return ['priority' => Priority::class, 'audience' => Audience::class, 'published_at' => 'immutable_datetime',
+            'requires_acknowledgement' => 'boolean'];
+    }
+
+    public function scopeCurrent(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn ($later) => $later->selectRaw('1')->from('announcement_versions as later_version')
+            ->whereColumn('later_version.announcement_id', 'announcement_versions.announcement_id')
+            ->whereColumn('later_version.number', '>', 'announcement_versions.number'));
     }
 
     public function announcement(): BelongsTo
@@ -35,6 +45,11 @@ class AnnouncementVersion extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(AnnouncementDelivery::class, 'version_id');
+    }
+
+    public function obligations(): HasMany
+    {
+        return $this->hasMany(AcknowledgementObligation::class, 'version_id');
     }
 
     public function dispatch(): HasOne

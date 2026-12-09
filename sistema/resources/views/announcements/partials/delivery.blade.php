@@ -3,6 +3,11 @@
     <div class="structure-record-actions">
         <x-ui.badge :tone="$version->priority->tone()" dot>{{ $version->priority->label() }}</x-ui.badge>
         @if(!$delivery->opened_at)<x-ui.badge tone="success">Novo</x-ui.badge>@endif
+        @if($delivery->has_pending_reminder)
+            <x-ui.badge tone="warning" icon="bell">Lembrete de ciência</x-ui.badge>
+        @elseif($version->requires_acknowledgement)
+            <x-ui.badge tone="neutral">Aviso com ciência</x-ui.badge>
+        @endif
     </div>
     <h2>{{ $version->title }}</h2>
     <p>{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($version->body), 140) }}</p>

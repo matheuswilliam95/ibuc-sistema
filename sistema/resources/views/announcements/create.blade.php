@@ -1,12 +1,13 @@
 @extends('layouts.structure')
-@section('structure-description', 'Escreva o aviso e escolha quem poderá recebê-lo.')
+@section('structure-description', isset($revision) ? 'Prepare uma nova versão e confira o público antes de republicar.' : 'Escreva o aviso e escolha quem poderá recebê-lo.')
 
 @section('structure-content')
-    <form class="structure-page structure-form" method="POST" action="{{ route('announcements.review', $filters) }}">
+    @php($back = isset($revision) ? route('announcements.published.show', ['announcement' => $revision['announcement']] + $filters) : route('announcements.index', $filters))
+    <form class="structure-page structure-form" method="POST" action="{{ isset($revision) ? route('announcements.revise.review', ['announcement' => $revision['announcement'], 'version' => $revision['number']] + $filters) : route('announcements.review', $filters) }}">
         @csrf
         <article class="panel structure-create-page">
             <x-ui.form-header title="Mensagem do aviso" icon="message" />
-            <fieldset>
+            <fieldset id="revision">
                 @php($title = old('title', $fields['title'] ?? ''))
                 @php($message = old('body', $fields['body'] ?? ''))
                 <x-ui.input name="title" label="Título" maxlength="140" :value="is_string($title) ? $title : ''"
@@ -18,6 +19,15 @@
                         <option value="{{ $priority->value }}" @selected(old('priority', $fields['priority'] ?? 'info') === $priority->value)>{{ $priority->label() }}</option>
                     @endforeach
                 </x-ui.select>
+                <input type="hidden" name="requires_acknowledgement" value="0">
+                <x-ui.switch id="requires_acknowledgement" name="requires_acknowledgement" label="Solicitar confirmação de ciência" value="1"
+                    hint="Cada filho ou colaborador terá sua própria confirmação."
+                    :checked="($keepAcknowledgement ?? false) || (bool) old('requires_acknowledgement', $fields['requires_acknowledgement'] ?? false)"
+                    :disabled="$keepAcknowledgement ?? false" />
+                @if($keepAcknowledgement ?? false)
+                    <p class="field__message">A nova versão exigirá outra confirmação de ciência.</p>
+                @endif
+                @error('requires_acknowledgement')<p class="field__message field__message--error">{{ $message }}</p>@enderror
             </fieldset>
         </article>
         <article class="panel structure-create-page">
@@ -46,7 +56,7 @@
         </article>
         <div class="structure-create-page account-actions">
             <x-ui.button type="submit" icon="eye">Ver prévia</x-ui.button>
-            <x-ui.button :href="route('announcements.index', $filters)" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
+            <x-ui.button :href="$back" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
         </div>
     </form>
 @endsection

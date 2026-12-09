@@ -2,6 +2,7 @@
 
 namespace App\Announcements;
 
+use App\Models\Announcement;
 use App\Models\AnnouncementDispatch;
 use App\Models\AnnouncementVersion;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,9 @@ final class Outbox
                 }
 
                 $version = AnnouncementVersion::with('targets')->findOrFail($versionId);
-                $eligible = $this->audience->recipients($version->targets->toArray(), $version->audience);
+                Announcement::whereKey($version->announcement_id)->sharedLock()->firstOrFail();
+                $eligible = AnnouncementVersion::current()->whereKey($version->id)->exists()
+                    ? $this->audience->recipients($version->targets->toArray(), $version->audience) : [];
                 $instant = now();
                 foreach ($version->deliveries()->orderBy('id')->get() as $delivery) {
                     $stillEligible = array_intersect($delivery->contexts, $eligible[$delivery->user_id] ?? []) !== [];

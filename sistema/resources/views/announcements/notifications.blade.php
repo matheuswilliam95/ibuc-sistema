@@ -1,5 +1,5 @@
 @extends('layouts.structure')
-@section('structure-description', 'Veja primeiro os avisos que você ainda não abriu.')
+@section('structure-description', 'Acompanhe novos avisos e lembretes de ciência.')
 
 @section('structure-actions')
     <x-ui.button :href="route('announcements.index', ['region' => $region?->id])" variant="secondary" icon="arrow-left">Voltar ao mural</x-ui.button>

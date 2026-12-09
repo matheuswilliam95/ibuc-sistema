@@ -43,4 +43,8 @@ enum AuditAction: string
     case FileWithdrawn = 'library.withdraw';
     case AnnouncementPublished = 'announcement.publish';
     case AnnouncementOpened = 'announcement.open';
+    case AnnouncementRevised = 'announcement.revise';
+    case AcknowledgementConfirmed = 'acknowledgement.confirm';
+    case AcknowledgementReminded = 'acknowledgement.remind';
+    case AcknowledgementPhoneRecorded = 'acknowledgement.record_phone';
 }

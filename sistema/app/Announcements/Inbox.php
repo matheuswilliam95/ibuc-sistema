@@ -15,7 +15,7 @@ final class Inbox
 {
     public function __construct(private readonly AccessControl $access, private readonly AudienceResolver $audience) {}
 
-    public function visible(User $actor, AccessContext $context): Builder
+    public function visible(User $actor, AccessContext $context, bool $onlyCurrent = true): Builder
     {
         $binding = $this->access->resolve($actor, $context);
         abort_unless($this->access->permits($actor, $context, AudienceResolver::VIEW), 403);
@@ -23,6 +23,7 @@ final class Inbox
 
         return AnnouncementDelivery::where('user_id', $actor->id)->whereNotNull('delivered_at')
             ->whereJsonContains('contexts', [$context->key()])
+            ->when($onlyCurrent, fn (Builder $query) => $query->whereHas('version', fn (Builder $version) => $version->current()))
             ->whereHas('version.targets', fn (Builder $target) => $target->whereIn('scope_key', $keys));
     }
 
@@ -34,7 +35,7 @@ final class Inbox
     public function open(User $actor, AccessContext $context, string $publicId, int $version): AnnouncementDelivery
     {
         return DB::transaction(function () use ($actor, $context, $publicId, $version) {
-            $delivery = $this->visible($actor, $context)->with('version.announcement.region')
+            $delivery = $this->visible($actor, $context, onlyCurrent: false)->with('version.announcement.region')
                 ->whereHas('version', fn (Builder $query) => $query->where('number', $version)->whereRelation('announcement', 'public_id', $publicId))
                 ->firstOrFail();
             if ($delivery->opened_at === null) {

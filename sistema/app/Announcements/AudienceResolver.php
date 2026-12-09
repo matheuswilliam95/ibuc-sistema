@@ -107,7 +107,7 @@ final class AudienceResolver
         return $recipients;
     }
 
-    public function currentKeys(User $actor, AccessContext $context, AccessAssignment|GuardianLink $binding): array
+    public function currentKeys(User $actor, AccessContext $context, AccessAssignment|GuardianLink $binding, array $targets = []): array
     {
         if ($binding instanceof AccessAssignment) {
             return $this->assignmentKeys($binding);
@@ -118,7 +118,9 @@ final class AudienceResolver
 
         return $this->students->classrooms($actor, $context, $binding->dependent, $binding)
             ->get(['id', 'region_id', 'local_unit_id'])
-            ->flatMap(fn (Classroom $classroom) => $this->scopeKeys($classroom->region_id, $classroom->local_unit_id, $classroom->id))
+            ->map(fn (Classroom $classroom) => $this->scopeKeys($classroom->region_id, $classroom->local_unit_id, $classroom->id))
+            ->filter(fn (array $keys) => $targets === [] || array_intersect($keys, $targets) !== [])
+            ->flatten()
             ->unique()->values()->all();
     }
 
@@ -136,7 +138,7 @@ final class AudienceResolver
         }
     }
 
-    private function activeAccounts(Builder $query): Builder
+    public function activeAccounts(Builder $query): Builder
     {
         return $query->where('is_active', true)->where(fn (Builder $account) => $account
             ->where(fn (Builder $native) => $native->whereNull('demo_code')->whereNotNull('email_verified_at'))

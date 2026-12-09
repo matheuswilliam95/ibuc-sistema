@@ -89,6 +89,10 @@ final class RejectedOperationAudit
             'library.withdraw' => AuditAction::FileWithdrawn,
             'announcements.publish' => AuditAction::AnnouncementPublished,
             'announcements.show' => AuditAction::AnnouncementOpened,
+            'announcements.revise', 'announcements.revise.review' => AuditAction::AnnouncementRevised,
+            'announcements.acknowledgements.confirm' => AuditAction::AcknowledgementConfirmed,
+            'announcements.acknowledgements.remind' => AuditAction::AcknowledgementReminded,
+            'announcements.acknowledgements.phone.store' => AuditAction::AcknowledgementPhoneRecorded,
             default => null,
         };
     }
