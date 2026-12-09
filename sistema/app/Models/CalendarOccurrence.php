@@ -48,6 +48,16 @@ class CalendarOccurrence extends Model
         return $this->hasMany(EventRegistration::class, 'occurrence_id');
     }
 
+    public function attendanceLists(): HasMany
+    {
+        return $this->hasMany(AttendanceList::class, 'occurrence_id');
+    }
+
+    public function attendanceMarks(): HasMany
+    {
+        return $this->hasMany(AttendanceMark::class, 'occurrence_id');
+    }
+
     public function scopeInMonth(Builder $query, CarbonImmutable $month): Builder
     {
         return $query->where('starts_at', '<', $month->addMonth()->toIso8601String())
@@ -67,6 +77,11 @@ class CalendarOccurrence extends Model
     public function allowsAttendance(): bool
     {
         return $this->event->status === CalendarStatus::Published && ! $this->isCancelled();
+    }
+
+    public function canTakeAttendance(): bool
+    {
+        return $this->allowsAttendance() && ! $this->starts_at->isFuture();
     }
 
     public function canChange(): bool

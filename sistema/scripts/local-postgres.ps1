@@ -113,7 +113,7 @@ if ($Action -eq 'Test') {
 } elseif ($Action -eq 'Prepare') {
     & php artisan migrate --force
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    & php artisan db:seed --class=EventRegistrationDemoSeeder --force
+    & php artisan db:seed --class=AttendanceDemoSeeder --force
 } elseif ($Action -eq 'DeliverAnnouncements') {
     & php artisan announcements:deliver
 } else {

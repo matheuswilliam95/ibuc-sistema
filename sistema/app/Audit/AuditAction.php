@@ -73,4 +73,9 @@ enum AuditAction: string
     case EventRegistrationSubmitted = 'event_registration.submit';
     case EventRegistrationPromoted = 'event_registration.promote';
     case EventRegistrationRosterViewed = 'event_registration.view_roster';
+    case AttendanceListGenerated = 'attendance.generate';
+    case AttendanceListViewed = 'attendance.view';
+    case AttendanceDraftSaved = 'attendance.save_draft';
+    case AttendanceListClosed = 'attendance.close';
+    case AttendanceMarkCorrected = 'attendance.correct';
 }

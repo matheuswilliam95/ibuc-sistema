@@ -86,11 +86,13 @@ Na T19, escolha a repetição em **Novo evento** e gerencie as datas em **Meus e
 
 Na T20, use **Configurar inscrições** na data do evento para definir vagas e período. No contexto de responsável, o formulário aproveita o cadastro do dependente. **Minhas inscrições** mostra a confirmação, a espera ou o cancelamento. [Roteiro da T20](docs/agenda/T20-INSCRICOES.md).
 
+Na T21, abra **Chamadas por turma** na data da agenda. A lista usa as matrículas vigentes no início da ocorrência. O professor fecha a chamada completa e registra correções com motivo em uma tela própria. [Roteiro da T21](docs/agenda/T21-CHAMADA.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T20**, com inscrições, vagas e fila de espera por data da agenda. A próxima entrega é a **T21**, com chamada por ocorrência e turma.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T21**, com chamadas por ocorrência e turma e histórico de correções. A T22 depende das regras de frequência da D05 para apuração e alertas.
 
 | Material | Conteúdo |
 |---|---|
@@ -121,6 +123,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Agenda hierárquica](docs/agenda/T18-AGENDA.md) | T18 — eventos por escopo, fusos horários, complementos e aprovação pastoral |
 | [Séries e ocorrências](docs/agenda/T19-RECORRENCIA.md) | T19 · repetição, edição de datas e avisos de cancelamento |
 | [Inscrições em eventos](docs/agenda/T20-INSCRICOES.md) | T20 · vagas, lista de espera e inscrição pelo dependente do contexto |
+| [Chamada por turma](docs/agenda/T21-CHAMADA.md) | T21 · matrículas vigentes na data, presença única e histórico de correções |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 

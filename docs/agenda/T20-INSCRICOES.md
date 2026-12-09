@@ -30,7 +30,7 @@ O cenário usa as contas e vínculos fictícios do projeto. A autorização para
 
 A delegação técnica associa a conta do próprio dependente, um vínculo responsável e uma ocorrência. A validação exige conta verificada, prazo vigente, ausência de revogação e poderes atuais do responsável. Ela concede somente a inscrição naquela data. A opção está desativada na configuração do aplicativo enquanto a direção e a privacidade deliberam a D12. A edição de delegações e a habilitação de contas de adolescentes dependem dessa decisão.
 
-O cadastro básico registra identidade, vínculo, turma, situação e horários da inscrição. Formulários e termos versionados entram na T33. A lista de presença continua como entrega própria na T21.
+O cadastro básico registra identidade, vínculo, turma, situação e horários da inscrição. Formulários e termos versionados entram na T33. A [chamada da T21](T21-CHAMADA.md) é uma etapa própria por ocorrência e turma, baseada nas matrículas vigentes na data.
 
 As rotas operam na demonstração local, com dados fictícios. O aceite da direção e o uso com participantes reais seguem em avaliação.
 

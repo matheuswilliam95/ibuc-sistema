@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
 use App\Announcements\Audience;
+use App\Attendance\AttendanceAccess;
 use App\Calendar\CalendarAccess;
 use App\Calendar\CalendarPages;
 use App\Calendar\CalendarScope;
@@ -28,6 +29,7 @@ final class CalendarEventController extends Controller
         private readonly CalendarWorkflow $workflow,
         private readonly CalendarPages $pages,
         private readonly RegistrationAccess $registrations,
+        private readonly AttendanceAccess $attendance,
     ) {}
 
     public function index(Request $request): View
@@ -69,8 +71,10 @@ final class CalendarEventController extends Controller
         $canRegister = $window?->isOpenFor($date)
             && $this->permissions->permits($request->user(), $data['currentContext'], 'event_registrations.create');
         $canViewRoster = $window && $this->registrations->canViewRoster($request->user(), $data['currentContext'], $item);
+        $canViewAttendance = $item->audience === Audience::Community && $this->attendance->canView($request->user(), $data['currentContext']);
 
-        return view('calendar.show', $data + $selection + compact('item', 'date', 'complements', 'canManage', 'window', 'canRegister', 'canViewRoster'));
+        return view('calendar.show', $data + $selection + compact('item', 'date', 'complements', 'canManage', 'window',
+            'canRegister', 'canViewRoster', 'canViewAttendance'));
     }
 
     public function create(Request $request): View

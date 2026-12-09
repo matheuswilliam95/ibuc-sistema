@@ -30,10 +30,10 @@ Para verificar a aprovação em um núcleo que a exige, envie uma edição como 
 | Entrega | Integração com a ocorrência |
 | --- | --- |
 | [T20](T20-INSCRICOES.md) | A inscrição usa `acceptsRegistration()` na transação que confirma a vaga. O cancelamento encerra as inscrições da ocorrência, inclusive a fila de espera. |
-| T21 | Vincular a chamada à ocorrência e usar `allowsAttendance()` antes de gerar ou lançar presença. Aplicar também as regras de frequência da entrega. |
+| [T21](T21-CHAMADA.md) | A chamada usa a ocorrência e a vigência das matrículas. A geração e o lançamento aplicam `allowsAttendance()` e a janela de operação definida na T21. |
 | T41 | Vincular a reserva à ocorrência e liberar o ambiente na transação do cancelamento. |
 
-As transações que inserem inscrição, presença ou reserva devem coordenar com o bloqueio do evento de origem. A ocorrência cancelada retorna indisponível nas verificações de inscrição e chamada. A geração da chamada e a liberação de reservas entram nos respectivos módulos.
+As transações que inserem inscrição, presença ou reserva devem coordenar com o bloqueio do evento de origem. A ocorrência cancelada retorna indisponível nas verificações de inscrição e chamada. A liberação de reservas entra na T41.
 
 As rotas da agenda são restritas à demonstração local. O uso com participantes reais e o aceite da direção seguem em avaliação.
 
