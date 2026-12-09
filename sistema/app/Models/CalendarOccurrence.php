@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Models;
+
+use App\Calendar\CalendarStatus;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class CalendarOccurrence extends Model
+{
+    public $timestamps = false;
+
+    protected $dateFormat = 'Y-m-d H:i:sP';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(CalendarEvent::class);
+    }
+
+    public function revision(): BelongsTo
+    {
+        return $this->belongsTo(CalendarOccurrenceChange::class);
+    }
+
+    public function cancellation(): BelongsTo
+    {
+        return $this->belongsTo(CalendarOccurrenceChange::class);
+    }
+
+    public function scopeInMonth(Builder $query, CarbonImmutable $month): Builder
+    {
+        return $query->where('starts_at', '<', $month->addMonth()->toIso8601String())
+            ->where('ends_at', '>', $month->toIso8601String());
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->cancellation_id !== null;
+    }
+
+    public function acceptsRegistration(): bool
+    {
+        return $this->allowsAttendance() && $this->starts_at->isFuture();
+    }
+
+    public function allowsAttendance(): bool
+    {
+        return $this->event->status === CalendarStatus::Published && ! $this->isCancelled();
+    }
+
+    public function canChange(): bool
+    {
+        return $this->allowsAttendance() && $this->starts_at->isFuture();
+    }
+
+    public function title(): string
+    {
+        return $this->revision ? $this->revision->data['title'] : $this->event->title;
+    }
+
+    public function body(): ?string
+    {
+        return $this->revision ? $this->revision->data['body'] : $this->event->body;
+    }
+
+    public function location(): ?string
+    {
+        return $this->revision ? $this->revision->data['location'] : $this->event->location;
+    }
+}

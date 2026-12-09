@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CalendarComplementController;
 use App\Http\Controllers\CalendarEventController;
+use App\Http\Controllers\CalendarOccurrenceController;
 use App\Http\Controllers\CalendarPastoralController;
 use App\Http\Middleware\EnsureCommunityAccount;
 use App\Http\Middleware\EnsureStructureDemo;
@@ -13,6 +14,14 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
     Route::get('/novo', [CalendarEventController::class, 'create'])->name('create');
     Route::post('/eventos', [CalendarEventController::class, 'store'])->name('store');
     Route::get('/eventos/{event}', [CalendarEventController::class, 'show'])->whereUuid('event')->name('show');
+    Route::prefix('/eventos/{event}/datas/{occurrence}')
+        ->name('occurrences.')->group(function () {
+            Route::get('/', [CalendarEventController::class, 'show'])->whereUuid(['event', 'occurrence'])->name('show');
+            Route::get('/editar', [CalendarOccurrenceController::class, 'edit'])->whereUuid(['event', 'occurrence'])->name('edit');
+            Route::post('/editar', [CalendarOccurrenceController::class, 'update'])->whereUuid(['event', 'occurrence'])->name('update');
+            Route::get('/cancelar', [CalendarOccurrenceController::class, 'cancel'])->whereUuid(['event', 'occurrence'])->name('cancel');
+            Route::post('/cancelar', [CalendarOccurrenceController::class, 'cancelDate'])->whereUuid(['event', 'occurrence'])->name('cancel.store');
+        });
     Route::get('/publicacoes', [CalendarEventController::class, 'publications'])->name('publications.index');
     Route::get('/publicacoes/{event}', [CalendarEventController::class, 'publication'])->whereUuid('event')->name('publications.show');
 
@@ -25,7 +34,7 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
     Route::post('/configuracao-pastoral/{unit}', [CalendarPastoralController::class, 'update'])->whereNumber('unit')->name('pastoral.update');
     Route::get('/aprovacoes', [CalendarPastoralController::class, 'index'])->name('pastoral.index');
     Route::get('/aprovacoes/{kind}/{publication}', [CalendarPastoralController::class, 'show'])
-        ->whereIn('kind', ['evento', 'orientacao'])->whereUuid('publication')->name('pastoral.show');
+        ->whereIn('kind', ['evento', 'orientacao', 'alteracao'])->whereUuid('publication')->name('pastoral.show');
     Route::post('/aprovacoes/{kind}/{publication}', [CalendarPastoralController::class, 'decide'])
-        ->whereIn('kind', ['evento', 'orientacao'])->whereUuid('publication')->name('pastoral.decide');
+        ->whereIn('kind', ['evento', 'orientacao', 'alteracao'])->whereUuid('publication')->name('pastoral.decide');
 });

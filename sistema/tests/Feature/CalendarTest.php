@@ -7,7 +7,10 @@ use App\Access\AccessControl;
 use App\Audit\AuditAction;
 use App\Calendar\CalendarStatus;
 use App\Models\AccessAssignment;
+use App\Models\Announcement;
 use App\Models\CalendarEvent;
+use App\Models\CalendarOccurrence;
+use App\Models\CalendarOccurrenceChange;
 use App\Models\CalendarPublication;
 use App\Models\CalendarSetting;
 use App\Models\Classroom;
@@ -102,7 +105,12 @@ class CalendarTest extends PostgresTestCase
     private function reviewUrl(CalendarPublication $publication, bool $post = true): string
     {
         return route($post ? 'calendar.pastoral.decide' : 'calendar.pastoral.show', [
-            'kind' => $publication instanceof CalendarEvent ? 'evento' : 'orientacao', 'publication' => $publication->public_id,
+            'kind' => match (true) {
+                $publication instanceof CalendarEvent => 'evento',
+                $publication instanceof CalendarOccurrenceChange => 'alteracao',
+                default => 'orientacao',
+            },
+            'publication' => $publication->public_id,
         ]);
     }
 
@@ -120,7 +128,7 @@ class CalendarTest extends PostgresTestCase
             ->assertDontSee($unit->title)->assertDontSee($class->title);
         $regular = $this->get(route('calendar.index', ['calendar' => $class->scope_key]))->assertOk()
             ->assertSee($global->title)->assertSee($regional->title)->assertSee($unit->title)->assertSee($class->title);
-        $this->assertEqualsCanonicalizing([$global->id, $regional->id, $unit->id, $class->id], $regular->viewData('events')->flatten(1)->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$global->id, $regional->id, $unit->id, $class->id], $regular->viewData('events')->flatten(1)->pluck('event_id')->all());
 
         $this->family('lia');
         $this->get(route('calendar.index'))->assertOk()->assertSee($class->title)->assertSee($global->title);
@@ -340,5 +348,243 @@ class CalendarTest extends PostgresTestCase
             'local_unit_id' => $actor->local_unit_id, 'version' => 1, 'body' => 'Orientação fictícia inválida.',
             'status' => CalendarStatus::Published, 'submitted_at' => now(), 'published_at' => now(),
         ]);
+    }
+
+    private function recurring(array $overrides = []): CalendarEvent
+    {
+        return $this->publish('ana', 'classroom:'.$this->garden()->id, $overrides + ['frequency' => 'weekly', 'occurrence_count' => 5]);
+    }
+
+    private function occurrenceUrl(CalendarOccurrence $date, string $action = 'show', array $filters = []): string
+    {
+        return route('calendar.occurrences.'.$action, ['event' => $date->event->public_id, 'occurrence' => $date->public_id] + $filters);
+    }
+
+    private function editFields(CalendarOccurrence $date, array $overrides = []): array
+    {
+        return $overrides + ['request_key' => (string) Str::uuid(), 'revision' => $date->revision_id ?? 0, 'scope' => 'one',
+            'title' => 'Encontro com nova programação', 'location' => null, 'body' => null,
+            'starts_at' => $date->starts_at->setTimezone($date->event->timezone)->format('Y-m-d\TH:i'),
+            'ends_at' => $date->ends_at->setTimezone($date->event->timezone)->format('Y-m-d\TH:i')];
+    }
+
+    private function cancelFields(CalendarOccurrence $date): array
+    {
+        return ['request_key' => (string) Str::uuid(), 'revision' => $date->revision_id ?? 0, 'reason' => 'O salão terá manutenção nesta data.'];
+    }
+
+    public function test_weekly_series_keeps_the_local_hour_through_dst_and_is_created_once(): void
+    {
+        $teacher = $this->staff('ana');
+        $fields = $this->fields('classroom:'.$teacher->classroom_id, ['timezone' => 'America/New_York', 'frequency' => 'weekly',
+            'occurrence_count' => 3, 'starts_at' => '2027-03-07T09:00', 'ends_at' => '2027-03-07T10:30']);
+        $this->post(route('calendar.store'), $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('calendar.store'), $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('calendar.store'), ['occurrence_count' => 4] + $fields)->assertStatus(409);
+        $event = CalendarEvent::sole();
+        $dates = $event->occurrences()->orderBy('position')->get();
+        $this->assertDatabaseCount('calendar_series', 1);
+        $this->assertSame([1, 2, 3], $dates->pluck('position')->all());
+        $this->assertSame(['2027-03-07 14:00', '2027-03-14 13:00', '2027-03-21 13:00'],
+            $dates->map(fn ($date) => $date->starts_at->utc()->format('Y-m-d H:i'))->all());
+        $this->family('lia');
+        $this->get(route('calendar.index', ['month' => '2027-03']))->assertOk()->assertSee('Toda semana')
+            ->assertSee('07/03/2027 às 11:00')->assertSee('14/03/2027 às 10:00')->assertSee('21/03/2027 às 10:00');
+        $this->get($this->occurrenceUrl($dates[1]))->assertOk()->assertSee('14/03/2027 09:00')->assertSee('14/03/2027 10:30');
+    }
+
+    public function test_monthly_series_uses_the_last_valid_day_then_returns_to_the_original_day(): void
+    {
+        $event = $this->publish('fabio', 'global', ['frequency' => 'monthly', 'occurrence_count' => 3,
+            'starts_at' => '2027-01-31T23:00', 'ends_at' => '2027-02-01T01:00']);
+        $dates = $event->occurrences()->orderBy('position')->get();
+        $this->assertSame(['31/01 23:00', '28/02 23:00', '31/03 23:00'],
+            $dates->map(fn ($date) => $date->starts_at->setTimezone($event->timezone)->format('d/m H:i'))->all());
+        $this->assertSame(['01/02 01:00', '01/03 01:00', '01/04 01:00'],
+            $dates->map(fn ($date) => $date->ends_at->setTimezone($event->timezone)->format('d/m H:i'))->all());
+        $this->staff('dora');
+        $this->get(route('calendar.complements.index', ['month' => '2027-03']))->assertOk()
+            ->assertSee($event->title)->assertSee('28/02/2027 às 23:00');
+    }
+
+    public function test_invalid_recurrence_fails_without_leaving_partial_dates(): void
+    {
+        $this->staff('fabio');
+        $url = route('calendar.store');
+        $fields = $this->fields('global', ['frequency' => 'weekly']);
+        $this->post($url, $fields)->assertSessionHasErrors('occurrence_count');
+        $this->post($url, ['occurrence_count' => 157] + $fields)->assertSessionHasErrors('occurrence_count');
+        $this->post($url, ['occurrence_count' => 2, 'ends_at' => '2026-12-25T10:00'] + $fields)->assertSessionHasErrors('starts_at');
+        $this->post($url, ['occurrence_count' => 2, 'timezone' => 'America/New_York',
+            'starts_at' => '2027-03-07T02:30', 'ends_at' => '2027-03-07T04:00'] + $fields)->assertSessionHasErrors('starts_at');
+        $this->assertDatabaseCount('calendar_events', 0);
+        $this->assertDatabaseCount('calendar_series', 0);
+        $this->assertDatabaseCount('calendar_occurrences', 0);
+    }
+
+    public function test_editing_one_following_and_all_future_dates_preserves_history_and_cancelled_dates(): void
+    {
+        $event = $this->recurring();
+        [$first, $second, $third, $fourth, $fifth] = $event->occurrences()->orderBy('position')->get()->all();
+        $filters = ['region' => $event->region_id, 'month' => '2026-12', 'calendar' => $event->scope_key];
+        $form = $this->get($this->occurrenceUrl($second, 'edit', $filters))->assertOk()->assertSee('Somente esta data')
+            ->assertSee('Desta data em diante')->assertSee('Toda a série');
+        $this->assertEquals($filters, $form->viewData('filters'));
+        $form->assertSee(route('calendar.publications.show', ['event' => $event->public_id] + $form->viewData('filters')));
+        $only = $this->editFields($second, ['starts_at' => '2026-12-23T11:00', 'ends_at' => '2026-12-23T12:00']);
+        $this->post($this->occurrenceUrl($second, 'update'), $only)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($this->occurrenceUrl($second, 'update'), $only)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertNull($second->fresh()->location());
+        $this->assertNull($second->fresh()->body());
+        $this->assertSame($first->starts_at->timestamp, $first->fresh()->starts_at->timestamp);
+        $this->assertSame($third->starts_at->timestamp, $third->fresh()->starts_at->timestamp);
+        $following = $this->editFields($third, ['scope' => 'following', 'starts_at' => '2026-12-30T08:00', 'ends_at' => '2026-12-30T09:00']);
+        $this->post($this->occurrenceUrl($third, 'update'), $following)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-23 14:00', $second->fresh()->starts_at->utc()->format('Y-m-d H:i'));
+        $this->assertSame('2027-01-06 11:00', $fourth->fresh()->starts_at->utc()->format('Y-m-d H:i'));
+        $fourth = $fourth->fresh();
+        $this->post($this->occurrenceUrl($fourth, 'cancel.store'), $this->cancelFields($fourth))->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->travelTo(Carbon::parse('2026-12-16T08:00:00-03:00'));
+        $all = $this->editFields($fifth->fresh(), ['scope' => 'series', 'title' => 'Programação da série atualizada',
+            'starts_at' => '2027-01-13T11:00', 'ends_at' => '2027-01-13T12:00']);
+        $this->post($this->occurrenceUrl($fifth, 'update'), $all)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame([$event->title, $all['title'], $all['title'], $following['title'], $all['title']],
+            $event->occurrences()->orderBy('position')->get()->map->title()->all());
+        $this->assertSame($fourth->starts_at->timestamp, $fourth->fresh()->starts_at->timestamp);
+        $this->assertTrue($fourth->fresh()->isCancelled());
+        $this->assertSame('2027-01-13 14:00', $fifth->fresh()->starts_at->utc()->format('Y-m-d H:i'));
+        $this->assertDatabaseCount('calendar_occurrence_changes', 4);
+        $this->assertDatabaseCount('calendar_events', 1);
+    }
+
+    public function test_cancellation_only_closes_the_selected_date_and_sends_a_scoped_notice_with_acknowledgement(): void
+    {
+        $event = $this->recurring(['audience' => 'families', 'occurrence_count' => 3]);
+        [$first, $second, $third] = $event->occurrences()->orderBy('position')->get()->all();
+        $this->get($this->occurrenceUrl($second, 'cancel'))->assertOk()->assertSee('Cancelar somente esta data');
+        $fields = $this->cancelFields($second);
+        $cancelUrl = $this->occurrenceUrl($second, 'cancel.store');
+        $this->post($cancelUrl, $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($cancelUrl, $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($cancelUrl, ['reason' => 'Outra mensagem'] + $fields)->assertStatus(409);
+        $this->assertDatabaseCount('calendar_occurrence_changes', 1);
+        $this->assertTrue($first->fresh()->acceptsRegistration());
+        $this->assertFalse($second->fresh()->acceptsRegistration());
+        $this->assertFalse($second->fresh()->allowsAttendance());
+        $this->assertTrue($third->fresh()->allowsAttendance());
+        $notice = Announcement::sole();
+        $version = $notice->currentVersion;
+        $this->assertSame($second->fresh()->cancellation_id, $notice->calendar_cancellation_id);
+        $this->assertSame($event->scope_key, $version->targets()->sole()->scope_key);
+        $this->assertNotNull($version->dispatch->processed_at);
+        $this->assertTrue($version->requires_acknowledgement);
+        $noticeUrl = route('announcements.show', ['announcement' => $notice->public_id, 'version' => $version->number]);
+        $this->get(route('announcements.revise', $notice->public_id))->assertNotFound();
+
+        $link = $this->family('lia');
+        $child = $link->dependent_person_id;
+        $this->get(route('announcements.notifications'))->assertOk()->assertSee($version->title);
+        $this->get($noticeUrl)->assertOk()->assertSee('Um responsável habilitado para confirmar a ciência');
+        $link->update(['can_confirm' => true]);
+        $this->get($noticeUrl)->assertOk()->assertSee($fields['reason'])->assertSee('Ver data na agenda')->assertSee('Estou ciente');
+        $obligation = $version->obligations()->where('dependent_person_id', $child)->sole();
+        $this->post(route('announcements.acknowledgements.confirm', [
+            'announcement' => $notice->public_id, 'version' => $version->number, 'obligation' => $obligation->id,
+        ]))->assertRedirect();
+        $this->assertSame(1, $obligation->receipts()->count());
+        $this->get(route('calendar.index'))->assertOk()->assertSee('Cancelado')->assertSee('29/12/2026 às 09:00');
+        $this->get($this->occurrenceUrl($second))->assertOk()->assertSee('chamada está bloqueada')->assertSee($fields['reason']);
+        $this->get($this->occurrenceUrl($third))->assertOk()->assertDontSee($fields['reason']);
+        $this->family('lucas');
+        $this->get($noticeUrl)->assertNotFound();
+        $this->get($this->occurrenceUrl($second))->assertNotFound();
+    }
+
+    public function test_global_cancellation_notifies_each_regional_audience_for_the_same_date(): void
+    {
+        $regional = $this->assignment('renata');
+        $other = $regional->replicate();
+        $other->forceFill(['region_id' => Region::where('code', 'DEMO-HORIZONTE')->sole()->id])->save();
+        $event = $this->publish('fabio', 'global', ['frequency' => 'biweekly', 'occurrence_count' => 2, 'audience' => 'staff']);
+        $date = $event->occurrences()->where('position', 2)->sole();
+        $this->assertSame('29/12/2026', $date->starts_at->setTimezone($event->timezone)->format('d/m/Y'));
+        $this->post($this->occurrenceUrl($date, 'cancel.store'), $this->cancelFields($date))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([$regional->region_id, $other->region_id], Announcement::pluck('region_id')->all());
+        foreach ([$regional, $other] as $assignment) {
+            $this->enter($assignment->user, 'assignment', $assignment->id);
+            $notice = Announcement::where('region_id', $assignment->region_id)->sole();
+            $this->assertSame($date->fresh()->cancellation_id, $notice->calendar_cancellation_id);
+            $this->assertSame(1, $notice->currentVersion->deliveries()->where('user_id', $assignment->user_id)->count());
+            $this->get(route('announcements.notifications'))->assertOk()->assertSee($notice->currentVersion->title);
+            $this->get($this->occurrenceUrl($date))->assertOk()->assertSee('Cancelado');
+        }
+        $this->family('lia');
+        $this->get(route('announcements.notifications'))->assertOk()->assertDontSee('Cancelado:');
+    }
+
+    public function test_upcoming_date_edits_require_pastoral_approval_and_cannot_reopen_a_cancelled_date(): void
+    {
+        $event = $this->recurring();
+        $dates = $event->occurrences()->orderBy('position')->get();
+        $this->configure($this->assignment('dora'));
+        $this->staff('ana');
+        $fields = $this->editFields($dates[0], ['scope' => 'series']);
+        $this->post($this->occurrenceUrl($dates[0], 'update'), $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $pending = $event->occurrenceChanges()->sole();
+        $this->assertSame(CalendarStatus::Pending, $pending->status);
+        $this->post($this->reviewUrl($pending), ['decision' => 'approve'])->assertForbidden();
+        $this->family('lia');
+        $this->get($this->occurrenceUrl($dates[0]))->assertOk()->assertSee($event->title)->assertDontSee($fields['title']);
+        $this->staff('dora');
+        $this->get(route('calendar.pastoral.index', ['kind' => 'alteracao']))->assertOk()->assertSee($fields['title']);
+        $this->get($this->reviewUrl($pending, false))->assertOk()->assertSee('5 datas propostas');
+        $this->post($this->reviewUrl($pending), ['decision' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(CalendarStatus::Published, $pending->fresh()->status);
+        $this->assertSame($fields['title'], $dates[0]->fresh()->title());
+
+        $this->staff('ana');
+        $date = $dates[2]->fresh();
+        $this->post($this->occurrenceUrl($date, 'update'), $this->editFields($date, ['title' => 'Proposta que ficou desatualizada']))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $stale = $event->occurrenceChanges()->where('status', CalendarStatus::Pending)->sole();
+        $this->post($this->occurrenceUrl($date, 'cancel.store'), $this->cancelFields($date))->assertRedirect()->assertSessionHasNoErrors();
+        $this->staff('dora');
+        $this->post($this->reviewUrl($stale), ['decision' => 'approve'])->assertStatus(409);
+        $this->post($this->reviewUrl($stale), ['decision' => 'reject'])->assertRedirect();
+        $this->assertTrue($date->fresh()->isCancelled());
+        $this->assertSame(CalendarStatus::Rejected, $stale->fresh()->status);
+    }
+
+    public function test_occurrence_writes_reject_other_authors_mixed_ids_overlaps_and_stale_forms(): void
+    {
+        $event = $this->recurring(['occurrence_count' => 2]);
+        [$date, $sibling] = $event->occurrences()->orderBy('position')->get()->all();
+        $other = $this->recurring(['occurrence_count' => 2]);
+        $mixed = route('calendar.occurrences.update', ['event' => $other->public_id, 'occurrence' => $date->public_id]);
+        $this->post($mixed, $this->editFields($date))->assertNotFound();
+        $this->staff('dora');
+        $this->post($this->occurrenceUrl($date, 'cancel.store'), $this->cancelFields($date))->assertNotFound();
+        $this->family('lia');
+        $this->get($this->occurrenceUrl($date, 'edit'))->assertForbidden();
+        $this->staff('ana');
+        $url = $this->occurrenceUrl($date, 'update');
+        $this->post($url, $this->editFields($sibling))->assertSessionHasErrors('starts_at');
+        $this->post($url, $this->editFields($date))->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($url, $this->editFields($date, ['title' => 'Formulário desatualizado']))->assertStatus(409);
+        $this->assertDatabaseCount('calendar_occurrence_changes', 1);
+    }
+
+    public function test_migration_backfills_an_existing_t18_event_and_preserves_its_link(): void
+    {
+        $event = $this->publish('fabio', 'global');
+        $migration = require database_path('migrations/2026_12_09_000013_create_calendar_occurrences.php');
+        $migration->down();
+        $migration->up();
+        $date = $event->occurrences()->sole();
+        $this->assertSame(1, $date->position);
+        $this->assertTrue($event->starts_at->equalTo($date->starts_at));
+        $this->assertTrue($event->ends_at->equalTo($date->ends_at));
+        $this->get($this->eventUrl($event))->assertOk()->assertSee($event->title);
     }
 }

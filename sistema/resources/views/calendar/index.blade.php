@@ -60,18 +60,24 @@
             <section class="structure-page calendar-date-section" id="agenda-{{ $day }}" tabindex="-1" aria-labelledby="date-{{ $day }}">
                 <h2 id="date-{{ $day }}">{{ \Carbon\CarbonImmutable::parse($day, $timezone)->locale('pt_BR')->translatedFormat('d \d\e F') }}</h2>
                 <div class="structure-records">
-                    @foreach($dayEvents as $item)
+                    @foreach($dayEvents as $date)
+                        @php($item = $date->event)
                         <article class="panel structure-record">
                             <div class="structure-record-actions">
                                 <x-ui.badge :tone="$item->mandatory ? 'warning' : 'neutral'">{{ $item->mandatory ? 'Obrigatório' : 'Facultativo' }}</x-ui.badge>
-                                <x-ui.badge tone="info">{{ $item->audience->label() }}</x-ui.badge>
+                                @if($date->isCancelled())
+                                    <x-ui.badge tone="danger" dot>Cancelado</x-ui.badge>
+                                @else
+                                    <x-ui.badge tone="info">{{ $item->audience->label() }}</x-ui.badge>
+                                @endif
                             </div>
-                            <h3>{{ $item->title }}</h3>
-                            <p>{{ $item->scope_label }}</p>
-                            <time class="announcement-time" datetime="{{ $item->starts_at->toIso8601String() }}">
-                                {{ $item->starts_at->setTimezone($timezone)->format('d/m/Y \à\s H:i') }}
+                            <h3>{{ $date->title() }}</h3>
+                            <p>{{ $item->scope_label }}@if($item->series) · {{ $item->series->frequency->label() }}@endif</p>
+                            <time class="announcement-time" datetime="{{ $date->starts_at->toIso8601String() }}">
+                                {{ $date->starts_at->setTimezone($timezone)->format('d/m/Y \à\s H:i') }}
                             </time>
-                            <div><x-ui.button :href="route('calendar.show', ['event' => $item->public_id] + $filters)" variant="secondary" icon="arrow-right">Abrir evento</x-ui.button></div>
+                            <div><x-ui.button :href="route('calendar.occurrences.show', ['event' => $item->public_id, 'occurrence' => $date->public_id] + $filters)"
+                                variant="secondary" icon="arrow-right">Abrir evento</x-ui.button></div>
                         </article>
                     @endforeach
                 </div>

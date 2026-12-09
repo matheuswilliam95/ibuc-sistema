@@ -65,4 +65,8 @@ enum AuditAction: string
     case CalendarEventRejected = 'calendar.reject_event';
     case CalendarComplementApproved = 'calendar.approve_complement';
     case CalendarComplementRejected = 'calendar.reject_complement';
+    case CalendarOccurrenceEditSubmitted = 'calendar.submit_occurrence_edit';
+    case CalendarOccurrenceEdited = 'calendar.edit_occurrence';
+    case CalendarOccurrenceEditRejected = 'calendar.reject_occurrence_edit';
+    case CalendarOccurrenceCancelled = 'calendar.cancel_occurrence';
 }

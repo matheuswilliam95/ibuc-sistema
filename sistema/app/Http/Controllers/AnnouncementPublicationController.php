@@ -43,6 +43,7 @@ final class AnnouncementPublicationController extends Controller
     {
         $data = $this->page($request, 'Revisar aviso');
         $notice = $this->owned($request, $data['currentContext'], $announcement);
+        abort_unless($notice->calendar_cancellation_id === null, 404);
         $base = $notice->currentVersion;
         $revision = ['announcement' => $notice->public_id, 'number' => $base->number];
         $draftId = $request->query('edit');
@@ -78,7 +79,9 @@ final class AnnouncementPublicationController extends Controller
         $fields['requires_acknowledgement'] = $request->boolean('requires_acknowledgement');
         $revision = null;
         if ($announcement) {
-            $base = $this->owned($request, $context, $announcement)->currentVersion;
+            $notice = $this->owned($request, $context, $announcement);
+            abort_unless($notice->calendar_cancellation_id === null, 404);
+            $base = $notice->currentVersion;
             abort_unless($base->number === $version, 409, 'O aviso já tem uma versão mais recente.');
             $revision = ['announcement' => $announcement, 'number' => $version];
             $fields['requires_acknowledgement'] = $base->requires_acknowledgement || $fields['requires_acknowledgement'];

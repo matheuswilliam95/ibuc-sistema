@@ -18,8 +18,9 @@
                 @endif
                 <h2>{{ $item->title }}</h2>
                 <p>{{ $item->scope_label }} · {{ $item->audience->label() }}</p>
-                <time class="announcement-time" datetime="{{ $item->starts_at->toIso8601String() }}">
-                    {{ $item->starts_at->setTimezone($unit->region->timezone)->format('d/m/Y \à\s H:i') }}
+                @php($firstDate = \Carbon\CarbonImmutable::parse($item->first_date))
+                <time class="announcement-time" datetime="{{ $firstDate->toIso8601String() }}">
+                    {{ $firstDate->setTimezone($unit->region->timezone)->format('d/m/Y \à\s H:i') }}
                 </time>
                 <div><x-ui.button :href="route('calendar.complements.create', ['event' => $item->public_id, 'page' => $events->currentPage()] + $filters)"
                     variant="secondary" icon="pin">{{ $latest ? 'Acompanhar orientação' : 'Acrescentar orientação' }}</x-ui.button></div>

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Calendar\CalendarAccess;
+use App\Calendar\CalendarOccurrenceWorkflow;
 use App\Calendar\CalendarPages;
 use App\Calendar\CalendarStatus;
 use App\Calendar\CalendarWorkflow;
 use App\Models\CalendarComplement;
 use App\Models\CalendarEvent;
+use App\Models\CalendarOccurrenceChange;
 use App\Models\CalendarSetting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +24,7 @@ final class CalendarPastoralController extends Controller
         private readonly CalendarAccess $access,
         private readonly CalendarWorkflow $workflow,
         private readonly CalendarPages $pages,
+        private readonly CalendarOccurrenceWorkflow $occurrences,
     ) {}
 
     public function settings(Request $request): View
@@ -60,12 +63,12 @@ final class CalendarPastoralController extends Controller
         $unit = $this->access->reviewUnit($request->user(), $data['currentContext']);
         abort_unless($unit, 403);
         $filters = $request->validate([
-            'kind' => ['nullable', Rule::in(['evento', 'orientacao'])], 'status' => ['nullable', Rule::enum(CalendarStatus::class)],
+            'kind' => ['nullable', Rule::in(['evento', 'orientacao', 'alteracao'])], 'status' => ['nullable', Rule::enum(CalendarStatus::class)],
         ]);
         $kind = $filters['kind'] ?? 'evento';
         $state = $filters['status'] ?? CalendarStatus::Pending->value;
         $data['filters'] += ['kind' => $kind, 'status' => $state];
-        $items = $this->publications($kind)->where('local_unit_id', $unit->id)->where('status', $state)
+        $items = $this->publications($kind, $unit->id)->where('status', $state)
             ->when($state !== CalendarStatus::Pending->value, fn (Builder $items) => $items->whereNotNull('reviewed_at'))
             ->oldest('submitted_at')->orderBy('id')->simplePaginate(18)->appends(Arr::except($data['filters'], ['page']));
 
@@ -77,7 +80,7 @@ final class CalendarPastoralController extends Controller
         $data = $this->pages->data($request, 'Análise pastoral');
         $unit = $this->access->reviewUnit($request->user(), $data['currentContext']);
         abort_unless($unit, 403);
-        $record = $this->publications($kind)->where('local_unit_id', $unit->id)->where('public_id', $publication)
+        $record = $this->publications($kind, $unit->id)->where('public_id', $publication)
             ->where(fn (Builder $query) => $query->where('status', CalendarStatus::Pending->value)->orWhereNotNull('reviewed_at'))->firstOrFail();
         $state = $request->validate(['status' => ['nullable', Rule::enum(CalendarStatus::class)]])['status'] ?? CalendarStatus::Pending->value;
         $event = $record instanceof CalendarEvent ? $record : $record->event;
@@ -91,15 +94,24 @@ final class CalendarPastoralController extends Controller
         $data = $this->pages->data($request, 'Análise pastoral');
         $fields = $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])],
             'status' => ['nullable', Rule::enum(CalendarStatus::class)]]);
-        $this->workflow->review($request->user(), $data['currentContext'], $kind, $publication, $fields['decision'] === 'approve');
+        if ($kind === 'alteracao') {
+            $this->occurrences->review($request->user(), $data['currentContext'], $publication, $fields['decision'] === 'approve');
+        } else {
+            $this->workflow->review($request->user(), $data['currentContext'], $kind, $publication, $fields['decision'] === 'approve');
+        }
         $status = $fields['status'] ?? CalendarStatus::Pending->value;
 
         return redirect()->route('calendar.pastoral.show', compact('kind', 'publication', 'status') + $data['filters'])
             ->with('status', 'Decisão pastoral registrada.');
     }
 
-    private function publications(string $kind): Builder
+    private function publications(string $kind, int $unitId): Builder
     {
-        return $kind === 'evento' ? CalendarEvent::query()->with('author:id,name') : CalendarComplement::with(['author:id,name', 'event']);
+        return match ($kind) {
+            'evento' => CalendarEvent::with('author:id,name')->where('local_unit_id', $unitId),
+            'orientacao' => CalendarComplement::with(['author:id,name', 'event'])->where('local_unit_id', $unitId),
+            'alteracao' => CalendarOccurrenceChange::with(['author:id,name', 'event', 'anchor'])
+                ->where('operation', 'edit')->whereRelation('event', 'local_unit_id', $unitId),
+        };
     }
 }

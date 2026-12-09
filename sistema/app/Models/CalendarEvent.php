@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Announcements\Audience;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CalendarEvent extends CalendarPublication
 {
@@ -27,6 +28,21 @@ class CalendarEvent extends CalendarPublication
     public function complements(): HasMany
     {
         return $this->hasMany(CalendarComplement::class, 'event_id');
+    }
+
+    public function series(): HasOne
+    {
+        return $this->hasOne(CalendarSeries::class, 'event_id');
+    }
+
+    public function occurrences(): HasMany
+    {
+        return $this->hasMany(CalendarOccurrence::class, 'event_id');
+    }
+
+    public function occurrenceChanges(): HasMany
+    {
+        return $this->hasMany(CalendarOccurrenceChange::class, 'event_id');
     }
 
     public function origin(): Classroom|LocalUnit|Region|null

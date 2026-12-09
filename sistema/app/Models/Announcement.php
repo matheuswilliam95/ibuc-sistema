@@ -12,7 +12,7 @@ class Announcement extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['public_id', 'region_id', 'published_by', 'publisher_assignment_id'];
+    protected $fillable = ['public_id', 'region_id', 'published_by', 'publisher_assignment_id', 'calendar_cancellation_id'];
 
     public function scopePublishedBy(Builder $query, int $actorId, int $assignmentId): Builder
     {
@@ -32,5 +32,10 @@ class Announcement extends Model
     public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);
+    }
+
+    public function calendarCancellation(): BelongsTo
+    {
+        return $this->belongsTo(CalendarOccurrenceChange::class);
     }
 }

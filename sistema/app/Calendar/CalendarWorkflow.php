@@ -36,7 +36,16 @@ final class CalendarWorkflow
                 'starts_at' => $starts->format('Y-m-d H:i:sP'), 'ends_at' => $ends->format('Y-m-d H:i:sP'),
             ];
 
-            return $this->submit(CalendarEvent::query(), $actor, $context, $fields['request_key'], $data, $unit, AuditAction::CalendarEventSubmitted);
+            $frequency = SeriesFrequency::from($fields['frequency'] ?? SeriesFrequency::Once->value);
+            $count = $frequency === SeriesFrequency::Once ? 1 : (int) $fields['occurrence_count'];
+            $repeat = $count === 1 ? [] : ['frequency' => $frequency->value, 'occurrence_count' => $count];
+            $event = $this->submit(CalendarEvent::query(), $actor, $context, $fields['request_key'], $data, $unit,
+                AuditAction::CalendarEventSubmitted, $repeat);
+            if ($event->wasRecentlyCreated) {
+                CalendarSchedule::createOccurrences($event, $frequency, $count, $fields);
+            }
+
+            return $event;
         }, 3);
     }
 
@@ -116,8 +125,9 @@ final class CalendarWorkflow
         array $data,
         ?LocalUnit $unit,
         AuditAction $action,
+        array $fingerprintFields = [],
     ): CalendarPublication {
-        $fingerprint = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
+        $fingerprint = hash('sha256', json_encode($data + $fingerprintFields, JSON_THROW_ON_ERROR));
         $required = $unit && CalendarSetting::whereKey($unit->id)->where('requires_approval', true)->exists();
         $instant = now();
         $record = $query->firstOrCreate(['public_id' => $key], $data + [

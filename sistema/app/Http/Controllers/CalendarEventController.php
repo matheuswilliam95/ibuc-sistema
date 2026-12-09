@@ -10,7 +10,8 @@ use App\Calendar\CalendarScope;
 use App\Calendar\CalendarStatus;
 use App\Calendar\CalendarTime;
 use App\Calendar\CalendarWorkflow;
-use App\Models\CalendarEvent;
+use App\Calendar\SeriesFrequency;
+use App\Models\CalendarOccurrence;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,10 +36,9 @@ final class CalendarEventController extends Controller
         $selection = $this->selection($request, $data);
         $month = CalendarTime::month($data['filters']['month'] ?? null, $selection['timezone']);
         $data['filters'] += array_filter(['calendar' => $selection['selected'], 'month' => $month->format('Y-m')]);
-        $events = $this->access->events($context, $selection['activeScopes'])
-            ->where('starts_at', '<', $month->addMonth()->toIso8601String())->where('ends_at', '>', $month->toIso8601String())
-            ->oldest('starts_at')->orderBy('id')->get()
-            ->groupBy(fn (CalendarEvent $event) => max($event->starts_at->setTimezone($selection['timezone']), $month)->format('Y-m-d'));
+        $events = CalendarOccurrence::whereIn('event_id', $this->access->events($context, $selection['activeScopes'])->select('id'))
+            ->inMonth($month)->with(['event.series', 'revision'])->oldest('starts_at')->orderBy('id')->get()
+            ->groupBy(fn (CalendarOccurrence $date) => max($date->starts_at->setTimezone($selection['timezone']), $month)->format('Y-m-d'));
         $canPublish = $this->permissions->permits($actor, $context, CalendarAccess::PUBLISH);
         $canComplement = $this->permissions->permits($actor, $context, CalendarAccess::COMPLEMENT);
         $canConfigure = $this->permissions->permits($actor, $context, CalendarAccess::CONFIGURE);
@@ -47,15 +47,24 @@ final class CalendarEventController extends Controller
         return view('calendar.index', $data + $selection + compact('month', 'events', 'canPublish', 'canComplement', 'canConfigure', 'canReview'));
     }
 
-    public function show(Request $request, string $event): View
+    public function show(Request $request, string $event, ?string $occurrence = null): View
     {
         $data = $this->pages->data($request, 'Evento da agenda');
         $selection = $this->selection($request, $data, detail: true);
         $item = $this->access->events($data['currentContext'], $selection['activeScopes'])->where('public_id', $event)->firstOrFail();
+        $dates = $item->occurrences()->with(['revision', 'cancellation'])->oldest('starts_at')->orderBy('id');
+        $date = $occurrence === null
+            ? ((clone $dates)->whereNull('cancellation_id')->where('starts_at', '>', now())->first() ?? $dates->firstOrFail())
+            : $dates->where('public_id', $occurrence)->firstOrFail();
+        $date->setRelation('event', $item);
         $unitIds = array_values(array_unique(array_filter(array_map(fn (CalendarScope $scope) => $scope->unitId, $selection['complementScopes']))));
-        $complements = $item->complements()->currentPublished()->whereIn('local_unit_id', $unitIds)->with('localUnit')->orderBy('local_unit_id')->get();
+        $complements = $date->isCancelled() ? collect() : $item->complements()->currentPublished()
+            ->whereIn('local_unit_id', $unitIds)->with('localUnit')->orderBy('local_unit_id')->get();
+        $canManage = $data['currentContext']->kind === 'assignment' && $item->author_id === $request->user()->id
+            && $item->assignment_id === $data['currentContext']->id
+            && $this->permissions->permits($request->user(), $data['currentContext'], CalendarAccess::PUBLISH);
 
-        return view('calendar.show', $data + $selection + compact('item', 'complements'));
+        return view('calendar.show', $data + $selection + compact('item', 'date', 'complements', 'canManage'));
     }
 
     public function create(Request $request): View
@@ -81,8 +90,11 @@ final class CalendarEventController extends Controller
             'mandatory' => ['required', 'boolean'], 'timezone' => ['required', 'timezone:all'],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i', 'regex:/\A[1-9][0-9]{3}-/'],
             'ends_at' => ['required', 'date_format:Y-m-d\TH:i', 'regex:/\A[1-9][0-9]{3}-/'],
+            'frequency' => ['sometimes', 'required', Rule::enum(SeriesFrequency::class)],
+            'occurrence_count' => ['exclude_unless:frequency,weekly,biweekly,monthly', 'required', 'integer', 'between:2,156'],
         ], ['title.required' => 'Informe o título do evento.', 'starts_at.date_format' => 'Informe uma data e hora de início válidas.',
-            'ends_at.date_format' => 'Informe uma data e hora de fim válidas.', 'timezone.timezone' => 'Escolha um fuso horário válido.']);
+            'ends_at.date_format' => 'Informe uma data e hora de fim válidas.', 'timezone.timezone' => 'Escolha um fuso horário válido.',
+            'occurrence_count.required' => 'Informe o total de datas da série.', 'occurrence_count.between' => 'Escolha entre 2 e 156 datas.']);
         $item = $this->workflow->submitEvent($request->user(), $data['currentContext'], $fields);
         $message = match ($item->status) {
             CalendarStatus::Published => 'Evento publicado na agenda.',
@@ -107,8 +119,12 @@ final class CalendarEventController extends Controller
     {
         $data = $this->pages->data($request, 'Publicação do evento');
         $item = $this->access->authoredEvents($request->user(), $data['currentContext'])->where('public_id', $event)->firstOrFail();
+        $data['filters'] += $request->validate(['dates' => ['sometimes', 'integer', 'min:1']]);
+        $dates = $item->occurrences()->with(['event', 'revision', 'cancellation'])->oldest('starts_at')->orderBy('id')
+            ->simplePaginate(12, pageName: 'dates')->appends(Arr::except($data['filters'], ['dates']));
+        $lastEdit = $item->occurrenceChanges()->where('operation', 'edit')->latest('id')->first();
 
-        return view('calendar.publication', $data + compact('item') + ['timezone' => $item->timezone]);
+        return view('calendar.publication', $data + compact('item', 'dates', 'lastEdit') + ['timezone' => $item->timezone]);
     }
 
     private function selection(Request $request, array $data, bool $detail = false): array

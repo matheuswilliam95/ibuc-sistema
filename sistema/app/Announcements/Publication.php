@@ -8,8 +8,12 @@ use App\Audit\AuditTrail;
 use App\Models\Announcement;
 use App\Models\AnnouncementDelivery;
 use App\Models\AnnouncementVersion;
+use App\Models\CalendarOccurrence;
+use App\Models\CalendarOccurrenceChange;
+use App\Models\Region;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class Publication
@@ -32,7 +36,8 @@ final class Publication
     {
         $publisher = $this->audience->publisher($actor, $context);
 
-        return Announcement::publishedBy($actor->id, $publisher->id)->whereRelation('versions', 'publication_key', $key)->first();
+        return Announcement::publishedBy($actor->id, $publisher->id)->whereNull('calendar_cancellation_id')
+            ->whereRelation('versions', 'publication_key', $key)->first();
     }
 
     public function materialChange(AnnouncementVersion $base, array $fields): void
@@ -57,7 +62,7 @@ final class Publication
             }
             $announcement = $base = null;
             if ($revision) {
-                $announcement = Announcement::publishedBy($actor->id, $publisher->id)->where('public_id', $revision['announcement'])
+                $announcement = Announcement::publishedBy($actor->id, $publisher->id)->whereNull('calendar_cancellation_id')->where('public_id', $revision['announcement'])
                     ->lockForUpdate()->firstOrFail();
                 if ($announcement->versions()->where('publication_key', $publicId)->exists()) {
                     return $announcement;
@@ -76,30 +81,67 @@ final class Publication
             if (! $announcement) {
                 $announcement = Announcement::firstOrCreate(['public_id' => $publicId], ['region_id' => $publisher->region_id,
                     'published_by' => $actor->id, 'publisher_assignment_id' => $publisher->id]);
-                abort_unless($announcement->published_by === $actor->id && $announcement->publisher_assignment_id === $publisher->id, 404);
+                abort_unless($announcement->published_by === $actor->id && $announcement->publisher_assignment_id === $publisher->id
+                    && $announcement->calendar_cancellation_id === null, 404);
                 if (! $announcement->wasRecentlyCreated) {
                     return $announcement;
                 }
             }
 
-            $version = AnnouncementVersion::create(['announcement_id' => $announcement->id, 'region_id' => $publisher->region_id,
+            $version = $this->queueVersion($announcement, [
                 'number' => ($base?->number ?? 0) + 1, 'title' => $fields['title'], 'body' => $fields['body'], 'priority' => $fields['priority'],
                 'audience' => $fields['audience'], 'published_at' => now(), 'publication_key' => $publicId,
-                'requires_acknowledgement' => $fields['requires_acknowledgement'] ?? false]);
-            $version->targets()->createMany($preview['targets']);
-
-            foreach (array_chunk($preview['recipients'], 250, true) as $chunk) {
-                $deliveries = [];
-                foreach ($chunk as $userId => $contexts) {
-                    $deliveries[] = ['version_id' => $version->id, 'user_id' => $userId, 'contexts' => json_encode($contexts, JSON_THROW_ON_ERROR)];
-                }
-                AnnouncementDelivery::insert($deliveries);
-            }
-            $this->acknowledgements->snapshot($version, $preview['obligations']);
-            $version->dispatch()->create(['available_at' => now()]);
+                'requires_acknowledgement' => $fields['requires_acknowledgement'] ?? false,
+            ], $preview['targets'], $preview['recipients'], $preview['obligations']);
             AuditTrail::record($base ? AuditAction::AnnouncementRevised : AuditAction::AnnouncementPublished, $actor->id, $version->id, $publisher, $context);
 
             return $announcement;
         }, 3);
+    }
+
+    public function queueCalendarCancellation(CalendarOccurrenceChange $change, CalendarOccurrence $date, User $actor, AccessContext $context): void
+    {
+        $event = $date->event;
+        $regions = Region::query()->when($event->region_id !== null, fn ($query) => $query->whereKey($event->region_id))->lazyById();
+        $originTime = $date->starts_at->setTimezone($event->timezone)->format('d/m/Y \à\s H:i');
+        $title = $date->title();
+        foreach ($regions as $region) {
+            $target = [
+                'region_id' => $region->id, 'local_unit_id' => $event->local_unit_id, 'classroom_id' => $event->classroom_id,
+                'scope_key' => $event->region_id === null ? 'region:'.$region->id : $event->scope_key,
+                'label' => $event->region_id === null ? $region->name : $event->scope_label,
+            ];
+            $recipients = $this->audience->recipients([$target], $event->audience);
+            if ($recipients === []) {
+                continue;
+            }
+            $publicId = (string) Str::uuid();
+            $notice = Announcement::create(['public_id' => $publicId, 'region_id' => $region->id,
+                'published_by' => $actor->id, 'publisher_assignment_id' => $context->id, 'calendar_cancellation_id' => $change->id]);
+            $version = $this->queueVersion($notice, [
+                'number' => 1, 'title' => Str::limit('Cancelado: '.$title, 140, ''),
+                'body' => "O evento {$title} de {$originTime} ({$event->timezone}) foi cancelado.\n\n".$change->data['reason'],
+                'priority' => Priority::Important, 'audience' => $event->audience, 'published_at' => now(),
+                'publication_key' => $publicId, 'requires_acknowledgement' => true,
+            ], [$target], $recipients, $this->acknowledgements->plan($recipients, [$target['scope_key']]));
+            AuditTrail::record(AuditAction::AnnouncementPublished, $actor->id, $version->id, $event->origin() ?? $region, $context);
+        }
+    }
+
+    private function queueVersion(Announcement $notice, array $fields, array $targets, array $recipients, array $obligations): AnnouncementVersion
+    {
+        $version = $notice->versions()->create(['region_id' => $notice->region_id] + $fields);
+        $version->targets()->createMany($targets);
+        foreach (array_chunk($recipients, 250, true) as $chunk) {
+            $deliveries = [];
+            foreach ($chunk as $userId => $contexts) {
+                $deliveries[] = ['version_id' => $version->id, 'user_id' => $userId, 'contexts' => json_encode($contexts, JSON_THROW_ON_ERROR)];
+            }
+            AnnouncementDelivery::insert($deliveries);
+        }
+        $this->acknowledgements->snapshot($version, $obligations);
+        $version->dispatch()->create(['available_at' => now()]);
+
+        return $version;
     }
 }

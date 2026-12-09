@@ -13,6 +13,12 @@
             {{ $version->published_at->setTimezone($version->announcement->region->timezone)->format('d/m/Y \à\s H:i') }}
         </time>
         <div class="announcement-message">{{ $version->body }}</div>
+        @if($change = $version->announcement->calendarCancellation)
+            <div><x-ui.button :href="route('calendar.occurrences.show', [
+                'event' => $change->event->public_id, 'occurrence' => $change->anchor->public_id,
+                'month' => $change->anchor->starts_at->setTimezone($version->announcement->region->timezone)->format('Y-m'),
+            ])" variant="secondary" icon="calendar">Ver data na agenda</x-ui.button></div>
+        @endif
     </article>
     @if($participant)
         @php($obligation = $participant->obligation)

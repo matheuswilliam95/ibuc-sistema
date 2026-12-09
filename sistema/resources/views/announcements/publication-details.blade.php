@@ -10,7 +10,7 @@
         <h2>{{ $version->title }}</h2>
         <div class="announcement-message">{{ $version->body }}</div>
         <div class="account-actions">
-            @if($version->number === $current)
+            @if($version->number === $current && $notice->calendar_cancellation_id === null)
                 <x-ui.button :href="route('announcements.revise', ['announcement' => $notice->public_id] + $filters)" variant="secondary" icon="edit">Revisar aviso</x-ui.button>
             @endif
             @if($version->requires_acknowledgement)

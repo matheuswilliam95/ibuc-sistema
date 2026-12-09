@@ -32,6 +32,16 @@
                 <x-ui.input name="ends_at" type="datetime-local" label="Fim" icon="clock" :value="is_string(old('ends_at')) ? old('ends_at') : ''"
                     :error="$errors->first('ends_at')" required />
             </div>
+            <div class="structure-form-row">
+                <x-ui.select name="frequency" label="Repetição" icon="reset" :error="$errors->first('frequency')">
+                    @foreach(\App\Calendar\SeriesFrequency::cases() as $frequency)
+                        <option value="{{ $frequency->value }}" @selected(old('frequency', 'once') === $frequency->value)>{{ $frequency->label() }}</option>
+                    @endforeach
+                </x-ui.select>
+                <x-ui.input name="occurrence_count" type="number" label="Total de datas" icon="hash" min="2" max="156" step="1"
+                    hint="Preencha para eventos recorrentes. Inclua a primeira data na contagem."
+                    :value="is_scalar(old('occurrence_count')) ? old('occurrence_count') : ''" :error="$errors->first('occurrence_count')" />
+            </div>
             <x-ui.input name="location" label="Local" icon="pin" maxlength="180" :value="is_string(old('location')) ? old('location') : ''"
                 :error="$errors->first('location')" optional />
             <x-ui.textarea name="body" label="Descrição do evento" icon="message" maxlength="4000" rows="4"

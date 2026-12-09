@@ -26,10 +26,11 @@ final class CalendarComplementController extends Controller
         $unit = $this->access->complementUnit($request->user(), $data['currentContext']);
         $month = CalendarTime::month($data['filters']['month'] ?? null, $unit->region->timezone);
         $data['filters']['month'] = $month->format('Y-m');
+        $monthly = fn ($dates) => $dates->inMonth($month)->whereNull('cancellation_id');
         $events = $this->access->inheritedEvents($unit)
-            ->where('starts_at', '<', $month->addMonth()->toIso8601String())->where('ends_at', '>', $month->toIso8601String())
-            ->with(['complements' => fn ($versions) => $versions->where('local_unit_id', $unit->id)->orderByDesc('version')->limit(1)])
-            ->oldest('starts_at')->orderBy('id')->simplePaginate(18)->appends(Arr::except($data['filters'], ['page']));
+            ->whereHas('occurrences', $monthly)->withMin(['occurrences as first_date' => $monthly], 'starts_at')
+            ->with(['series', 'complements' => fn ($versions) => $versions->where('local_unit_id', $unit->id)->orderByDesc('version')->limit(1)])
+            ->oldest('first_date')->orderBy('id')->simplePaginate(18)->appends(Arr::except($data['filters'], ['page']));
 
         return view('calendar.complements.index', $data + compact('unit', 'month', 'events'));
     }

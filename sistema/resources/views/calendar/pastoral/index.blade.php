@@ -15,6 +15,7 @@
             <x-ui.select name="kind" label="Tipo de publicação" icon="list">
                 <option value="evento" @selected($kind === 'evento')>Eventos</option>
                 <option value="orientacao" @selected($kind === 'orientacao')>Orientações locais</option>
+                <option value="alteracao" @selected($kind === 'alteracao')>Alterações de data</option>
             </x-ui.select>
             <x-ui.select name="status" label="Situação" icon="check">
                 <option value="pending" @selected($state === 'pending')>Pendentes</option>
@@ -28,8 +29,12 @@
         @forelse($items as $record)
             <article class="panel structure-record">
                 <div><x-ui.badge :tone="$record->status->tone()" dot>{{ $record->status->label() }}</x-ui.badge></div>
-                <h2>{{ $kind === 'evento' ? $record->title : $record->event->title }}</h2>
-                <p>{{ $record->author->name }} · {{ $kind === 'evento' ? $record->scope_label : 'Orientação local, versão '.$record->version }}</p>
+                <h2>{{ match ($kind) {
+                    'evento' => $record->title, 'alteracao' => $record->data['title'], default => $record->event->title,
+                } }}</h2>
+                <p>{{ $record->author->name }} · {{ match ($kind) {
+                    'evento' => $record->scope_label, 'alteracao' => $record->scope->label(), default => 'Orientação local, versão '.$record->version,
+                } }}</p>
                 <div><x-ui.button :href="route('calendar.pastoral.show', [
                     'kind' => $kind, 'publication' => $record->public_id, 'page' => $items->currentPage(),
                 ] + $filters)" variant="secondary" icon="arrow-right">Abrir análise</x-ui.button></div>
