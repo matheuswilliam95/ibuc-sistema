@@ -10,6 +10,7 @@ use App\Calendar\CalendarScope;
 use App\Calendar\CalendarStatus;
 use App\Calendar\CalendarTime;
 use App\Calendar\CalendarWorkflow;
+use App\Calendar\RegistrationAccess;
 use App\Calendar\SeriesFrequency;
 use App\Models\CalendarOccurrence;
 use DateTimeZone;
@@ -26,6 +27,7 @@ final class CalendarEventController extends Controller
         private readonly CalendarAccess $access,
         private readonly CalendarWorkflow $workflow,
         private readonly CalendarPages $pages,
+        private readonly RegistrationAccess $registrations,
     ) {}
 
     public function index(Request $request): View
@@ -63,8 +65,12 @@ final class CalendarEventController extends Controller
         $canManage = $data['currentContext']->kind === 'assignment' && $item->author_id === $request->user()->id
             && $item->assignment_id === $data['currentContext']->id
             && $this->permissions->permits($request->user(), $data['currentContext'], CalendarAccess::PUBLISH);
+        $window = $date->registrationWindow;
+        $canRegister = $window?->isOpenFor($date)
+            && $this->permissions->permits($request->user(), $data['currentContext'], 'event_registrations.create');
+        $canViewRoster = $window && $this->registrations->canViewRoster($request->user(), $data['currentContext'], $item);
 
-        return view('calendar.show', $data + $selection + compact('item', 'date', 'complements', 'canManage'));
+        return view('calendar.show', $data + $selection + compact('item', 'date', 'complements', 'canManage', 'window', 'canRegister', 'canViewRoster'));
     }
 
     public function create(Request $request): View
@@ -120,7 +126,7 @@ final class CalendarEventController extends Controller
         $data = $this->pages->data($request, 'Publicação do evento');
         $item = $this->access->authoredEvents($request->user(), $data['currentContext'])->where('public_id', $event)->firstOrFail();
         $data['filters'] += $request->validate(['dates' => ['sometimes', 'integer', 'min:1']]);
-        $dates = $item->occurrences()->with(['event', 'revision', 'cancellation'])->oldest('starts_at')->orderBy('id')
+        $dates = $item->occurrences()->with(['event', 'revision', 'cancellation', 'registrationWindow'])->oldest('starts_at')->orderBy('id')
             ->simplePaginate(12, pageName: 'dates')->appends(Arr::except($data['filters'], ['dates']));
         $lastEdit = $item->occurrenceChanges()->where('operation', 'edit')->latest('id')->first();
 

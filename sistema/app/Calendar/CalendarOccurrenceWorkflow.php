@@ -60,6 +60,8 @@ final class CalendarOccurrenceWorkflow
 
             if ($cancel) {
                 $anchor->update(['cancellation_id' => $change->id]);
+                $anchor->registrations()->whereIn('status', [RegistrationStatus::Confirmed, RegistrationStatus::Waiting])
+                    ->update(['status' => RegistrationStatus::Cancelled, 'cancelled_at' => $instant]);
                 $this->notices->queueCalendarCancellation($change, $anchor, $actor, $context);
                 $action = AuditAction::CalendarOccurrenceCancelled;
             } elseif ($required) {

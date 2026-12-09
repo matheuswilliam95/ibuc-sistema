@@ -18,12 +18,21 @@ final class StudentProfiles
 
     public function classrooms(User $actor, AccessContext $context, Person $student, AccessAssignment|GuardianLink $binding): Builder
     {
-        $query = $binding instanceof AccessAssignment ? $this->access->query($actor, $context, Classroom::class) : Classroom::query();
-        if ($binding instanceof GuardianLink && $binding->representationRequest) {
+        if ($binding instanceof GuardianLink) {
+            return $this->familyClassrooms($binding, $student);
+        }
+
+        return $this->access->query($actor, $context, Classroom::class)->whereIn('id', $student->classroomIdsAt(now()));
+    }
+
+    public function familyClassrooms(GuardianLink $binding, ?Person $student = null): Builder
+    {
+        $query = Classroom::query();
+        if ($binding->representationRequest) {
             $query->where('local_unit_id', $binding->representationRequest->registrationRequest->invitation->local_unit_id);
         }
 
-        return $query->whereIn('id', $student->classroomIdsAt(now()));
+        return $query->whereIn('id', ($student ?? $binding->dependent)->classroomIdsAt(now()));
     }
 
     public function administrativeUnit(User $actor, AccessContext $context, AccessAssignment|GuardianLink $binding, Builder $classrooms): ?LocalUnit

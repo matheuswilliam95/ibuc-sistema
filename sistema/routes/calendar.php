@@ -4,6 +4,7 @@ use App\Http\Controllers\CalendarComplementController;
 use App\Http\Controllers\CalendarEventController;
 use App\Http\Controllers\CalendarOccurrenceController;
 use App\Http\Controllers\CalendarPastoralController;
+use App\Http\Controllers\EventRegistrationController;
 use App\Http\Middleware\EnsureCommunityAccount;
 use App\Http\Middleware\EnsureStructureDemo;
 use App\Http\Middleware\RequireAccessContext;
@@ -14,6 +15,14 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
     Route::get('/novo', [CalendarEventController::class, 'create'])->name('create');
     Route::post('/eventos', [CalendarEventController::class, 'store'])->name('store');
     Route::get('/eventos/{event}', [CalendarEventController::class, 'show'])->whereUuid('event')->name('show');
+    Route::get('/minhas-inscricoes', [EventRegistrationController::class, 'index'])->name('registrations.index');
+    Route::prefix('/eventos/{event}/datas/{occurrence}')->name('registrations.')->group(function () {
+        Route::get('/inscrever', [EventRegistrationController::class, 'create'])->whereUuid(['event', 'occurrence'])->name('create');
+        Route::post('/inscrever', [EventRegistrationController::class, 'store'])->whereUuid(['event', 'occurrence'])->name('store');
+        Route::get('/inscritos', [EventRegistrationController::class, 'roster'])->whereUuid(['event', 'occurrence'])->name('roster');
+        Route::get('/inscricoes/configurar', [EventRegistrationController::class, 'settings'])->whereUuid(['event', 'occurrence'])->name('settings');
+        Route::post('/inscricoes/configurar', [EventRegistrationController::class, 'update'])->whereUuid(['event', 'occurrence'])->name('update');
+    });
     Route::prefix('/eventos/{event}/datas/{occurrence}')
         ->name('occurrences.')->group(function () {
             Route::get('/', [CalendarEventController::class, 'show'])->whereUuid(['event', 'occurrence'])->name('show');
@@ -38,3 +47,9 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
     Route::post('/aprovacoes/{kind}/{publication}', [CalendarPastoralController::class, 'decide'])
         ->whereIn('kind', ['evento', 'orientacao', 'alteracao'])->whereUuid('publication')->name('pastoral.decide');
 });
+
+Route::prefix('agenda/eventos/{event}/datas/{occurrence}/inscricao-delegada/{delegation}')
+    ->name('calendar.registrations.delegated.')->middleware([EnsureStructureDemo::class, EnsureCommunityAccount::class])->group(function () {
+        Route::get('/', [EventRegistrationController::class, 'delegatedCreate'])->whereUuid(['event', 'occurrence', 'delegation'])->name('create');
+        Route::post('/', [EventRegistrationController::class, 'delegatedStore'])->whereUuid(['event', 'occurrence', 'delegation'])->name('store');
+    });

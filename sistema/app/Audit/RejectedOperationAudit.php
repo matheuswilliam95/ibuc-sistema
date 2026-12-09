@@ -107,6 +107,9 @@ final class RejectedOperationAudit
             'calendar.complements.store' => AuditAction::CalendarComplementSubmitted,
             'calendar.occurrences.update' => AuditAction::CalendarOccurrenceEditSubmitted,
             'calendar.occurrences.cancel.store' => AuditAction::CalendarOccurrenceCancelled,
+            'calendar.registrations.store', 'calendar.registrations.delegated.store' => AuditAction::EventRegistrationSubmitted,
+            'calendar.registrations.update' => AuditAction::EventRegistrationConfigured,
+            'calendar.registrations.roster' => AuditAction::EventRegistrationRosterViewed,
             'calendar.pastoral.update' => AuditAction::CalendarPastoralConfigured,
             'calendar.pastoral.decide' => match ([$request->route('kind'), $request->input('decision')]) {
                 ['evento', 'approve'] => AuditAction::CalendarEventApproved,

@@ -7,6 +7,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CalendarOccurrence extends Model
 {
@@ -34,6 +36,16 @@ class CalendarOccurrence extends Model
     public function cancellation(): BelongsTo
     {
         return $this->belongsTo(CalendarOccurrenceChange::class);
+    }
+
+    public function registrationWindow(): HasOne
+    {
+        return $this->hasOne(EventRegistrationWindow::class, 'occurrence_id');
+    }
+
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(EventRegistration::class, 'occurrence_id');
     }
 
     public function scopeInMonth(Builder $query, CarbonImmutable $month): Builder

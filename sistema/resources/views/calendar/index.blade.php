@@ -2,6 +2,9 @@
 @section('structure-description', 'Consulte os eventos da sua agenda e das agendas de origem.')
 
 @section('structure-actions')
+    @if($currentContext->kind === 'family')
+        <x-ui.button :href="route('calendar.registrations.index', $filters)" variant="secondary" icon="list">Minhas inscrições</x-ui.button>
+    @endif
     @if($canPublish)
         <x-ui.button :href="route('calendar.create', $filters)" icon="plus">Novo evento</x-ui.button>
         <x-ui.button :href="route('calendar.publications.index', $filters)" variant="secondary" icon="list">Meus eventos</x-ui.button>

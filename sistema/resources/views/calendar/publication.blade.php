@@ -39,7 +39,14 @@
                                 <x-ui.button :href="route('calendar.occurrences.edit', $identifiers + $filters)" variant="secondary" icon="text">Editar data</x-ui.button>
                             @endif
                             <x-ui.button :href="route('calendar.occurrences.cancel', $identifiers + $filters)" variant="danger" icon="close">Cancelar data</x-ui.button>
+                            @if($item->audience !== \App\Announcements\Audience::Staff)
+                                <x-ui.button :href="route('calendar.registrations.settings', $identifiers + $filters)" variant="secondary" icon="sliders">Configurar inscrições</x-ui.button>
+                            @endif
                         </div>
+                    @endif
+                    @if($date->registrationWindow)
+                        <div><x-ui.button :href="route('calendar.registrations.roster', $identifiers + ['from' => 'publication'] + $filters)"
+                            variant="secondary" icon="list">Ver inscrições</x-ui.button></div>
                     @endif
                 </article>
             @endforeach

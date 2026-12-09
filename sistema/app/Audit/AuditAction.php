@@ -69,4 +69,8 @@ enum AuditAction: string
     case CalendarOccurrenceEdited = 'calendar.edit_occurrence';
     case CalendarOccurrenceEditRejected = 'calendar.reject_occurrence_edit';
     case CalendarOccurrenceCancelled = 'calendar.cancel_occurrence';
+    case EventRegistrationConfigured = 'event_registration.configure';
+    case EventRegistrationSubmitted = 'event_registration.submit';
+    case EventRegistrationPromoted = 'event_registration.promote';
+    case EventRegistrationRosterViewed = 'event_registration.view_roster';
 }

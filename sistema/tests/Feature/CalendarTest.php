@@ -579,8 +579,11 @@ class CalendarTest extends PostgresTestCase
     {
         $event = $this->publish('fabio', 'global');
         $migration = require database_path('migrations/2026_12_09_000013_create_calendar_occurrences.php');
+        $registrations = require database_path('migrations/2026_12_09_000014_create_event_registrations.php');
+        $registrations->down();
         $migration->down();
         $migration->up();
+        $registrations->up();
         $date = $event->occurrences()->sole();
         $this->assertSame(1, $date->position);
         $this->assertTrue($event->starts_at->equalTo($date->starts_at));
