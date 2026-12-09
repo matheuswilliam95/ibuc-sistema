@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 final class AttendanceWorkflow
 {
-    public function __construct(private readonly AttendanceAccess $access) {}
+    public function __construct(private readonly AttendanceAccess $access, private readonly LessonAttendance $lessons) {}
 
     public function generate(User $actor, AccessContext $context, string $event, string $occurrence, int $classroom): void
     {
@@ -113,6 +113,7 @@ final class AttendanceWorkflow
             ]);
             abort_unless($entry->wasRecentlyCreated, 409, 'Este envio já foi registrado. Abra um novo formulário.');
             $mark->update(['status' => $status, 'version' => $mark->version + 1]);
+            $this->lessons->syncCorrection($mark);
             AuditTrail::record(AuditAction::AttendanceMarkCorrected, $actor->id, $entry->id, $class, $context);
         });
     }

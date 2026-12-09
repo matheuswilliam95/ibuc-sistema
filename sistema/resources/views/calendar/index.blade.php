@@ -5,6 +5,9 @@
     @if($currentContext->kind === 'family')
         <x-ui.button :href="route('calendar.registrations.index', $filters)" variant="secondary" icon="list">Minhas inscrições</x-ui.button>
     @endif
+    @if($canFollowUp)
+        <x-ui.button :href="route('calendar.followups.index', $filters)" variant="secondary" icon="message">Acompanhamento de faltas</x-ui.button>
+    @endif
     @if($canPublish)
         <x-ui.button :href="route('calendar.create', $filters)" icon="plus">Novo evento</x-ui.button>
         <x-ui.button :href="route('calendar.publications.index', $filters)" variant="secondary" icon="list">Meus eventos</x-ui.button>

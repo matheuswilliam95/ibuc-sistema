@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Attendance\AttendanceAccess;
 use App\Attendance\AttendanceStatus;
 use App\Attendance\AttendanceWorkflow;
+use App\Attendance\LessonAttendance;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Calendar\CalendarPages;
@@ -25,6 +26,7 @@ final class AttendanceController extends Controller
         private readonly CalendarPages $pages,
         private readonly AttendanceAccess $access,
         private readonly AttendanceWorkflow $workflow,
+        private readonly LessonAttendance $lessons,
     ) {}
 
     public function index(Request $request, string $event, string $occurrence): View
@@ -68,9 +70,34 @@ final class AttendanceController extends Controller
             && ! $list->isClosed() && $completeList->isNotEmpty() && ! $totals->has(AttendanceStatus::Unmarked->value);
         $token = $canClose ? $list->revisionToken($completeList) : null;
         $marks = $this->marksPage($list, $data['filters']);
+        $lesson = $list->lesson;
+        $canRecordLesson = $data['canManage'] && LessonAttendance::canRecord($data['date'], $list);
         AuditTrail::record(AuditAction::AttendanceListViewed, $request->user()->id, $list->id, $data['class'], $data['currentContext']);
 
-        return view('calendar.attendance.show', $data + compact('totals', 'canClose', 'token', 'marks'));
+        return view('calendar.attendance.show', $data + compact('totals', 'canClose', 'token', 'marks', 'lesson', 'canRecordLesson'));
+    }
+
+    public function lesson(Request $request, string $event, string $occurrence, int $classroom): View|RedirectResponse
+    {
+        $data = $this->pages->data($request, 'Vincular lição realizada');
+        $routeKeys = compact('event', 'occurrence', 'classroom');
+        [$date, $class, $list] = $this->lessons->roster($request->user(), $data['currentContext'], $event, $occurrence, $classroom);
+        if ($list->lesson()->exists()) {
+            return redirect()->route('calendar.attendance.show', $routeKeys + $data['filters']);
+        }
+
+        return view('calendar.attendance.lesson', $data + compact('date', 'class', 'routeKeys'));
+    }
+
+    public function recordLesson(Request $request, string $event, string $occurrence, int $classroom): RedirectResponse
+    {
+        $data = $this->pages->data($request, 'Vincular lição realizada');
+        $fields = $request->validate(['number' => ['required', 'integer', 'min:1', 'max:1000']],
+            ['number.required' => 'Informe o número da lição realizada.']);
+        $this->lessons->record($request->user(), $data['currentContext'], $event, $occurrence, $classroom, (int) $fields['number']);
+
+        return redirect()->route('calendar.attendance.show', compact('event', 'occurrence', 'classroom') + $data['filters'])
+            ->with('status', 'Lição vinculada à chamada.');
     }
 
     public function edit(Request $request, string $event, string $occurrence, int $classroom): View

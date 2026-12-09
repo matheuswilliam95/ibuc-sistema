@@ -78,4 +78,7 @@ enum AuditAction: string
     case AttendanceDraftSaved = 'attendance.save_draft';
     case AttendanceListClosed = 'attendance.close';
     case AttendanceMarkCorrected = 'attendance.correct';
+    case AttendanceLessonRecorded = 'attendance.record_lesson';
+    case AbsenceContactsViewed = 'attendance.view_followups';
+    case AbsenceContactAttempted = 'attendance.contact_attempt';
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbsenceFollowupController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CalendarComplementController;
 use App\Http\Controllers\CalendarEventController;
@@ -17,6 +18,13 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
     Route::post('/eventos', [CalendarEventController::class, 'store'])->name('store');
     Route::get('/eventos/{event}', [CalendarEventController::class, 'show'])->whereUuid('event')->name('show');
     Route::get('/minhas-inscricoes', [EventRegistrationController::class, 'index'])->name('registrations.index');
+    Route::prefix('acompanhamento')->name('followups.')->group(function () {
+        Route::get('/', [AbsenceFollowupController::class, 'index'])->name('index');
+        Route::get('/simulacao', [AbsenceFollowupController::class, 'simulation'])->name('simulation');
+        Route::get('/{contact}', [AbsenceFollowupController::class, 'show'])->whereNumber('contact')->name('show');
+        Route::get('/{contact}/nova-tentativa', [AbsenceFollowupController::class, 'create'])->whereNumber('contact')->name('create');
+        Route::post('/{contact}/nova-tentativa', [AbsenceFollowupController::class, 'store'])->whereNumber('contact')->name('store');
+    });
     Route::prefix('/eventos/{event}/datas/{occurrence}/chamadas')->name('attendance.')->group(function () {
         Route::get('/', [AttendanceController::class, 'index'])->whereUuid(['event', 'occurrence'])->name('index');
         Route::get('/{classroom}/nova', [AttendanceController::class, 'create'])->whereUuid(['event', 'occurrence'])->whereNumber('classroom')->name('create');
@@ -26,6 +34,10 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
         Route::post('/{classroom}/editar', [AttendanceController::class, 'save'])->whereUuid(['event', 'occurrence'])->whereNumber('classroom')->name('save');
         Route::post('/{classroom}/fechar', [AttendanceController::class, 'close'])->whereUuid(['event', 'occurrence'])->whereNumber('classroom')->name('close');
         Route::get('/{classroom}/historico', [AttendanceController::class, 'history'])->whereUuid(['event', 'occurrence'])->whereNumber('classroom')->name('history');
+        Route::get('/{classroom}/licao', [AttendanceController::class, 'lesson'])
+            ->whereUuid(['event', 'occurrence'])->whereNumber('classroom')->name('lesson.create');
+        Route::post('/{classroom}/licao', [AttendanceController::class, 'recordLesson'])
+            ->whereUuid(['event', 'occurrence'])->whereNumber('classroom')->name('lesson.store');
         Route::get('/{classroom}/corrigir/{mark}', [AttendanceController::class, 'correction'])
             ->whereUuid(['event', 'occurrence'])->whereNumber(['classroom', 'mark'])->name('correction');
         Route::post('/{classroom}/corrigir/{mark}', [AttendanceController::class, 'correct'])

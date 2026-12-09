@@ -115,6 +115,9 @@ final class RejectedOperationAudit
             'calendar.attendance.save' => AuditAction::AttendanceDraftSaved,
             'calendar.attendance.close' => AuditAction::AttendanceListClosed,
             'calendar.attendance.correct' => AuditAction::AttendanceMarkCorrected,
+            'calendar.attendance.lesson.store' => AuditAction::AttendanceLessonRecorded,
+            'calendar.followups.index', 'calendar.followups.show', 'calendar.followups.create' => AuditAction::AbsenceContactsViewed,
+            'calendar.followups.store' => AuditAction::AbsenceContactAttempted,
             'calendar.pastoral.update' => AuditAction::CalendarPastoralConfigured,
             'calendar.pastoral.decide' => match ([$request->route('kind'), $request->input('decision')]) {
                 ['evento', 'approve'] => AuditAction::CalendarEventApproved,

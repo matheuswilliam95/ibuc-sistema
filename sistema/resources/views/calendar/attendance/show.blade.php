@@ -23,7 +23,18 @@
             @endforeach
         </dl>
         @if($list->isClosed())
-            <div><x-ui.button :href="route('calendar.attendance.history', $routeKeys + $filters)" variant="secondary" icon="clock">Histórico de correções</x-ui.button></div>
+            @if($lesson)
+                <p>Lição {{ $lesson->number }} vinculada à chamada.</p>
+            @endif
+            <div class="account-actions">
+                <x-ui.button :href="route('calendar.attendance.history', $routeKeys + $filters)" variant="secondary" icon="clock">Histórico de correções</x-ui.button>
+                @if($canRecordLesson && !$lesson)
+                    <x-ui.button :href="route('calendar.attendance.lesson.create', $routeKeys + $filters)" variant="secondary" icon="book">Vincular lição realizada</x-ui.button>
+                @endif
+                @if($lesson && ($canManage || $binding->role === 'coordinator'))
+                    <x-ui.button :href="route('calendar.followups.index', \Illuminate\Support\Arr::except($filters, ['marks_page']))" variant="secondary" icon="message">Acompanhamento de faltas</x-ui.button>
+                @endif
+            </div>
         @elseif($canDraft && $date->canTakeAttendance())
             <div class="account-actions">
                 <x-ui.button :href="route('calendar.attendance.edit', $routeKeys + $filters)" icon="check">Lançar presença</x-ui.button>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
 use App\Announcements\Audience;
+use App\Attendance\AbsenceFollowups;
 use App\Attendance\AttendanceAccess;
 use App\Calendar\CalendarAccess;
 use App\Calendar\CalendarPages;
@@ -47,8 +48,9 @@ final class CalendarEventController extends Controller
         $canComplement = $this->permissions->permits($actor, $context, CalendarAccess::COMPLEMENT);
         $canConfigure = $this->permissions->permits($actor, $context, CalendarAccess::CONFIGURE);
         $canReview = $this->access->reviewUnit($actor, $context) !== null;
+        $canFollowUp = $context->kind === 'assignment' && $this->permissions->permits($actor, $context, AbsenceFollowups::MANAGE);
 
-        return view('calendar.index', $data + $selection + compact('month', 'events', 'canPublish', 'canComplement', 'canConfigure', 'canReview'));
+        return view('calendar.index', $data + $selection + compact('month', 'events', 'canPublish', 'canComplement', 'canConfigure', 'canReview', 'canFollowUp'));
     }
 
     public function show(Request $request, string $event, ?string $occurrence = null): View
