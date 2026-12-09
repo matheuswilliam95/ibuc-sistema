@@ -13,15 +13,16 @@ final class RoleCatalog
     public static function permissions(string $role): array
     {
         $view = ['structure.view'];
+        $library = ['library.view', 'library.upload', 'library.withdraw'];
 
         return match ($role) {
             'global_admin' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'assignments.manage'],
-            'regional_director' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
-            'local_director' => [...$view, 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
-            'teacher' => [...$view, 'students.view', 'activities.manage', 'attendance.manage'],
-            'assistant' => [...$view, 'students.view', 'attendance.draft'],
-            'coordinator' => [...$view, 'students.view'],
-            'secretary' => [...$view, 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update'],
+            'regional_director' => [...$view, ...$library, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
+            'local_director' => [...$view, ...$library, 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
+            'teacher' => [...$view, ...$library, 'students.view', 'activities.manage', 'attendance.manage'],
+            'assistant' => [...$view, 'library.view', 'students.view', 'attendance.draft'],
+            'coordinator' => [...$view, ...$library, 'students.view'],
+            'secretary' => [...$view, 'library.view', 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update'],
             default => [],
         };
     }

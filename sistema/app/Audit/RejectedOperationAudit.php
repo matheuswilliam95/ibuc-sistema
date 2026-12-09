@@ -83,6 +83,10 @@ final class RejectedOperationAudit
             'profiles.students.update' => AuditAction::StudentProfileUpdated,
             'profiles.collaborators.show', 'profiles.collaborators.edit' => AuditAction::CollaboratorProfileViewed,
             'profiles.collaborators.update' => AuditAction::CollaboratorProfileUpdated,
+            'library.store' => AuditAction::FileUploaded,
+            'library.show', 'library.withdraw.form' => AuditAction::FileViewed,
+            'library.download' => AuditAction::FileDownloaded,
+            'library.withdraw' => AuditAction::FileWithdrawn,
             default => null,
         };
     }

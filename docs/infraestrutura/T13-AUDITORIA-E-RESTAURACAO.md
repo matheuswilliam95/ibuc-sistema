@@ -61,4 +61,4 @@ O ensaio também rejeitou um arquivo com conteúdo alterado e uma tentativa de c
 | Reconciliação e conferências | 2,720 s |
 | Ensaio completo, incluindo preparação e limpeza | 38,462 s |
 
-Os tempos são de um ensaio local com dados fictícios. A rotina com cópia externa, custódia das chaves, acervo privado e autorização de imagem ainda depende das entregas e decisões correspondentes. O Hetzner, as metas de recuperação e o aceite da direção seguem em validação. [Recuperação e operação](RECUPERACAO-E-OPERACAO.md).
+Os tempos são de um ensaio local com dados fictícios. A cópia externa, a custódia das chaves, a restauração conjunta do banco e dos objetos da T14 e a autorização de imagem seguem nas entregas e decisões correspondentes. O Hetzner, as metas de recuperação e o aceite da direção seguem em validação. [Recuperação e operação](RECUPERACAO-E-OPERACAO.md) · [Acervo privado](T14-ACERVO-PRIVADO.md).

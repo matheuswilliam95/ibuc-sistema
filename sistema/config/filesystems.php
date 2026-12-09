@@ -47,6 +47,15 @@ return [
             'report' => false,
         ],
 
+        'library' => [
+            'driver' => 'local',
+            'root' => env('IBUC_PRIVATE_FILES_ROOT'),
+            'serve' => false,
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

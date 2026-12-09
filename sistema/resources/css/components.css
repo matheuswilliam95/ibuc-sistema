@@ -31,6 +31,8 @@
 .input[aria-invalid='true'] { border-color: var(--color-danger); background: #fffdfc; }
 .input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px var(--color-danger-soft); }
 .input:disabled { background: var(--color-disabled); color: var(--color-disabled-ink); }
+.input[type='file'] { min-width: 0; padding: 0 var(--space-3); text-overflow: ellipsis; cursor: pointer; }
+.input[type='file']::file-selector-button { min-height: 38px; margin: 5px var(--space-3) 5px 0; padding-inline: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-primary-soft); color: var(--color-primary); font: inherit; font-size: var(--font-size-control); font-weight: 650; cursor: pointer; }
 .input--with-icon { padding-left: 43px; }
 .field__icon { position: absolute; left: 14px; pointer-events: none; color: var(--color-muted); width: 20px; height: 20px; }
 .field__control--textarea { align-items: flex-start; }

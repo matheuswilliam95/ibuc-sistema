@@ -37,4 +37,8 @@ enum AuditAction: string
     case CollaboratorProfileUpdated = 'collaborator_profile.update';
     case RosterViewed = 'classroom.view_roster';
     case FamilyContextViewed = 'family.view_dependent';
+    case FileUploaded = 'library.upload';
+    case FileViewed = 'library.view';
+    case FileDownloaded = 'library.download';
+    case FileWithdrawn = 'library.withdraw';
 }

@@ -98,6 +98,6 @@ Na F1, documentar cada migração relevante com pré-condições, cópia, compat
 | Banco e isolamento | 33 contagens iguais. Turmas homônimas em regionais distintas mantiveram o isolamento |
 | Integridade e chaves | Cópia alterada rejeitada. A chave da aplicação correspondente abriu o perfil cifrado |
 | Revogações e sessões | Dois vínculos posteriores reaplicados. Acesso revogado, sessão anterior e link de recuperação bloqueados |
-| Pendências | Titulares, guarda externa, RPO/RTO em produção, acervo privado, demais fluxos da matriz e aceite da direção |
+| Pendências | Titulares, guarda externa, RPO/RTO em produção, cópia e recuperação dos arquivos privados, demais fluxos da matriz e aceite da direção |
 
-Os casos REC02, REC03 e REC04 foram exercitados no banco, com revogação de atribuição e de representação familiar. Arquivos, imagem e os demais serviços entram nos ensaios quando estiverem disponíveis. Guarde as evidências técnicas privadas sob custódia institucional e compartilhe somente o resumo agregado. [Resultados e repetição do ensaio](T13-AUDITORIA-E-RESTAURACAO.md).
+Os casos REC02, REC03 e REC04 foram exercitados no banco, com revogação de atribuição e de representação familiar. O acervo local da T14 mantém objetos privados e referências no banco. A recuperação conjunta dos objetos e do banco continua prevista no ensaio operacional, assim como imagem e os demais serviços. Guarde as evidências técnicas privadas sob custódia institucional e compartilhe somente o resumo agregado. [Resultados e repetição do ensaio](T13-AUDITORIA-E-RESTAURACAO.md) · [Acervo privado da T14](T14-ACERVO-PRIVADO.md).

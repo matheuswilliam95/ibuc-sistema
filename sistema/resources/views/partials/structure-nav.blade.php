@@ -52,6 +52,11 @@
         </a>
     @endif
     @endif
+    @if($currentContext && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'library.view'))
+        <a href="{{ route('library.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'library']) @if($pageKey === 'library') aria-current="page" @endif>
+            <x-ui.icon name="book" /><span>Acervo privado</span>
+        </a>
+    @endif
     @if(auth()->check())
     <a href="{{ route('access.contexts') }}" @class(['nav-link', 'is-active' => $pageKey === 'contexts']) @if($pageKey === 'contexts') aria-current="page" @endif><x-ui.icon name="users" /><span>Trocar contexto</span></a>
     @endif

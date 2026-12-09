@@ -102,6 +102,7 @@ $env:SESSION_CONNECTION = 'pgsql'
 $env:SESSION_ENCRYPT = 'true'
 $env:IBUC_STRUCTURE_DEMO = 'true'
 $env:IBUC_ACCOUNTS_DEMO = 'true'
+$env:IBUC_PRIVATE_FILES_ROOT = Join-Path $taskRuntime "private-files/$taskDatabase"
 $env:MAIL_MAILER = 'array'
 $env:APP_URL = "http://127.0.0.1:$HttpPort"
 if ($Action -ne 'Test') { $env:APP_DEBUG = 'false' }
