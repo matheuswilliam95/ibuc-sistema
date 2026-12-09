@@ -6,6 +6,7 @@ use App\Accounts\AccountInput;
 use App\Accounts\AccountLinks;
 use App\Accounts\AccountSession;
 use App\Accounts\LinkPurpose;
+use App\Accounts\StaffInvitations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -37,6 +38,27 @@ final class AccountLinkController extends Controller
     public function verification(Request $request): View
     {
         return $this->form($request, LinkPurpose::Verification, 'verification');
+    }
+
+    public function staffInvitation(Request $request, AccountSession $session): View
+    {
+        return $this->form($request, LinkPurpose::StaffInvitation, 'staff-invitation')
+            ->with('signedIn', $session->user($request) !== null);
+    }
+
+    public function acceptStaff(Request $request, AccountSession $session, StaffInvitations $invitations): RedirectResponse
+    {
+        $user = $session->user($request);
+        if ($user && $session->next($request, $user) === 'accounts.mfa.challenge') {
+            return redirect()->route('accounts.mfa.challenge');
+        }
+        $data = $request->validate(['unit_code' => ['required', 'string', 'max:40'],
+            'password' => $user ? ['exclude'] : AccountInput::passwordRules()]);
+        $invitations->accept($user, $this->token($request, LinkPurpose::StaffInvitation), $data['unit_code'], $data['password'] ?? null);
+        $this->forget($request, LinkPurpose::StaffInvitation);
+
+        return redirect()->route($user ? 'accounts.home' : 'accounts.login')
+            ->with('status', 'Convite aceito. Depois de confirmar o e-mail, aguarde a decisão sobre a atribuição.');
     }
 
     public function verify(Request $request, AccountSession $session): RedirectResponse

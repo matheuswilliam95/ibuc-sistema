@@ -3,7 +3,6 @@
 namespace App\Accounts;
 
 use App\Access\AccessControl;
-use App\Models\AccessAssignment;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,11 +40,12 @@ final class AccountSession
         if ($user->mfa_confirmed_at && ! $request->session()->get(self::KEY.'.mfa')) {
             return 'accounts.mfa.challenge';
         }
-        if ($user->registrationRequest()->exists()) {
-            return app(AccessControl::class)->hasFamilyContext($user) ? 'access.contexts' : 'accounts.request';
+        $access = app(AccessControl::class);
+        if ($access->professionalAssignments($user)->inEffect()->exists()) {
+            return $user->mfa_confirmed_at ? 'access.contexts' : 'accounts.mfa.setup';
         }
-        if (! $user->mfa_confirmed_at && AccessAssignment::inEffect()->where('user_id', $user->id)->exists()) {
-            return 'accounts.mfa.setup';
+        if ($user->registrationRequest()->exists()) {
+            return $access->hasFamilyContext($user) ? 'access.contexts' : 'accounts.request';
         }
 
         return 'access.contexts';

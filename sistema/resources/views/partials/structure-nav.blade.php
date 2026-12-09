@@ -29,6 +29,11 @@
             <x-ui.icon name="mail" /><span>Convites</span>
         </a>
     @endif
+    @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'staff-invitations.manage'))
+        <a href="{{ route('accounts.staff.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'staff-invitations']) @if($pageKey === 'staff-invitations') aria-current="page" @endif>
+            <x-ui.icon name="mail" /><span>Convites de colaboradores</span>
+        </a>
+    @endif
     @if(config('accounts.demo_enabled') && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'representation.verify'))
         <a href="{{ route('representation.review.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'representation']) @if($pageKey === 'representation') aria-current="page" @endif>
             <x-ui.icon name="users" /><span>Representação</span>

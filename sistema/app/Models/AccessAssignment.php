@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AccessAssignment extends Model
 {
@@ -47,5 +48,10 @@ class AccessAssignment extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class, 'classroom_id');
+    }
+
+    public function staffInvitation(): HasOne
+    {
+        return $this->hasOne(StaffInvitation::class, 'assignment_id');
     }
 }

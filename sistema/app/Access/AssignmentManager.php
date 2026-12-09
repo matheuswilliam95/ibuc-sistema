@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Accounts\StaffInvitations;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
 use App\Models\LocalUnit;
@@ -100,6 +101,9 @@ final class AssignmentManager
             }
             Validator::make(['reference' => $decisionReference], ['reference' => ['required', 'string', 'min:5', 'max:250']])->validate();
             abort_unless(User::whereKey($target->user_id)->where('is_active', true)->exists(), 403);
+            if ($invitation = $target->staffInvitation) {
+                app(StaffInvitations::class)->assertApprovable($actor, $target, $invitation);
+            }
             $target->update(['status' => 'active', 'approved_by' => $actor->id, 'approved_at' => now(), 'decision_reference' => $decisionReference]);
 
             return $target->refresh();
@@ -127,7 +131,7 @@ final class AssignmentManager
         });
     }
 
-    private function serializeChanges(): void
+    public function serializeChanges(): void
     {
         DB::select('select pg_advisory_xact_lock(?)', [707001]);
     }

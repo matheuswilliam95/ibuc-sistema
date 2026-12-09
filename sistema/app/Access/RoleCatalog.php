@@ -16,8 +16,8 @@ final class RoleCatalog
 
         return match ($role) {
             'global_admin' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'assignments.manage'],
-            'regional_director' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage'],
-            'local_director' => [...$view, 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage'],
+            'regional_director' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
+            'local_director' => [...$view, 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
             'teacher' => [...$view, 'students.view', 'activities.manage', 'attendance.manage'],
             'assistant' => [...$view, 'students.view', 'attendance.draft'],
             'coordinator' => [...$view, 'students.view'],

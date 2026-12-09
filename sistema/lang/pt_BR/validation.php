@@ -56,5 +56,10 @@ return [
         'phone' => 'o telefone',
         'phones.*' => 'o telefone do responsável',
         'preferred_name' => 'o nome de preferência',
+        'role' => 'a função',
+        'starts_at' => 'o início da vigência',
+        'ends_at' => 'o fim da vigência',
+        'replaces_assignment_id' => 'o titular da função',
+        'reference' => 'a referência fictícia',
     ],
 ];

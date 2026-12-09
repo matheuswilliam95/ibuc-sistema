@@ -28,16 +28,13 @@ final class AccessControl
     {
         abort_unless($context->userId === $user->id, 403);
         $accountQuery = User::whereKey($user->id)->where('is_active', true);
-        if ($context->kind === 'assignment') {
-            $accountQuery->whereDoesntHave('registrationRequest');
-        }
         if (DB::transactionLevel() > 0) {
             $accountQuery->sharedLock();
         }
         $account = $accountQuery->first();
         abort_unless($account, 403);
         if ($context->kind === 'assignment') {
-            $query = AccessAssignment::inEffect()->whereKey($context->id)->where('user_id', $account->id);
+            $query = $this->professionalAssignments($account)->inEffect()->whereKey($context->id);
         } else {
             abort_unless($account->person_id, 403);
             $query = $this->familyLinks($account)->whereKey($context->id);
@@ -177,8 +174,8 @@ final class AccessControl
     {
         $account = User::whereKey($user->id)->where('is_active', true)->first();
         abort_unless($account, 403);
-        $refs = $account->registrationRequest()->exists() ? []
-            : AccessAssignment::where('user_id', $user->id)->pluck('id')->map(fn ($id) => new AccessContext($user->id, 'assignment', $id))->all();
+        $refs = $this->professionalAssignments($account)->inEffect()->pluck('id')
+            ->map(fn ($id) => new AccessContext($user->id, 'assignment', $id))->all();
         if ($account->person_id) {
             foreach ($this->familyLinks($account)->pluck('id') as $id) {
                 $refs[] = new AccessContext($user->id, 'family', $id);
@@ -202,6 +199,17 @@ final class AccessControl
     public function hasFamilyContext(User $account): bool
     {
         return $account->person_id !== null && $this->familyLinks($account)->exists();
+    }
+
+    public function professionalAssignments(User $account): Builder
+    {
+        $assignments = AccessAssignment::where('user_id', $account->id);
+        if ($account->registrationRequest()->exists()) {
+            $assignments->whereHas('staffInvitation', fn (Builder $invite) => $invite
+                ->whereHas('link', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at')));
+        }
+
+        return $assignments;
     }
 
     private function familyLinks(User $account): Builder

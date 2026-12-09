@@ -2,6 +2,7 @@
 
 namespace App\Accounts;
 
+use App\Access\AccessControl;
 use App\Models\User;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -32,7 +33,7 @@ final class MultiFactor
     {
         return DB::transaction(function () use ($actor, $secret, $code) {
             $user = $this->lockAccount($actor);
-            abort_if($user->mfa_confirmed_at, 403);
+            abort_if($user->mfa_confirmed_at || ! app(AccessControl::class)->professionalAssignments($user)->inEffect()->exists(), 403);
             // The library returns a boolean when the previous step is null.
             $step = $this->totp->verifyKeyNewer($secret, $code, 0, 1, $this->currentStep());
             if (! is_int($step)) {
@@ -83,7 +84,7 @@ final class MultiFactor
     {
         $user = User::whereKey($actor->id)->where('auth_version', $actor->auth_version)
             ->where('is_active', true)->whereNull('demo_code')->whereNotNull('email_verified_at')
-            ->whereDoesntHave('registrationRequest')->lockForUpdate()->first();
+            ->lockForUpdate()->first();
         abort_unless($user, 403);
 
         return $user;

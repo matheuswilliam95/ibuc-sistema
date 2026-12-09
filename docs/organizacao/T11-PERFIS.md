@@ -34,4 +34,4 @@ O banco cifra nascimento, localidade e contatos. As consultas usam somente os da
 
 Para repetir a verificação funcional, use `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test -Filter ProfileTest`. Os casos cobrem isolamento por contexto, contatos de responsáveis, correção cadastral, cifragem, vigência e a lista de alunos da turma. Os formulários foram conferidos no navegador em 320 e 390 px, com campos de 16 px e ações de pelo menos 48 px.
 
-A próxima entrega é a **T12**, sobre convites e atribuições de colaboradores, com substituição e prazo de acesso.
+A atribuição aprovada por convite integra o perfil operacional do colaborador durante sua vigência. [Convites da T12](../acessos/T12-COLABORADORES.md).

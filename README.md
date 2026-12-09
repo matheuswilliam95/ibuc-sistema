@@ -70,11 +70,13 @@ Na T10, o contexto familiar com poder de matrícula abre **Minhas matrículas**.
 
 Na T11, entre como **Eva** na demonstração e use as entradas **Alunos** e **Colaboradores**. A ficha de Lia exemplifica dois responsáveis. A ficha de Ana mostra função, lotação e turma. [Roteiro e telas da T11](docs/organizacao/T11-PERFIS.md).
 
+Na T12, entre com a conta fictícia `direcao.t12@example.invalid`, conclua o MFA e abra **Convites de colaboradores**. [Roteiro da T12](docs/acessos/T12-COLABORADORES.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. Organização, controle de acesso, entrada restrita, representação, matrícula e perfis estão em avaliação local. O próximo trabalho é a **T12**, para convites e atribuições de colaboradores.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T12**. O próximo trabalho é a **T13**, para auditoria, cópia e restauração em homologação.
 
 | Material | Conteúdo |
 |---|---|
@@ -96,6 +98,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Representação familiar](docs/acessos/T09-REPRESENTACAO.md) | T09: conferência, poderes por dependente, revisão de guarda e contatos de apoio |
 | [Matrículas](docs/organizacao/T10-MATRICULAS.md) | T10: solicitação, aprovação, capacidade, espera e transferência por turma e módulo |
 | [Perfis](docs/organizacao/T11-PERFIS.md) | T11: alunos, colaboradores, responsáveis e acesso por finalidade |
+| [Convites de colaboradores](docs/acessos/T12-COLABORADORES.md) | T12: convites nominais, aprovação, vigência e substituição |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 

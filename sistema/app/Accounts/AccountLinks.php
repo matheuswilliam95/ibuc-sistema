@@ -113,7 +113,7 @@ final class AccountLinks
         });
     }
 
-    private function issue(LinkPurpose $purpose, string $recipient, array $references): void
+    public function issue(LinkPurpose $purpose, string $recipient, array $references): AccountLink
     {
         $token = bin2hex(random_bytes(32));
         $link = AccountLink::create($references + [
@@ -124,6 +124,8 @@ final class AccountLinks
         ]);
         $this->mailbox->deliver($link, $token);
         $this->mailbox->discardUnavailable();
+
+        return $link;
     }
 
     private function replace(LinkPurpose $purpose, User $user): void
@@ -136,7 +138,7 @@ final class AccountLinks
         $this->issue($purpose, $user->email, ['user_id' => $user->id]);
     }
 
-    private function find(LinkPurpose $purpose, #[\SensitiveParameter] string $token): Builder
+    public function find(LinkPurpose $purpose, #[\SensitiveParameter] string $token): Builder
     {
         return AccountLink::available()->where('purpose', $purpose)->where('digest', hash('sha256', $token));
     }
@@ -156,7 +158,7 @@ final class AccountLinks
         }, 3);
     }
 
-    private function consume(AccountLink $link): void
+    public function consume(AccountLink $link): void
     {
         $link->update(['consumed_at' => now()]);
         $this->mailbox->discardUnavailable();
