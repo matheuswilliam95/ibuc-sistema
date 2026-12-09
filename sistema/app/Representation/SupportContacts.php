@@ -3,6 +3,8 @@
 namespace App\Representation;
 
 use App\Access\AccessContext;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -38,12 +40,13 @@ final class SupportContacts
             }
 
             $contact = Person::create(['reference' => 'DEMO-T09-CONTATO-'.Str::uuid(), 'name' => $data['name']]);
-            $sponsor->supportContacts()->create([
+            $link = $sponsor->supportContacts()->create([
                 'guardian_person_id' => $contact->id, 'dependent_person_id' => $sponsor->dependent_person_id,
                 'kind' => $data['kind'], 'status' => 'verified', 'can_pick_up' => $pickup,
                 'starts_at' => $starts, 'ends_at' => $ends, 'verified_at' => now(), 'verified_by' => $actor->id,
                 'verification_reference' => $data['decision_reference'],
             ]);
+            AuditTrail::record(AuditAction::SupportContactAdded, $actor->id, $link->id, $unit, $context);
         }, 3);
     }
 }

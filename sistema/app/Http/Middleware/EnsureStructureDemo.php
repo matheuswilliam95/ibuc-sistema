@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Audit\RejectedOperationAudit;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,6 +13,7 @@ final class EnsureStructureDemo
     {
         $this->assertAllowed($request);
         $response = $next($request);
+        RejectedOperationAudit::record($request, $response);
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 

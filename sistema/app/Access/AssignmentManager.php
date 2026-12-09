@@ -3,6 +3,8 @@
 namespace App\Access;
 
 use App\Accounts\StaffInvitations;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
 use App\Models\LocalUnit;
@@ -86,7 +88,10 @@ final class AssignmentManager
                 return $existing;
             }
 
-            return AccessAssignment::create($data + ['status' => 'pending', 'requested_by' => $actor->id, 'request_fingerprint' => $fingerprint]);
+            $target = AccessAssignment::create($data + ['status' => 'pending', 'requested_by' => $actor->id, 'request_fingerprint' => $fingerprint]);
+            AuditTrail::record(AuditAction::AssignmentRequested, $actor->id, $target->id, $target, $context);
+
+            return $target;
         });
     }
 
@@ -105,6 +110,7 @@ final class AssignmentManager
                 app(StaffInvitations::class)->assertApprovable($actor, $target, $invitation);
             }
             $target->update(['status' => 'active', 'approved_by' => $actor->id, 'approved_at' => now(), 'decision_reference' => $decisionReference]);
+            AuditTrail::record(AuditAction::AssignmentApproved, $actor->id, $target->id, $target, $context);
 
             return $target->refresh();
         });
@@ -128,6 +134,7 @@ final class AssignmentManager
                 }
             }
             $target->update(['status' => 'revoked', 'revoked_at' => now(), 'revoked_by' => $actor->id]);
+            AuditTrail::record(AuditAction::AssignmentRevoked, $actor->id, $target->id, $target, $context);
         });
     }
 

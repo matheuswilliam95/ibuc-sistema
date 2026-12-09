@@ -4,6 +4,8 @@ namespace App\Accounts;
 
 use App\Access\AccessContext;
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccountLink;
 use App\Models\LocalUnit;
 use App\Models\RegistrationRequest;
@@ -38,10 +40,11 @@ final class AccountLinks
             AccountLink::available()->where('purpose', LinkPurpose::Invitation)
                 ->where('local_unit_id', $unit->id)->where('recipient', $email)
                 ->update(['revoked_at' => now()]);
-            $this->issue(LinkPurpose::Invitation, $email, [
+            $invite = $this->issue(LinkPurpose::Invitation, $email, [
                 'local_unit_id' => $unit->id,
                 'issued_by' => $actor->id,
             ]);
+            AuditTrail::record(AuditAction::FamilyInvited, $actor->id, $invite->id, $unit, $context);
         }, 3);
     }
 
@@ -63,6 +66,7 @@ final class AccountLinks
                 $this->issue(LinkPurpose::Verification, $user->email, ['user_id' => $user->id]);
             }
             $this->consume($invite);
+            AuditTrail::record(AuditAction::FamilyInvitationAccepted, $user->id, $invite->id, $invite->localUnit);
         }, 3);
     }
 
@@ -155,6 +159,8 @@ final class AccountLinks
             }
             $action($user);
             $this->consume($link);
+            $auditAction = $purpose === LinkPurpose::Verification ? AuditAction::ContactVerified : AuditAction::PasswordReset;
+            AuditTrail::record($auditAction, $user->id, $user->id);
         }, 3);
     }
 

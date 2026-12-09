@@ -6,6 +6,8 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Access\DemoAccounts;
 use App\Accounts\AccountSession;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +56,8 @@ final class AccessContextController extends Controller
         abort_unless($request->user(), 401);
         $data = $request->validate(['kind' => ['required', Rule::in(['assignment', 'family'])], 'reference_id' => ['required', 'integer', 'min:1']]);
         $context = new AccessContext($request->user()->id, $data['kind'], (int) $data['reference_id']);
-        $access->resolve($request->user(), $context);
+        $binding = $access->resolve($request->user(), $context);
+        AuditTrail::record(AuditAction::ContextActivated, $request->user()->id, scope: $binding, context: $context);
         $request->session()->regenerate();
         $request->session()->put(AccessControl::SESSION_KEY, $context->toArray());
 

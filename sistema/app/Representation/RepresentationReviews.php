@@ -4,6 +4,8 @@ namespace App\Representation;
 
 use App\Access\AccessContext;
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\GuardianLink;
 use App\Models\LocalUnit;
@@ -29,7 +31,10 @@ final class RepresentationReviews
                 ->whereNull('demo_code')->sharedLock()->first();
             abort_unless($account, 403);
             $registration = $account->registrationRequest()->lockForUpdate()->firstOrFail();
-            $registration->representationRequests()->firstOrCreate(['dependent_code' => strtoupper($code), 'status' => 'pending']);
+            $case = $registration->representationRequests()->firstOrCreate(['dependent_code' => strtoupper($code), 'status' => 'pending']);
+            if ($case->wasRecentlyCreated) {
+                AuditTrail::record(AuditAction::RepresentationRequested, $actor->id, $case->id, $registration->invitation->localUnit);
+            }
         }, 3);
     }
 
@@ -77,6 +82,7 @@ final class RepresentationReviews
                 'reviewed_at' => now(),
                 'decision_reference' => $decision['decision_reference'],
             ]);
+            AuditTrail::record(AuditAction::RepresentationDecided, $actor->id, $case->id, $unit, $context);
         }, 3);
     }
 
@@ -93,9 +99,12 @@ final class RepresentationReviews
                     && $link->getAttribute($grant->column()), 422);
             }
 
-            $case->disputes()->firstOrCreate(['power' => $power, 'resolved_at' => null], [
+            $dispute = $case->disputes()->firstOrCreate(['power' => $power, 'resolved_at' => null], [
                 'opened_by' => $actor->id, 'opening_reference' => $reference,
             ]);
+            if ($dispute->wasRecentlyCreated) {
+                AuditTrail::record(AuditAction::RepresentationDisputed, $actor->id, $dispute->id, $case->registrationRequest->invitation->localUnit, $context);
+            }
         }, 3);
     }
 
@@ -115,6 +124,7 @@ final class RepresentationReviews
             }
             $dispute->update(['resolved_by' => $actor->id, 'resolved_at' => now(),
                 'resolution_reference' => $reference, 'outcome' => $outcome]);
+            AuditTrail::record(AuditAction::RepresentationDisputeResolved, $actor->id, $dispute->id, $case->registrationRequest->invitation->localUnit, $context);
         }, 3);
     }
 
@@ -128,6 +138,7 @@ final class RepresentationReviews
             }
             if ($link->status !== 'revoked') {
                 $link->update(['status' => 'revoked', 'revoked_at' => now(), 'revoked_by' => $actor->id, 'revocation_reference' => $reference]);
+                AuditTrail::record(AuditAction::GuardianLinkRevoked, $actor->id, $link->id, $case->registrationRequest->invitation->localUnit, $context);
             }
         }, 3);
     }

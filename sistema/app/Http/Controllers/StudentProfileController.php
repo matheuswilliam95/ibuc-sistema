@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\Person;
 use App\Models\StudentProfile;
@@ -63,6 +65,7 @@ final class StudentProfileController extends Controller
             foreach ($fields['phones'] ?? [] as $linkId => $phone) {
                 $profile->contacts()->updateOrCreate(['guardian_link_id' => (int) $linkId], ['person_id' => $person, 'phone' => $phone]);
             }
+            AuditTrail::record(AuditAction::StudentProfileUpdated, $request->user()->id, $person, $unit, $data['currentContext']);
 
             return $data['filters'];
         }, 3);
@@ -92,6 +95,9 @@ final class StudentProfileController extends Controller
         }
         $guardians = $guardianQuery?->get() ?? collect();
         $contacts = $profile?->contacts()->whereIn('guardian_link_id', $guardians->modelKeys())->get()->keyBy('guardian_link_id') ?? collect();
+        if ($request->isMethodSafe()) {
+            AuditTrail::record(AuditAction::StudentProfileViewed, $actor->id, $student->id, $unit ?? $binding, $context);
+        }
 
         return $data + ['student' => $student, 'classrooms' => $classrooms->with('localUnit:id,name')->orderBy('name')->get(),
             'unit' => $unit, 'profile' => $profile, 'guardians' => $guardians, 'contacts' => $contacts, 'canEdit' => $canEdit];

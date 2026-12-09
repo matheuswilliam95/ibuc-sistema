@@ -3,6 +3,8 @@
 namespace App\Accounts;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\User;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -51,6 +53,8 @@ final class MultiFactor
                 'auth_version' => $user->auth_version + 1,
             ])->save();
 
+            AuditTrail::record(AuditAction::MfaEnabled, $user->id, $user->id);
+
             return [$user, $codes];
         }, 3);
     }
@@ -75,6 +79,9 @@ final class MultiFactor
                 }
                 $user->forceFill(['mfa_last_step' => $step])->save();
             }
+
+            $action = $recovery ? AuditAction::MfaRecoveryUsed : AuditAction::MfaVerified;
+            AuditTrail::record($action, $user->id, $user->id);
 
             return $user;
         }, 3);

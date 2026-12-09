@@ -1,6 +1,6 @@
 # T05 — Procedimento proposto de recuperação e operação
 
-**Estado:** Em validação. **Versão:** proposta 1, de 14/11/2026. **Execução:** nenhum backup, restauração, monitoramento ou acesso ao servidor Hetzner foi realizado nesta entrega. O ensaio será executado na T13, em ambiente isolado com dados fictícios, depois da implementação necessária.
+Proposta operacional de 14/11/2026, em validação. O ensaio de banco da T13 foi executado em homologação local com dados fictícios em 08/12/2026. A rotina de produção, a custódia externa e a ativação no Hetzner dependem das decisões aplicáveis. [Evidências da T13](T13-AUDITORIA-E-RESTAURACAO.md).
 
 Este procedimento complementa [o plano do piloto](../piloto/PLANO-DO-PILOTO.md) e [a arquitetura e os custos](ARQUITETURA-E-CUSTOS.md). Tecnologia e direção decidem as metas da D11; privacidade valida retenção, finalidades e tratamento dos registros. Não há plantão, SLA, perda ou recuperação observada sendo declarados.
 
@@ -91,15 +91,13 @@ Na F1, documentar cada migração relevante com pré-condições, cópia, compat
 
 ### Registro do exercício
 
-| Campo | Situação nesta entrega |
+| Campo | Resultado do ensaio local |
 |---|---|
-| Execução, participantes e autorização | Não executados; titulares a definir |
-| Ambiente/commit/ponto restaurado | A registrar no exercício |
-| Detecção, declaração, início e fim | A medir; nenhuma duração observada |
-| Perda/RPO observado e comparação com meta | Não medido |
-| RTO observado e indisponibilidade total | Não medidos |
-| Contagens, checksums, negações e revogações | A verificar após implementação |
-| Reconciliado, restrito e ainda pendente | A registrar por fluxo |
-| Decisão de liberação e próximos ajustes | Não emitida |
+| Execução e ambiente | 08/12/2026, cluster PostgreSQL 17.12 descartável com dados fictícios e sem servidor HTTP |
+| Ponto e duração | 23h08min12s em America/Sao_Paulo. Ensaio completo de 38,462 s, incluindo preparação e limpeza |
+| Banco e isolamento | 33 contagens iguais. Turmas homônimas em regionais distintas mantiveram o isolamento |
+| Integridade e chaves | Cópia alterada rejeitada. A chave da aplicação correspondente abriu o perfil cifrado |
+| Revogações e sessões | Dois vínculos posteriores reaplicados. Acesso revogado, sessão anterior e link de recuperação bloqueados |
+| Pendências | Titulares, guarda externa, RPO/RTO em produção, acervo privado, demais fluxos da matriz e aceite da direção |
 
-Guardar evidências técnicas privadas no local institucional apropriado e publicar somente um resumo sem dados pessoais/segredos. Enquanto o exercício não tiver sido feito com sucesso, a recuperação continua proposta. A [T06](../organizacao/T06-ESTRUTURA.md) já usa PostgreSQL local e bases separadas, mas não executou este exercício. O próximo trabalho independente é T07, autorização por escopo/vigência, sem necessidade de acessar o Hetzner nesta etapa.
+Os casos REC02, REC03 e REC04 foram exercitados no banco, com revogação de atribuição e de representação familiar. Arquivos, imagem e os demais serviços entram nos ensaios quando estiverem disponíveis. Guarde as evidências técnicas privadas sob custódia institucional e compartilhe somente o resumo agregado. [Resultados e repetição do ensaio](T13-AUDITORIA-E-RESTAURACAO.md).

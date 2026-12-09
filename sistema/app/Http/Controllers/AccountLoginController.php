@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Accounts\AccountInput;
 use App\Accounts\AccountSession;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +37,7 @@ final class AccountLoginController extends Controller
         if (! $user) {
             throw ValidationException::withMessages(['email' => 'Confira o e-mail e a senha.']);
         }
+        AuditTrail::record(AuditAction::Login, $user->id, $user->id);
         $this->session->start($request, $user);
 
         return redirect()->route($this->session->next($request, $user));

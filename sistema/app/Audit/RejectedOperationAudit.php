@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Audit;
+
+use App\Access\AccessControl;
+use App\Access\DemoAccounts;
+use App\Accounts\AccountSession;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+final class RejectedOperationAudit
+{
+    public static function record(Request $request, Response $response): void
+    {
+        $result = match ($response->getStatusCode()) {
+            401, 403, 404 => AuditResult::Denied,
+            409 => AuditResult::Conflict,
+            422 => AuditResult::Invalid,
+            default => ($response->exception ?? null) instanceof ValidationException ? AuditResult::Invalid : null,
+        };
+        if ($result === null || ($action = self::action($request)) === null) {
+            return;
+        }
+
+        $actor = app(AccountSession::class)->user($request);
+        $demo = $request->user();
+        if (! $actor && $demo?->is_active && isset(DemoAccounts::NAMES[$demo->demo_code])) {
+            $actor = $demo;
+        }
+        $context = $scope = null;
+        if ($actor && $request->session()->has(AccessControl::SESSION_KEY)) {
+            $access = app(AccessControl::class);
+            try {
+                $context = $access->current($actor);
+                $scope = $access->resolve($actor, $context);
+            } catch (HttpException $exception) {
+                if ($exception->getStatusCode() !== 403) {
+                    throw $exception;
+                }
+                $context = null;
+            }
+        }
+
+        AuditTrail::record($action, $actor?->id, scope: $scope, context: $context, result: $result);
+    }
+
+    private static function action(Request $request): ?AuditAction
+    {
+        return match ($request->route()?->getName()) {
+            'access.activate' => AuditAction::ContextActivated,
+            'access.revoke' => AuditAction::AssignmentRevoked,
+            'access.roster' => AuditAction::RosterViewed,
+            'access.family' => AuditAction::FamilyContextViewed,
+            'accounts.authenticate' => AuditAction::Login,
+            'accounts.invitations.store' => AuditAction::FamilyInvited,
+            'accounts.accept' => AuditAction::FamilyInvitationAccepted,
+            'accounts.staff.store' => AuditAction::StaffInvited,
+            'accounts.staff.cancel' => AuditAction::StaffInvitationCancelled,
+            'accounts.staff.approve' => AuditAction::AssignmentApproved,
+            'accounts.accept-staff' => AuditAction::StaffInvitationAccepted,
+            'accounts.verify' => AuditAction::ContactVerified,
+            'accounts.reset-password' => AuditAction::PasswordReset,
+            'accounts.mfa.enable' => AuditAction::MfaEnabled,
+            'accounts.mfa.verify' => AuditAction::MfaVerified,
+            'accounts.mfa.use-recovery' => AuditAction::MfaRecoveryUsed,
+            'representation.request.store' => AuditAction::RepresentationRequested,
+            'representation.review.show', 'representation.review.contacts.create', 'representation.review.action.form' => AuditAction::RepresentationViewed,
+            'representation.review.decide' => AuditAction::RepresentationDecided,
+            'representation.review.contacts.store' => AuditAction::SupportContactAdded,
+            'representation.review.action' => match ($request->route('operation')) {
+                'contestar' => AuditAction::RepresentationDisputed,
+                'resolver' => AuditAction::RepresentationDisputeResolved,
+                'encerrar' => AuditAction::GuardianLinkRevoked,
+                default => null,
+            },
+            'enrollment.family.store' => AuditAction::EnrollmentRequested,
+            'enrollment.staff.decide' => AuditAction::EnrollmentDecided,
+            'enrollment.staff.transfer' => AuditAction::EnrollmentTransferred,
+            'enrollment.staff.start' => AuditAction::OfferingStarted,
+            'access.person', 'profiles.students.show', 'profiles.students.edit' => AuditAction::StudentProfileViewed,
+            'profiles.students.update' => AuditAction::StudentProfileUpdated,
+            'profiles.collaborators.show', 'profiles.collaborators.edit' => AuditAction::CollaboratorProfileViewed,
+            'profiles.collaborators.update' => AuditAction::CollaboratorProfileUpdated,
+            default => null,
+        };
+    }
+}

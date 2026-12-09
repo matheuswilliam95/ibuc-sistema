@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
 use App\Models\GuardianLink;
@@ -32,6 +34,7 @@ final class ProtectedPeopleController extends Controller
         abort_unless(app(AccessControl::class)->permits($request->user(), $context, 'students.view'), 403);
         $record = app(AccessControl::class)->query($request->user(), $context, Classroom::class)->findOrFail($classroom);
         Gate::forUser($request->user())->authorize('view', [$record, $context]);
+        AuditTrail::record(AuditAction::RosterViewed, $request->user()->id, $record->id, $record, $context);
 
         return view('access.roster', $this->data($request, 'Alunos da turma') + ['classroom' => $record]);
     }
@@ -48,6 +51,7 @@ final class ProtectedPeopleController extends Controller
             $person = $access->query($request->user(), $context, Person::class)->select('id', 'name')->firstOrFail();
             Gate::forUser($request->user())->authorize('view', [$person, $context]);
         }
+        AuditTrail::record(AuditAction::FamilyContextViewed, $request->user()->id, $link->id, $link, $context);
 
         return view('representation.family', $this->data($request, 'Meu dependente') + ['person' => $person, 'powers' => $powers]);
     }

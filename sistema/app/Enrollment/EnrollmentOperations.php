@@ -3,6 +3,8 @@
 namespace App\Enrollment;
 
 use App\Access\AccessContext;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\EnrollmentRequest;
@@ -44,11 +46,14 @@ final class EnrollmentOperations
 
             $reason = $offering->enrollmentWaitingReason($instant);
 
-            return EnrollmentRequest::create([
+            $application = EnrollmentRequest::create([
                 'guardian_link_id' => $guardian->id, 'requested_by' => $actor->id,
                 'dependent_person_id' => $guardian->dependent_person_id, 'classroom_id' => $classroom->id,
                 'module_offering_id' => $offering->id, 'status' => $reason ? 'waiting' : 'submitted', 'waiting_reason' => $reason,
             ]);
+            AuditTrail::record(AuditAction::EnrollmentRequested, $actor->id, $application->id, $classroom, $context);
+
+            return $application;
         }, 3);
     }
 
@@ -68,6 +73,7 @@ final class EnrollmentOperations
             $review = ['reviewed_by' => $actor->id, 'reviewed_at' => now(), 'decision_reference' => $reference];
             if ($decision === 'decline') {
                 $pending->update($review + ['status' => 'declined', 'waiting_reason' => null]);
+                AuditTrail::record(AuditAction::EnrollmentDecided, $actor->id, $pending->id, $pending->classroom, $context);
 
                 return $pending;
             }
@@ -86,6 +92,7 @@ final class EnrollmentOperations
                     + ['dependent_person_id' => $pending->dependent_person_id]);
             }
             $pending->update($review + ['status' => $reason ? 'waiting' : 'approved', 'waiting_reason' => $reason]);
+            AuditTrail::record(AuditAction::EnrollmentDecided, $actor->id, $pending->id, $pending->classroom, $context);
 
             return $pending;
         }, 3);
@@ -119,8 +126,9 @@ final class EnrollmentOperations
             }
 
             $previous->update(['ends_at' => $instant]);
-            $previous->successor()->create($this->enrollmentFields($destination, $offering, $actor, $instant, $reference)
+            $successor = $previous->successor()->create($this->enrollmentFields($destination, $offering, $actor, $instant, $reference)
                 + ['dependent_person_id' => $previous->dependent_person_id, 'transfer_reason' => $reason]);
+            AuditTrail::record(AuditAction::EnrollmentTransferred, $actor->id, $successor->id, $destination, $context);
         }, 3);
     }
 
@@ -138,6 +146,7 @@ final class EnrollmentOperations
                 throw ValidationException::withMessages(['confirmed' => 'O início efetivo deve ser registrado dentro do período previsto da oferta.']);
             }
             $offering->forceFill(['actual_started_at' => $instant, 'started_by' => $actor->id])->save();
+            AuditTrail::record(AuditAction::OfferingStarted, $actor->id, $offering->id, $offering, $context);
         }, 3);
     }
 

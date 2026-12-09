@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\CollaboratorProfile;
 use App\Models\GuardianLink;
@@ -48,6 +50,7 @@ final class CollaboratorProfileController extends Controller
                 'phone' => ['nullable', 'string', ProfilePages::PHONE],
             ]);
             CollaboratorProfile::updateOrCreate(['access_assignment_id' => $assignment], $fields + ['updated_by' => $request->user()->id]);
+            AuditTrail::record(AuditAction::CollaboratorProfileUpdated, $request->user()->id, $assignment, $data['member'], $data['currentContext']);
 
             return $data['filters'];
         }, 3);
@@ -81,6 +84,9 @@ final class CollaboratorProfileController extends Controller
         $canEdit = $ownsContext || $this->access->permits($request->user(), $data['currentContext'], 'profiles.admin.update');
         abort_if($edit && ! $canEdit, 403);
         $profile = $canEdit ? CollaboratorProfile::where('access_assignment_id', $id)->first() : null;
+        if ($request->isMethodSafe()) {
+            AuditTrail::record(AuditAction::CollaboratorProfileViewed, $request->user()->id, $member->id, $member, $data['currentContext']);
+        }
 
         return $data + compact('member', 'profile', 'canEdit');
     }

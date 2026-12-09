@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\RepresentationRequest;
 use App\Representation\FamilyPower;
 use App\Representation\RepresentationReviews;
@@ -35,6 +37,7 @@ final class RepresentationReviewController extends Controller
         $record = $data['case']->load(['registrationRequest.user:id,name', 'guardianLink.supportContacts.guardian:id,name', 'disputes']);
         $dependent = $this->reviews->dependentInUnit($record, $data['unit']->id);
         $openDisputes = $record->disputes->whereNull('resolved_at')->keyBy('power');
+        AuditTrail::record(AuditAction::RepresentationViewed, $request->user()->id, $case, $data['unit'], $data['currentContext']);
 
         return view('representation.review', $data + ['dependent' => $dependent, 'openDisputes' => $openDisputes,
             'powers' => FamilyPower::cases(), 'today' => now($data['region']->timezone)->toDateString()]);
@@ -60,6 +63,7 @@ final class RepresentationReviewController extends Controller
     {
         $data = $this->caseData($request, $case, 'Adicionar contato de apoio');
         abort_unless($data['case']->guardianLink()->inEffect()->exists(), 404);
+        AuditTrail::record(AuditAction::RepresentationViewed, $request->user()->id, $case, $data['unit'], $data['currentContext']);
 
         return view('representation.contact-create', $data + ['today' => now($data['region']->timezone)->toDateString()]);
     }
@@ -92,6 +96,7 @@ final class RepresentationReviewController extends Controller
         $target = $this->actionTarget($request, $data['case'], $operation);
         $link = $data['case']->guardianLink;
         $powers = $link ? array_filter(FamilyPower::cases(), fn (FamilyPower $power) => $link->getAttribute($power->column())) : [];
+        AuditTrail::record(AuditAction::RepresentationViewed, $request->user()->id, $case, $data['unit'], $data['currentContext']);
 
         return view('representation.action', $data + [
             'operation' => $operation, 'target' => $target, 'powers' => $powers,

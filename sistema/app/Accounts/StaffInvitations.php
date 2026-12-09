@@ -6,6 +6,8 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Access\AssignmentManager;
 use App\Access\RoleCatalog;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\AccountLink;
 use App\Models\Classroom;
@@ -69,9 +71,12 @@ final class StaffInvitations
                 ->where('local_unit_id', $unit->id)->where('recipient', $fields['email'])->update(['revoked_at' => now()]);
             $link = $this->links->issue(LinkPurpose::StaffInvitation, $fields['email'], ['local_unit_id' => $unit->id, 'issued_by' => $actor->id]);
 
-            return StaffInvitation::create(['account_link_id' => $link->id, 'issuer_assignment_id' => $source->id, 'classroom_id' => $placement['classroom_id'],
+            $invite = StaffInvitation::create(['account_link_id' => $link->id, 'issuer_assignment_id' => $source->id, 'classroom_id' => $placement['classroom_id'],
                 'name' => $fields['name'], 'role' => $fields['role'], 'starts_at' => $starts, 'ends_at' => $ends,
                 'replaces_assignment_id' => $replacement, 'request_key' => $fields['request_key'], 'request_fingerprint' => $fingerprint]);
+            AuditTrail::record(AuditAction::StaffInvited, $actor->id, $invite->id, $invite->classroom ?? $unit, $context);
+
+            return $invite;
         }, 3);
     }
 
@@ -119,6 +124,7 @@ final class StaffInvitations
             ]);
             $invite->update(['assignment_id' => $assignment->id]);
             $this->links->consume($link);
+            AuditTrail::record(AuditAction::StaffInvitationAccepted, $account->id, $invite->id, $assignment);
         }, 3);
     }
 
@@ -131,6 +137,7 @@ final class StaffInvitations
             if (! $invite->link->revoked_at) {
                 $invite->link->update(['revoked_at' => now()]);
                 $this->mailbox->discardUnavailable();
+                AuditTrail::record(AuditAction::StaffInvitationCancelled, $actor->id, $invite->id, $invite->classroom ?? $invite->link->localUnit, $context);
             }
         }, 3);
     }

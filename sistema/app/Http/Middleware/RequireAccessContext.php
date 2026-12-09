@@ -3,6 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditResult;
+use App\Audit\AuditTrail;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +23,9 @@ final class RequireAccessContext
         } catch (HttpException $exception) {
             if ($exception->getStatusCode() !== 403) {
                 throw $exception;
+            }
+            if ($request->session()->has(AccessControl::SESSION_KEY)) {
+                AuditTrail::record(AuditAction::ContextRejected, $request->user()->id, result: AuditResult::Denied);
             }
             $request->session()->forget(AccessControl::SESSION_KEY);
             if (! $request->isMethod('GET') || $request->expectsJson() || $request->hasHeader('X-Livewire')) {
