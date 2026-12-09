@@ -166,6 +166,8 @@ class StructureTest extends PostgresTestCase
         $staffMigration = require database_path('migrations/2026_12_08_000006_create_staff_invitations.php');
         $auditMigration = require database_path('migrations/2026_12_08_000007_create_audit_events.php');
         $filesMigration = require database_path('migrations/2026_12_08_000008_create_private_files.php');
+        $announcementsMigration = require database_path('migrations/2026_12_09_000009_create_announcements.php');
+        $announcementsMigration->down();
         $filesMigration->down();
         $auditMigration->down();
         $staffMigration->down();
@@ -186,6 +188,8 @@ class StructureTest extends PostgresTestCase
         $staffMigration->up();
         $auditMigration->up();
         $filesMigration->up();
+        $announcementsMigration->up();
+        $this->assertDatabaseCount('announcement_versions', 0);
         $this->assertDatabaseCount('private_files', 0);
         $this->assertDatabaseCount('audit_events', 0);
         foreach (['regions', 'local_units', 'curriculum_editions', 'levels', 'curriculum_modules', 'pedagogical_rules', 'module_offerings', 'classrooms'] as $table) {

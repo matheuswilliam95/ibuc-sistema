@@ -1,5 +1,10 @@
 <nav class="side-nav" aria-label="Seções da organização">
     <span class="nav-heading">NOSSA COMUNIDADE</span>
+    @if($canReadAnnouncements)
+        <a href="{{ route('announcements.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'announcements']) @if($pageKey === 'announcements') aria-current="page" @endif>
+            <x-ui.icon name="bell" /><span>Mural de avisos</span>
+        </a>
+    @endif
     @if($currentContext?->kind === 'assignment')
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],

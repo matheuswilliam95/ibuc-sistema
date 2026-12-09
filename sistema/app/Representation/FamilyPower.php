@@ -38,7 +38,7 @@ enum FamilyPower: string
     public static function forAbility(string $ability): ?self
     {
         return match ($ability) {
-            'dependents.view', 'library.view' => self::View,
+            'dependents.view', 'library.view', 'announcements.view' => self::View,
             'acknowledgements.confirm' => self::Confirm,
             'enrollments.request', 'event_registrations.create' => self::Enroll,
             'media_consents.decide' => self::Image,

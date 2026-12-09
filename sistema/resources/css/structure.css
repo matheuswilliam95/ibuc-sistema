@@ -61,6 +61,36 @@
 .structure-record details summary { min-height: 44px; padding-block: 10px; color: var(--color-danger); cursor: pointer; font-weight: 650; }
 .structure-record details form { margin-top: var(--space-4); }
 .structure-record details .button { white-space: normal; }
+.announcement-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.announcement-time { color: var(--color-muted); font-size: var(--font-size-sm); }
+.announcement-choices { display: grid; gap: var(--space-2); }
+.announcement-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.announcement-choice:hover, .announcement-choice:focus-within { background: var(--color-primary-soft); }
+.announcement-choice input { flex: 0 0 auto; width: 18px; height: 18px; accent-color: var(--color-primary); }
+.announcement-targets { padding-inline-start: var(--space-6); overflow-wrap: anywhere; }
+.announcement-bell-count {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    min-width: 20px;
+    padding-inline: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary);
+    color: var(--color-surface);
+    font-size: var(--font-size-caption);
+    font-weight: 750;
+    text-align: center;
+}
 @media (max-width: 650px) {
     .structure-heading, .structure-section-heading, .structure-context-form { flex-direction: column; align-items: stretch; }
     .structure-heading > .badge { align-self: flex-start; }

@@ -87,6 +87,8 @@ final class RejectedOperationAudit
             'library.show', 'library.withdraw.form' => AuditAction::FileViewed,
             'library.download' => AuditAction::FileDownloaded,
             'library.withdraw' => AuditAction::FileWithdrawn,
+            'announcements.publish' => AuditAction::AnnouncementPublished,
+            'announcements.show' => AuditAction::AnnouncementOpened,
             default => null,
         };
     }

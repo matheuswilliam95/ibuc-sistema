@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start', 'Prepare', 'Test', 'Serve', 'Stop')]
+    [ValidateSet('Start', 'Prepare', 'Test', 'Serve', 'DeliverAnnouncements', 'Stop')]
     [string]$Action = 'Start',
     [string]$PostgresBin = "$env:LOCALAPPDATA/IBUC/postgresql-17.12/pgsql/bin",
     [int]$Port = 55432,
@@ -114,6 +114,8 @@ if ($Action -eq 'Test') {
     & php artisan migrate --force
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & php artisan db:seed --class=StaffDemoSeeder --force
+} elseif ($Action -eq 'DeliverAnnouncements') {
+    & php artisan announcements:deliver
 } else {
     & php artisan serve --host=127.0.0.1 "--port=$HttpPort" --no-reload
 }

@@ -8,6 +8,8 @@ use App\Accounts\AccountLinks;
 use App\Accounts\AccountSession;
 use App\Accounts\LinkPurpose;
 use App\Accounts\LocalAccountMailbox;
+use App\Announcements\Outbox;
+use App\Announcements\Publication;
 use App\Models\AccessAssignment;
 use App\Models\AccountLink;
 use App\Models\Classroom;
@@ -83,6 +85,32 @@ class EnrollmentTest extends PostgresTestCase
         $this->get(route('enrollment.family.index'))->assertOk()->assertDontSee('Solicitação '.$request->id)->assertDontSee('Lia Exemplo');
         $this->enterFamily($lia);
         $this->get(route('enrollment.family.index'))->assertOk()->assertSee('Solicitação '.$request->id);
+    }
+
+    public function test_announcement_audience_follows_approved_enrollment_instead_of_the_previous_demo_classroom(): void
+    {
+        $classroom = $this->classroom('ENTRADA');
+        $link = $this->represent('LIA', ['view', 'enroll']);
+        $request = $this->submit($link, $classroom);
+        $this->decide($request);
+        $this->assertSame('approved', $request->fresh()->status);
+        $oldClassroom = $link->dependent->classroomLinks()->sole()->classroom_id;
+        $this->assertNotSame($oldClassroom, $classroom->id);
+
+        $director = AccessAssignment::whereRelation('user', 'demo_code', 'renata')->sole();
+        $context = new AccessContext($director->user_id, 'assignment', $director->id);
+        $publisher = app(Publication::class);
+        $fields = ['audience' => 'families', 'priority' => 'info', 'title' => 'Material da turma matriculada', 'body' => 'Orientação fictícia.'];
+        $oldPreview = $publisher->preview($director->user, $context, $fields + ['targets' => ['classroom:'.$oldClassroom]]);
+        $this->assertArrayNotHasKey($this->family->id, $oldPreview['recipients']);
+        $fields['targets'] = ['classroom:'.$classroom->id];
+        $newPreview = $publisher->preview($director->user, $context, $fields);
+        $this->assertArrayHasKey($this->family->id, $newPreview['recipients']);
+        $notice = $publisher->publish($director->user, $context, (string) Str::uuid(), $fields, $newPreview['fingerprint']);
+        $this->assertTrue(app(Outbox::class)->deliver($notice->currentVersion->id));
+
+        $this->enterFamily($link);
+        $this->get(route('announcements.index'))->assertOk()->assertSee('Material da turma matriculada');
     }
 
     public function test_module_already_started_waits_and_a_new_offering_can_be_requested(): void

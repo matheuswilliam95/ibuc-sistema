@@ -74,11 +74,13 @@ Na T12, entre com a conta fictícia `direcao.t12@example.invalid`, conclua o MFA
 
 Na T14, escolha **Ana Exemplo**, ative o contexto de professora e abra **Acervo privado**. O envio de um material fictício e seu download podem ser avaliados na própria turma. [Roteiro da T14](docs/infraestrutura/T14-ACERVO-PRIVADO.md).
 
+Na T15, escolha **Renata Exemplo**, ative a direção regional e abra **Mural de avisos** para criar e conferir uma publicação fictícia. O sininho também está disponível no contexto do responsável. [Roteiro da T15](docs/comunicacao/T15-AVISOS.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação da F1 está em avaliação local até a **T14**, com acervo privado e autorização por arquivo. A próxima entrega é a **T15**, com mural, avisos e sininho.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T15**, com mural, sininho e avisos por escopo. A próxima entrega é a **T16**, com confirmação de ciência por versão.
 
 | Material | Conteúdo |
 |---|---|
@@ -103,6 +105,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Convites de colaboradores](docs/acessos/T12-COLABORADORES.md) | T12: convites nominais, aprovação, vigência e substituição |
 | [Auditoria e restauração](docs/infraestrutura/T13-AUDITORIA-E-RESTAURACAO.md) | T13: operações registradas, ensaio com revogações e evidências de recuperação |
 | [Acervo privado](docs/infraestrutura/T14-ACERVO-PRIVADO.md) | T14: envio por turma, autoria, download autorizado e retirada |
+| [Mural e notificações](docs/comunicacao/T15-AVISOS.md) | T15 — publicação, prévia de público e entrega interna |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 
@@ -117,6 +120,6 @@ php vendor/bin/pint --test
 npm run build
 ```
 
-Para incluir os testes PostgreSQL, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Use `-Filter LibraryTest` para repetir os testes da T14. A execução comum do PHP sinaliza como ignorados os casos que exigem a base dedicada.
+Para incluir os testes PostgreSQL, execute da raiz `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test`. Use `-Filter AnnouncementTest` para repetir os testes do mural e das notificações. A execução comum do PHP sinaliza como ignorados os casos que exigem a base dedicada.
 
 As instruções de desenvolvimento estão em [AGENTS.md](AGENTS.md). Credenciais, dependências, logs, banco de dados e arquivos gerados ficam fora do versionamento. A identidade e os materiais institucionais mantêm os direitos de seus respectivos titulares.

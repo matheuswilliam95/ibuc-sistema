@@ -2,6 +2,8 @@
     $isJourneyPreview = $isJourneyPreview ?? false;
     $isStructurePreview = $isStructurePreview ?? false;
     $currentContext = $currentContext ?? null;
+    $canReadAnnouncements = $isStructurePreview && $currentContext && auth()->user()
+        && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'announcements.view');
     $pageTitle = $isStructurePreview ? ($structurePageTitle ?? 'Organização') : ($isJourneyPreview ? 'Jornadas da comunidade' : 'Identidade visual');
     $navigation = $isStructurePreview ? 'partials.structure-nav' : ($isJourneyPreview ? 'partials.journey-nav' : 'partials.preview-nav');
 @endphp
@@ -49,6 +51,8 @@
                 @elseif(!$isStructurePreview)
                 <button class="icon-button" type="button" data-open-dialog="search-dialog" aria-label="Buscar componentes"><x-ui.icon name="search" /></button>
                 <button class="icon-button notification-button" type="button" data-open-dialog="notifications-dialog" aria-label="Abrir exemplo de notificação"><x-ui.icon name="bell" /><span class="notification-dot"></span></button>
+                @elseif($canReadAnnouncements)
+                    @include('announcements.partials.bell', ['unread' => app(\App\Announcements\Inbox::class)->unread(auth()->user(), $currentContext)])
                 @endif
             </div>
         </header>

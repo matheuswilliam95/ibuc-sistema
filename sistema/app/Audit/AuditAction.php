@@ -41,4 +41,6 @@ enum AuditAction: string
     case FileViewed = 'library.view';
     case FileDownloaded = 'library.download';
     case FileWithdrawn = 'library.withdraw';
+    case AnnouncementPublished = 'announcement.publish';
+    case AnnouncementOpened = 'announcement.open';
 }

@@ -11,7 +11,7 @@ final class PrivateAccessHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        if ($request->user() || $request->hasHeader('X-Livewire') || $request->is('acessos/*', 'estrutura*', 'familia/*', 'pessoas/*', 'conta', 'conta/*', 'acervo', 'acervo/*')) {
+        if ($request->user() || $request->hasHeader('X-Livewire') || $request->is('acessos/*', 'estrutura*', 'familia/*', 'pessoas/*', 'conta', 'conta/*', 'acervo', 'acervo/*', 'avisos', 'avisos/*')) {
             $response->headers->set('Cache-Control', 'no-store, private');
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
             $response->headers->set('Referrer-Policy', 'no-referrer');
