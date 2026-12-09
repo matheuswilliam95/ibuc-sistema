@@ -103,6 +103,16 @@ final class RejectedOperationAudit
             'topics.moderation.change-topic' => is_string($request->input('change'))
                 ? TopicChange::tryFrom($request->input('change'))?->auditAction() : null,
             'topics.moderation.restore-message' => AuditAction::TopicMessageRestored,
+            'calendar.store' => AuditAction::CalendarEventSubmitted,
+            'calendar.complements.store' => AuditAction::CalendarComplementSubmitted,
+            'calendar.pastoral.update' => AuditAction::CalendarPastoralConfigured,
+            'calendar.pastoral.decide' => match ([$request->route('kind'), $request->input('decision')]) {
+                ['evento', 'approve'] => AuditAction::CalendarEventApproved,
+                ['evento', 'reject'] => AuditAction::CalendarEventRejected,
+                ['orientacao', 'approve'] => AuditAction::CalendarComplementApproved,
+                ['orientacao', 'reject'] => AuditAction::CalendarComplementRejected,
+                default => null,
+            },
             default => null,
         };
     }

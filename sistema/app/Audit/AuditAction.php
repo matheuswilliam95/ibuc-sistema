@@ -58,4 +58,11 @@ enum AuditAction: string
     case TopicHidden = 'topic.hide';
     case TopicRestored = 'topic.restore';
     case TopicMessageRestored = 'topic.restore_message';
+    case CalendarEventSubmitted = 'calendar.submit_event';
+    case CalendarComplementSubmitted = 'calendar.submit_complement';
+    case CalendarPastoralConfigured = 'calendar.configure_pastoral';
+    case CalendarEventApproved = 'calendar.approve_event';
+    case CalendarEventRejected = 'calendar.reject_event';
+    case CalendarComplementApproved = 'calendar.approve_complement';
+    case CalendarComplementRejected = 'calendar.reject_complement';
 }

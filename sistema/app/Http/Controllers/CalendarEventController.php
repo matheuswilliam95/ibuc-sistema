@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Access\AccessControl;
+use App\Announcements\Audience;
+use App\Calendar\CalendarAccess;
+use App\Calendar\CalendarPages;
+use App\Calendar\CalendarScope;
+use App\Calendar\CalendarStatus;
+use App\Calendar\CalendarTime;
+use App\Calendar\CalendarWorkflow;
+use App\Models\CalendarEvent;
+use DateTimeZone;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+final class CalendarEventController extends Controller
+{
+    public function __construct(
+        private readonly AccessControl $permissions,
+        private readonly CalendarAccess $access,
+        private readonly CalendarWorkflow $workflow,
+        private readonly CalendarPages $pages,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $data = $this->pages->data($request, 'Agenda');
+        $actor = $request->user();
+        $context = $data['currentContext'];
+        $selection = $this->selection($request, $data);
+        $month = CalendarTime::month($data['filters']['month'] ?? null, $selection['timezone']);
+        $data['filters'] += array_filter(['calendar' => $selection['selected'], 'month' => $month->format('Y-m')]);
+        $events = $this->access->events($context, $selection['activeScopes'])
+            ->where('starts_at', '<', $month->addMonth()->toIso8601String())->where('ends_at', '>', $month->toIso8601String())
+            ->oldest('starts_at')->orderBy('id')->get()
+            ->groupBy(fn (CalendarEvent $event) => max($event->starts_at->setTimezone($selection['timezone']), $month)->format('Y-m-d'));
+        $canPublish = $this->permissions->permits($actor, $context, CalendarAccess::PUBLISH);
+        $canComplement = $this->permissions->permits($actor, $context, CalendarAccess::COMPLEMENT);
+        $canConfigure = $this->permissions->permits($actor, $context, CalendarAccess::CONFIGURE);
+        $canReview = $this->access->reviewUnit($actor, $context) !== null;
+
+        return view('calendar.index', $data + $selection + compact('month', 'events', 'canPublish', 'canComplement', 'canConfigure', 'canReview'));
+    }
+
+    public function show(Request $request, string $event): View
+    {
+        $data = $this->pages->data($request, 'Evento da agenda');
+        $selection = $this->selection($request, $data, detail: true);
+        $item = $this->access->events($data['currentContext'], $selection['activeScopes'])->where('public_id', $event)->firstOrFail();
+        $unitIds = array_values(array_unique(array_filter(array_map(fn (CalendarScope $scope) => $scope->unitId, $selection['complementScopes']))));
+        $complements = $item->complements()->currentPublished()->whereIn('local_unit_id', $unitIds)->with('localUnit')->orderBy('local_unit_id')->get();
+
+        return view('calendar.show', $data + $selection + compact('item', 'complements'));
+    }
+
+    public function create(Request $request): View
+    {
+        $data = $this->pages->data($request, 'Novo evento');
+        $scopes = $this->access->scopes($request->user(), $data['currentContext'], CalendarAccess::PUBLISH);
+        $selected = $scopes[$data['filters']['calendar'] ?? ''] ?? reset($scopes);
+        $originTimezone = $selected->timezone;
+        $zones = array_unique([$originTimezone, ...DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'), 'UTC',
+            ...DateTimeZone::listIdentifiers()]);
+        $fields = ['origin_scope' => $selected->key(), 'timezone' => $originTimezone];
+
+        return view('calendar.create', $data + compact('scopes', 'zones', 'fields'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->pages->data($request, 'Novo evento');
+        $fields = $request->validate([
+            'request_key' => ['required', 'uuid'], 'origin_scope' => ['required', 'string', 'max:32'],
+            'title' => ['required', 'string', 'max:140'], 'body' => ['nullable', 'string', 'max:4000'],
+            'location' => ['nullable', 'string', 'max:180'], 'audience' => ['required', Rule::enum(Audience::class)],
+            'mandatory' => ['required', 'boolean'], 'timezone' => ['required', 'timezone:all'],
+            'starts_at' => ['required', 'date_format:Y-m-d\TH:i', 'regex:/\A[1-9][0-9]{3}-/'],
+            'ends_at' => ['required', 'date_format:Y-m-d\TH:i', 'regex:/\A[1-9][0-9]{3}-/'],
+        ], ['title.required' => 'Informe o título do evento.', 'starts_at.date_format' => 'Informe uma data e hora de início válidas.',
+            'ends_at.date_format' => 'Informe uma data e hora de fim válidas.', 'timezone.timezone' => 'Escolha um fuso horário válido.']);
+        $item = $this->workflow->submitEvent($request->user(), $data['currentContext'], $fields);
+        $message = match ($item->status) {
+            CalendarStatus::Published => 'Evento publicado na agenda.',
+            CalendarStatus::Pending => 'Evento enviado para aprovação pastoral.',
+            CalendarStatus::Rejected => 'O evento já recebeu uma decisão pastoral.',
+        };
+
+        return redirect()->route('calendar.publications.show', ['event' => $item->public_id] + $data['filters'])
+            ->with('status', $message);
+    }
+
+    public function publications(Request $request): View
+    {
+        $data = $this->pages->data($request, 'Meus eventos');
+        $events = $this->access->authoredEvents($request->user(), $data['currentContext'])
+            ->latest('id')->simplePaginate(18)->appends(Arr::except($data['filters'], ['page']));
+
+        return view('calendar.publications', $data + compact('events'));
+    }
+
+    public function publication(Request $request, string $event): View
+    {
+        $data = $this->pages->data($request, 'Publicação do evento');
+        $item = $this->access->authoredEvents($request->user(), $data['currentContext'])->where('public_id', $event)->firstOrFail();
+
+        return view('calendar.publication', $data + compact('item') + ['timezone' => $item->timezone]);
+    }
+
+    private function selection(Request $request, array $data, bool $detail = false): array
+    {
+        $context = $data['currentContext'];
+        $scopes = $this->access->scopes($request->user(), $context);
+        $first = array_key_first($scopes);
+        $canSelectAll = $context->kind === 'family' && count($scopes) > 1;
+        $requested = $data['filters']['calendar'] ?? null;
+        $selected = $requested ?? ($canSelectAll ? 'all' : $first);
+        abort_unless($selected === null || isset($scopes[$selected]) || ($selected === 'all' && $context->kind === 'family'), 404);
+        $selectedScope = $scopes[$selected] ?? null;
+        $complementScopes = $selectedScope ? [$selectedScope] : $scopes;
+        $activeScopes = $detail && $requested === null ? $scopes : $complementScopes;
+        $timezone = $selectedScope?->timezone ?? ($scopes[$first]->timezone ?? CalendarScope::DEFAULT_TIMEZONE);
+
+        return compact('scopes', 'selected', 'canSelectAll', 'activeScopes', 'complementScopes', 'timezone');
+    }
+}

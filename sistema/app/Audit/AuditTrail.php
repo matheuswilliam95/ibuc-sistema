@@ -8,6 +8,7 @@ use App\Models\Classroom;
 use App\Models\GuardianLink;
 use App\Models\LocalUnit;
 use App\Models\ModuleOffering;
+use App\Models\Region;
 use Illuminate\Support\Facades\DB;
 
 final class AuditTrail
@@ -16,7 +17,7 @@ final class AuditTrail
         AuditAction $action,
         ?int $actorId,
         ?int $resourceId = null,
-        AccessAssignment|Classroom|GuardianLink|LocalUnit|ModuleOffering|null $scope = null,
+        AccessAssignment|Classroom|GuardianLink|LocalUnit|ModuleOffering|Region|null $scope = null,
         ?AccessContext $context = null,
         AuditResult $result = AuditResult::Succeeded,
     ): void {
@@ -31,7 +32,7 @@ final class AuditTrail
             'actor_id' => $actorId,
             'context_kind' => $context?->kind,
             'context_id' => $context?->id,
-            'region_id' => $scope?->region_id,
+            'region_id' => $scope instanceof Region ? $scope->id : $scope?->region_id,
             'local_unit_id' => $scope instanceof LocalUnit ? $scope->id : ($scope?->local_unit_id),
             'classroom_id' => match (true) {
                 $scope instanceof Classroom => $scope->id,

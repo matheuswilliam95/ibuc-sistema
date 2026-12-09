@@ -16,15 +16,16 @@ final class RoleCatalog
         $library = ['library.view', 'library.upload', 'library.withdraw'];
         $announcements = ['announcements.view', 'announcements.publish'];
         $topics = ['topics.view', 'topics.publish', 'topics.converse'];
+        $calendar = ['calendar.view', 'calendar.publish'];
 
         return match ($role) {
-            'global_admin' => [...$view, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'assignments.manage'],
-            'regional_director' => [...$view, ...$library, ...$announcements, ...$topics, 'topics.moderate', 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
-            'local_director' => [...$view, ...$library, ...$announcements, ...$topics, 'topics.moderate', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
-            'teacher' => [...$view, ...$library, ...$announcements, ...$topics, 'students.view', 'activities.manage', 'attendance.manage'],
-            'assistant' => [...$view, 'library.view', 'announcements.view', 'topics.view', 'students.view', 'attendance.draft'],
-            'coordinator' => [...$view, ...$library, ...$announcements, ...$topics, 'topics.moderate', 'students.view'],
-            'secretary' => [...$view, 'library.view', 'announcements.view', 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update'],
+            'global_admin' => [...$view, ...$calendar, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'assignments.manage'],
+            'regional_director' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'calendar.configure', 'topics.moderate', 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
+            'local_director' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'calendar.complement', 'topics.moderate', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
+            'teacher' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'students.view', 'activities.manage', 'attendance.manage'],
+            'assistant' => [...$view, 'library.view', 'announcements.view', 'topics.view', 'calendar.view', 'students.view', 'attendance.draft'],
+            'coordinator' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'topics.moderate', 'students.view'],
+            'secretary' => [...$view, 'library.view', 'announcements.view', 'calendar.view', 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update'],
             default => [],
         };
     }

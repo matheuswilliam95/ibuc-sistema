@@ -10,6 +10,11 @@
             <x-ui.icon name="message" /><span>Tópicos de turma</span>
         </a>
     @endif
+    @if($canReadCalendar)
+        <a href="{{ route('calendar.index') }}" @class(['nav-link', 'is-active' => $pageKey === 'calendar']) @if($pageKey === 'calendar') aria-current="page" @endif>
+            <x-ui.icon name="calendar" /><span>Agenda</span>
+        </a>
+    @endif
     @if($currentContext?->kind === 'assignment')
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],
