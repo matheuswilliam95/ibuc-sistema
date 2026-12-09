@@ -47,4 +47,15 @@ enum AuditAction: string
     case AcknowledgementConfirmed = 'acknowledgement.confirm';
     case AcknowledgementReminded = 'acknowledgement.remind';
     case AcknowledgementPhoneRecorded = 'acknowledgement.record_phone';
+    case TopicPublished = 'topic.publish';
+    case TopicConversationViewed = 'topic.view_conversation';
+    case TopicMessageSent = 'topic.send_message';
+    case TopicReported = 'topic.report';
+    case TopicReportViewed = 'topic.view_report';
+    case TopicReportReviewed = 'topic.review_report';
+    case TopicClosed = 'topic.close';
+    case TopicReopened = 'topic.reopen';
+    case TopicHidden = 'topic.hide';
+    case TopicRestored = 'topic.restore';
+    case TopicMessageRestored = 'topic.restore_message';
 }

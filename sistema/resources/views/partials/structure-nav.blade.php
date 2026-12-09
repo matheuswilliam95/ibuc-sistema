@@ -5,6 +5,11 @@
             <x-ui.icon name="bell" /><span>Mural de avisos</span>
         </a>
     @endif
+    @if($canReadTopics)
+        <a href="{{ route('topics.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'topics']) @if($pageKey === 'topics') aria-current="page" @endif>
+            <x-ui.icon name="message" /><span>Tópicos de turma</span>
+        </a>
+    @endif
     @if($currentContext?->kind === 'assignment')
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],

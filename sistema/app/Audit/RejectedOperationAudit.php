@@ -5,6 +5,7 @@ namespace App\Audit;
 use App\Access\AccessControl;
 use App\Access\DemoAccounts;
 use App\Accounts\AccountSession;
+use App\Topics\TopicChange;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -93,6 +94,15 @@ final class RejectedOperationAudit
             'announcements.acknowledgements.confirm' => AuditAction::AcknowledgementConfirmed,
             'announcements.acknowledgements.remind' => AuditAction::AcknowledgementReminded,
             'announcements.acknowledgements.phone.store' => AuditAction::AcknowledgementPhoneRecorded,
+            'topics.store' => AuditAction::TopicPublished,
+            'topics.conversations.show', 'topics.conversations.reply' => AuditAction::TopicConversationViewed,
+            'topics.conversations.send', 'topics.conversations.store' => AuditAction::TopicMessageSent,
+            'topics.report.store', 'topics.report.message.store' => AuditAction::TopicReported,
+            'topics.moderation.report' => AuditAction::TopicReportViewed,
+            'topics.moderation.review' => AuditAction::TopicReportReviewed,
+            'topics.moderation.change-topic' => is_string($request->input('change'))
+                ? TopicChange::tryFrom($request->input('change'))?->auditAction() : null,
+            'topics.moderation.restore-message' => AuditAction::TopicMessageRestored,
             default => null,
         };
     }

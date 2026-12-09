@@ -4,6 +4,8 @@
     $currentContext = $currentContext ?? null;
     $canReadAnnouncements = $isStructurePreview && $currentContext && auth()->user()
         && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'announcements.view');
+    $canReadTopics = $isStructurePreview && $currentContext && auth()->user()
+        && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, \App\Topics\TopicAccess::VIEW);
     $pageTitle = $isStructurePreview ? ($structurePageTitle ?? 'Organização') : ($isJourneyPreview ? 'Jornadas da comunidade' : 'Identidade visual');
     $navigation = $isStructurePreview ? 'partials.structure-nav' : ($isJourneyPreview ? 'partials.journey-nav' : 'partials.preview-nav');
 @endphp

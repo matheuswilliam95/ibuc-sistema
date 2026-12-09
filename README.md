@@ -78,11 +78,13 @@ Na T15, escolha **Renata Exemplo**, ative a direção regional e abra **Mural de
 
 Na T16, ative **Solicitar confirmação de ciência** no formulário de aviso. Use os contextos de Bruno para avaliar a confirmação de cada filho. A equipe acompanha as pendências, envia lembretes e registra retornos em telas próprias. [Roteiro da T16](docs/comunicacao/T16-CIENCIA.md).
 
+Na T17, abra **Tópicos de turma**. A direção, a coordenação e os professores publicam no escopo atribuído. Cada responsável abre sua conversa privada a partir do tópico. As denúncias chegam à fila **Moderação**. [Roteiro da T17](docs/comunicacao/T17-TOPICOS.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T16**, com ciência por filho ou colaborador e versão. A próxima entrega é a **T17**, com tópicos de turma, respostas das famílias, moderação e denúncias.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T17**, com tópicos de turma, conversas privadas e moderação. A próxima entrega é a **T18**, com agenda por escopo.
 
 | Material | Conteúdo |
 |---|---|
@@ -109,6 +111,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Acervo privado](docs/infraestrutura/T14-ACERVO-PRIVADO.md) | T14: envio por turma, autoria, download autorizado e retirada |
 | [Mural e notificações](docs/comunicacao/T15-AVISOS.md) | T15 — publicação, prévia de público e entrega interna |
 | [Confirmação de ciência](docs/comunicacao/T16-CIENCIA.md) | T16 — recibos, revisões, acompanhamento por escopo e atendimento por telefone |
+| [Tópicos de turma](docs/comunicacao/T17-TOPICOS.md) | T17 — conversas privadas, denúncias e moderação |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 
