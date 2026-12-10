@@ -2,6 +2,8 @@
     $isJourneyPreview = $isJourneyPreview ?? false;
     $isStructurePreview = $isStructurePreview ?? false;
     $currentContext = $currentContext ?? null;
+    $canViewFamilyHome = $isStructurePreview && $currentContext?->kind === 'family' && auth()->user()
+        && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'dependents.view');
     $canReadAnnouncements = $isStructurePreview && $currentContext && auth()->user()
         && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'announcements.view');
     $canReadTopics = $isStructurePreview && $currentContext && auth()->user()

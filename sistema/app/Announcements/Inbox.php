@@ -32,6 +32,12 @@ final class Inbox
         return $this->visible($actor, $context)->whereNull('opened_at')->count();
     }
 
+    public function pendingAcknowledgements(User $actor, AccessContext $context): Builder
+    {
+        return $this->visible($actor, $context)->whereHas('participants', fn (Builder $participants) => $participants
+            ->forContext($context)->whereHas('obligation', fn (Builder $obligation) => $obligation->whereDoesntHave('receipts')));
+    }
+
     public function open(User $actor, AccessContext $context, string $publicId, int $version): AnnouncementDelivery
     {
         return DB::transaction(function () use ($actor, $context, $publicId, $version) {

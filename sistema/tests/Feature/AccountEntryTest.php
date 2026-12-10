@@ -88,7 +88,7 @@ class AccountEntryTest extends PostgresTestCase
     {
         $assignment = AccessAssignment::where('user_id', User::where('email', self::OPERATOR)->value('id'))->firstOrFail();
         $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $assignment->id])
-            ->assertRedirect(route('structure.classrooms'));
+            ->assertRedirect(route('home.work'));
     }
 
     public function test_invitation_and_email_confirmation_leave_only_the_owners_pending_request(): void

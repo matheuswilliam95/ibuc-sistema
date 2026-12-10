@@ -6,12 +6,14 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Announcements\Audience;
 use App\Calendar\CalendarAccess;
+use App\Models\AccessAssignment;
 use App\Models\CalendarEvent;
 use App\Models\CalendarOccurrence;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 final class AttendanceAccess
 {
@@ -37,8 +39,7 @@ final class AttendanceAccess
     public function date(User $actor, AccessContext $context, string $event, string $occurrence, bool $lock = false): CalendarOccurrence
     {
         abort_unless($this->canView($actor, $context), 403);
-        $scopes = $this->calendar->scopes($actor, $context);
-        $origin = $this->calendar->events($context, $scopes)->where('audience', Audience::Community)
+        $origin = $this->communityEvents($actor, $context)
             ->where('public_id', $event)->when($lock, fn (Builder $query) => $query->lockForUpdate())->firstOrFail();
         $date = $origin->occurrences()->where('public_id', $occurrence)
             ->when($lock, fn (Builder $query) => $query->lockForUpdate())->firstOrFail();
@@ -58,5 +59,26 @@ final class AttendanceAccess
     public function eligibleEnrollments(CalendarOccurrence $date, Classroom $classroom): Builder
     {
         return Enrollment::where('classroom_id', $classroom->id)->effectiveAt($date->starts_at);
+    }
+
+    public function pendingOccurrences(User $actor, AccessContext $context): Builder
+    {
+        $binding = $this->permissions->resolve($actor, $context);
+        abort_unless($binding instanceof AccessAssignment && $binding->classroom_id !== null && $this->canDraft($actor, $context), 403);
+        $classroomId = $binding->classroom_id;
+        $classroomList = fn (Builder $lists) => $lists->where('classroom_id', $classroomId);
+        $eligible = Enrollment::where('classroom_id', $classroomId)
+            ->effectiveAt(DB::raw('calendar_occurrences.starts_at'))->selectRaw('1');
+
+        return CalendarOccurrence::whereIn('event_id', $this->communityEvents($actor, $context)->select('id'))
+            ->whereNull('cancellation_id')->where('starts_at', '<=', now()->toIso8601String())
+            ->whereDoesntHave('attendanceLists', fn (Builder $lists) => $classroomList($lists)->whereNotNull('closed_at'))
+            ->where(fn (Builder $dates) => $dates->whereHas('attendanceLists', $classroomList)->orWhereExists($eligible))
+            ->withExists(['attendanceLists as has_classroom_list' => $classroomList]);
+    }
+
+    private function communityEvents(User $actor, AccessContext $context): Builder
+    {
+        return $this->calendar->events($context, $this->calendar->scopes($actor, $context))->where('audience', Audience::Community);
     }
 }

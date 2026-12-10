@@ -43,7 +43,7 @@ final class CalendarEventController extends Controller
         $selection = $this->selection($request, $data);
         $month = CalendarTime::month($data['filters']['month'] ?? null, $selection['timezone']);
         $data['filters'] += array_filter(['calendar' => $selection['selected'], 'month' => $month->format('Y-m')]);
-        $events = CalendarOccurrence::whereIn('event_id', $this->access->events($context, $selection['activeScopes'])->select('id'))
+        $events = $this->access->occurrences($context, $selection['activeScopes'])
             ->inMonth($month)->with(['event.series', 'revision'])->oldest('starts_at')->orderBy('id')->get()
             ->groupBy(fn (CalendarOccurrence $date) => max($date->starts_at->setTimezone($selection['timezone']), $month)->format('Y-m-d'));
         $canPublish = $this->permissions->permits($actor, $context, CalendarAccess::PUBLISH);

@@ -82,7 +82,7 @@ class StaffInvitationTest extends PostgresTestCase
             ->assertRedirect(route('accounts.mfa.setup'));
         $this->getJson(route('structure.classrooms'))->assertForbidden();
         $this->completeSetup();
-        $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $assignment->id])->assertRedirect(route('structure.classrooms'));
+        $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $assignment->id])->assertRedirect(route('home.work'));
         $this->get(route('access.roster', $this->holder->classroom_id))->assertOk()->assertSee('Lia Exemplo')->assertDontSee('Lucas Exemplo');
     }
 
@@ -192,7 +192,7 @@ class StaffInvitationTest extends PostgresTestCase
         $this->get(route('access.contexts'))->assertRedirect(route('accounts.mfa.setup'));
         $this->completeSetup();
         $this->get(route('access.contexts'))->assertOk()->assertSee('Responsável por Lia Exemplo')->assertSee('Professor');
-        $this->post(route('access.activate'), ['kind' => 'family', 'reference_id' => $case->fresh()->guardian_link_id])->assertRedirect(route('access.family'));
+        $this->post(route('access.activate'), ['kind' => 'family', 'reference_id' => $case->fresh()->guardian_link_id])->assertRedirect(route('home.family'));
         $this->get(route('access.roster', $assignment->classroom_id))->assertForbidden();
     }
 

@@ -3,6 +3,7 @@
 use App\Actions\Structure\CreateStructureRecord;
 use App\Http\Controllers\AccessContextController;
 use App\Http\Controllers\AssignmentsController;
+use App\Http\Controllers\CommunityHomeController;
 use App\Http\Controllers\ProtectedPeopleController;
 use App\Http\Controllers\StructureController;
 use App\Http\Middleware\EnsureCommunityAccount;
@@ -32,6 +33,8 @@ if (app()->environment(['local', 'testing'])) {
     });
     Route::middleware([EnsureStructureDemo::class, EnsureCommunityAccount::class, RequireAccessContext::class])->group(function () {
         require __DIR__.'/profiles.php';
+        Route::get('/minha-familia', [CommunityHomeController::class, 'family'])->name('home.family');
+        Route::get('/meu-trabalho', [CommunityHomeController::class, 'work'])->name('home.work');
         Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');
         Route::post('/acessos/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revoke'])->whereNumber('assignment')->name('access.revoke');
         Route::get('/estrutura/turmas/{classroom}/alunos', [ProtectedPeopleController::class, 'roster'])->whereNumber('classroom')->name('access.roster');

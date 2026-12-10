@@ -8,6 +8,7 @@ use App\Access\DemoAccounts;
 use App\Announcements\Audience;
 use App\Models\AccessAssignment;
 use App\Models\CalendarEvent;
+use App\Models\CalendarOccurrence;
 use App\Models\CalendarSetting;
 use App\Models\Classroom;
 use App\Models\GuardianLink;
@@ -67,6 +68,11 @@ final class CalendarAccess
 
         return CalendarEvent::published()->whereIn('scope_key', $keys)
             ->whereIn('audience', [Audience::Community->value, $audience->value]);
+    }
+
+    public function occurrences(AccessContext $context, array $scopes): Builder
+    {
+        return CalendarOccurrence::whereIn('event_id', $this->events($context, $scopes)->select('id'));
     }
 
     public function authoredEvents(User $actor, AccessContext $context): Builder

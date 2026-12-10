@@ -128,7 +128,7 @@ class ScopedAccessTest extends PostgresTestCase
         $this->get('/pessoas/'.$this->person('lia')->id)->assertOk();
         $this->get('/pessoas/'.$this->person('lucas')->id)->assertNotFound();
         $family = $this->context('ana', 'lucas');
-        $this->post('/acessos/contexto', ['kind' => 'family', 'reference_id' => $family->id])->assertRedirect(route('access.family'));
+        $this->post('/acessos/contexto', ['kind' => 'family', 'reference_id' => $family->id])->assertRedirect(route('home.family'));
         $this->get('/familia/dependente')->assertOk()->assertSee('Lucas Exemplo')->assertDontSee('Lia Exemplo');
         $this->get('/pessoas/'.$this->person('lia')->id)->assertNotFound();
         $this->get('/estrutura/turmas')->assertForbidden();

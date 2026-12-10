@@ -96,11 +96,13 @@ Na T24, abra **Pedidos de materiais** para consultar o catálogo e solicitar uma
 
 Na T25, envie um PDF fictício para uma regional, núcleo ou turma no **Acervo privado**. Em **Mural de avisos → Novo aviso**, escolha **Orientação** ou **Aviso** e selecione os PDFs disponíveis para todo o público. A família pode buscar pelo título do anexo. [Roteiro da T25](docs/comunicacao/T25-ORIENTACOES-E-PDFS.md).
 
+Na T26, escolher um contexto abre **Minha família** ou **Meu trabalho**. A família troca de dependente pela própria tela e acompanha a agenda, as ciências e os pedidos. A professora abre a chamada da turma e a secretaria encontra os pedidos liberados para retirada. [Roteiro da T26](docs/jornadas/T26-MINHA-FAMILIA-E-MEU-TRABALHO.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T25**, com orientações e PDFs por grupo. A apuração e os alertas automáticos da T22 aguardam a D05. A T26 é a próxima entrega.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T26**, com as telas Minha família e Meu trabalho. A apuração e os alertas automáticos da T22 aguardam a D05. A T27 abre a F3, de Android e piloto assistido.
 
 | Material | Conteúdo |
 |---|---|
@@ -136,6 +138,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Presença da equipe e atas](docs/agenda/T23-PRESENCA-E-ATAS.md) | T23 · convocações, inscrições, marcações e ciência por assunto |
 | [Pedidos e entregas de materiais](docs/materiais/T24-PEDIDOS-E-ENTREGAS.md) | T24 · catálogo por núcleo, reserva de estoque, retirada e histórico de entregas |
 | [Orientações e PDFs](docs/comunicacao/T25-ORIENTACOES-E-PDFS.md) | T25 · acervo por grupo, anexos por versão, busca e download autorizado |
+| [Minha família e Meu trabalho](docs/jornadas/T26-MINHA-FAMILIA-E-MEU-TRABALHO.md) | T26 · páginas iniciais por contexto, agenda e pendências, chamada e entregas |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 

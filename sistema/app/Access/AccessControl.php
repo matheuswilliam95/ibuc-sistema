@@ -201,6 +201,13 @@ final class AccessControl
         return $account->person_id !== null && $this->familyLinks($account)->exists();
     }
 
+    public function viewableDependents(User $account): Builder
+    {
+        abort_unless($account->person_id !== null, 403);
+
+        return $this->familyLinks($account)->withPower(FamilyPower::View);
+    }
+
     public function professionalAssignments(User $account): Builder
     {
         $assignments = AccessAssignment::where('user_id', $account->id);

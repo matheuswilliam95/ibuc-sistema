@@ -8,7 +8,9 @@ use App\Access\DemoAccounts;
 use App\Accounts\AccountSession;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
+use App\Models\AccessAssignment;
 use App\Models\User;
+use App\Representation\FamilyPower;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,7 +63,11 @@ final class AccessContextController extends Controller
         $request->session()->regenerate();
         $request->session()->put(AccessControl::SESSION_KEY, $context->toArray());
 
-        return redirect()->route($context->kind === 'family' ? 'access.family' : 'structure.classrooms');
+        return redirect()->route(match (true) {
+            $binding instanceof AccessAssignment => 'home.work',
+            $binding->allows(FamilyPower::View) => 'home.family',
+            default => 'access.family',
+        });
     }
 
     public function logout(Request $request): RedirectResponse

@@ -1,5 +1,14 @@
 <nav class="side-nav" aria-label="Seções da organização">
     <span class="nav-heading">NOSSA COMUNIDADE</span>
+    @if($canViewFamilyHome)
+        <a href="{{ route('home.family') }}" @class(['nav-link', 'is-active' => $pageKey === 'family-home']) @if($pageKey === 'family-home') aria-current="page" @endif>
+            <x-ui.icon name="users" /><span>Minha família</span>
+        </a>
+    @elseif($currentContext?->kind === 'assignment')
+        <a href="{{ route('home.work', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'work-home']) @if($pageKey === 'work-home') aria-current="page" @endif>
+            <x-ui.icon name="grid" /><span>Meu trabalho</span>
+        </a>
+    @endif
     @if($canReadAnnouncements)
         <a href="{{ route('announcements.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'announcements']) @if($pageKey === 'announcements') aria-current="page" @endif>
             <x-ui.icon name="bell" /><span>Mural de avisos</span>

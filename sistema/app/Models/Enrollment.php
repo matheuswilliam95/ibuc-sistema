@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\Expression;
 
 class Enrollment extends Model
 {
@@ -25,10 +26,11 @@ class Enrollment extends Model
         return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime'];
     }
 
-    public function scopeEffectiveAt(Builder $query, CarbonInterface $instant): Builder
+    public function scopeEffectiveAt(Builder $query, CarbonInterface|Expression $instant): Builder
     {
-        return $query->where('starts_at', '<=', $instant->format('Y-m-d H:i:s.uP'))
-            ->where('ends_at', '>', $instant->format('Y-m-d H:i:s.uP'));
+        $instant = $instant instanceof CarbonInterface ? $instant->format('Y-m-d H:i:s.uP') : $instant;
+
+        return $query->where('starts_at', '<=', $instant)->where('ends_at', '>', $instant);
     }
 
     public function statusLabel(): string
