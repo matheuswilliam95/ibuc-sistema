@@ -47,6 +47,14 @@
             <x-ui.button :href="route('calendar.attendance.index', ['event' => $item->public_id, 'occurrence' => $date->public_id] + $filters)"
                 variant="secondary" icon="list">Chamadas por turma</x-ui.button>
         @endif
+        @if($canManageStaff)
+            <x-ui.button :href="route('calendar.staff.index', ['event' => $item->public_id, 'occurrence' => $date->public_id] + $filters)"
+                variant="secondary" icon="users">Equipe na ocorrência</x-ui.button>
+        @endif
+        @if($canViewOwnParticipation)
+            <x-ui.button :href="route('calendar.staff.mine', ['event' => $item->public_id, 'occurrence' => $date->public_id] + $filters)"
+                variant="secondary" icon="check">Minha participação</x-ui.button>
+        @endif
         @if($canManage)
             <x-ui.button :href="route('calendar.publications.show', ['event' => $item->public_id] + $filters)" variant="secondary" icon="list">Gerenciar datas</x-ui.button>
         @endif

@@ -19,6 +19,13 @@
                 'month' => $change->anchor->starts_at->setTimezone($version->announcement->region->timezone)->format('Y-m'),
             ])" variant="secondary" icon="calendar">Ver data na agenda</x-ui.button></div>
         @endif
+        @if($meeting = $version->announcement->meetingOccurrence)
+            <p>Decisão da ata · {{ $meeting->title() }}</p>
+            <div><x-ui.button :href="route('calendar.staff.mine', [
+                'event' => $meeting->event->public_id, 'occurrence' => $meeting->public_id,
+                'region' => $version->announcement->region_id,
+            ])" variant="secondary" icon="calendar">Minha participação</x-ui.button></div>
+        @endif
     </article>
     @if($participant)
         @php($obligation = $participant->obligation)

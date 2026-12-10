@@ -12,7 +12,17 @@ class Announcement extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['public_id', 'region_id', 'published_by', 'publisher_assignment_id', 'calendar_cancellation_id'];
+    protected $fillable = ['public_id', 'region_id', 'published_by', 'publisher_assignment_id', 'calendar_cancellation_id', 'meeting_occurrence_id'];
+
+    public function scopeOutsideMinutes(Builder $query): Builder
+    {
+        return $query->whereNull('meeting_occurrence_id');
+    }
+
+    public function meetingOccurrence(): BelongsTo
+    {
+        return $this->belongsTo(CalendarOccurrence::class);
+    }
 
     public function scopePublishedBy(Builder $query, int $actorId, int $assignmentId): Builder
     {

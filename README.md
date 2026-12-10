@@ -90,11 +90,13 @@ Na T21, abra **Chamadas por turma** na data da agenda. A lista usa as matrícula
 
 Na T22, vincule a chamada fechada à **lição realizada**. A tela **Acompanhamento de faltas** reúne as tarefas de contato com as famílias da turma e o histórico de tentativas. No contexto da coordenação, **Simular alertas** compara as alternativas da D05 com dados fictícios. [Roteiro da T22](docs/agenda/T22-ACOMPANHAMENTO-DE-FALTAS.md).
 
+Na T23, abra **Equipe na ocorrência** para convocar colaboradores, configurar inscrições ou lançar presença em uma data. A **Ata da ocorrência** publica decisões por assunto e solicita ciência dos colaboradores selecionados. [Roteiro da T23](docs/agenda/T23-PRESENCA-E-ATAS.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T22**, com tarefas privadas de contato por falta sem justificativa. A apuração e os alertas automáticos aguardam a D05. A T23 é a próxima entrega.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T23**, com presença da equipe e atas por ocorrência. A apuração e os alertas automáticos da T22 aguardam a D05. A T24 é a próxima entrega.
 
 | Material | Conteúdo |
 |---|---|
@@ -127,6 +129,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Inscrições em eventos](docs/agenda/T20-INSCRICOES.md) | T20 · vagas, lista de espera e inscrição pelo dependente do contexto |
 | [Chamada por turma](docs/agenda/T21-CHAMADA.md) | T21 · matrículas vigentes na data, presença única e histórico de correções |
 | [Acompanhamento de faltas](docs/agenda/T22-ACOMPANHAMENTO-DE-FALTAS.md) | T22 · lições realizadas, tarefas privadas de contato e simulação da D05 |
+| [Presença da equipe e atas](docs/agenda/T23-PRESENCA-E-ATAS.md) | T23 · convocações, inscrições, marcações e ciência por assunto |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 

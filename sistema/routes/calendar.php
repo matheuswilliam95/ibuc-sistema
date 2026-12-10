@@ -7,6 +7,8 @@ use App\Http\Controllers\CalendarEventController;
 use App\Http\Controllers\CalendarOccurrenceController;
 use App\Http\Controllers\CalendarPastoralController;
 use App\Http\Controllers\EventRegistrationController;
+use App\Http\Controllers\MeetingMinutesController;
+use App\Http\Controllers\StaffParticipationController;
 use App\Http\Middleware\EnsureCommunityAccount;
 use App\Http\Middleware\EnsureStructureDemo;
 use App\Http\Middleware\RequireAccessContext;
@@ -18,6 +20,28 @@ Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::cla
     Route::post('/eventos', [CalendarEventController::class, 'store'])->name('store');
     Route::get('/eventos/{event}', [CalendarEventController::class, 'show'])->whereUuid('event')->name('show');
     Route::get('/minhas-inscricoes', [EventRegistrationController::class, 'index'])->name('registrations.index');
+    $uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+    Route::prefix('/eventos/{event}/datas/{occurrence}/equipe')->name('staff.')
+        ->where(['event' => $uuid, 'occurrence' => $uuid])->group(function () {
+            Route::get('/', [StaffParticipationController::class, 'index'])->name('index');
+            Route::get('/inscricoes', [StaffParticipationController::class, 'settings'])->name('settings');
+            Route::post('/inscricoes', [StaffParticipationController::class, 'configure'])->name('configure');
+            Route::get('/convocar', [StaffParticipationController::class, 'invitation'])->name('invitation');
+            Route::post('/convocar', [StaffParticipationController::class, 'invite'])->name('invite');
+            Route::get('/minha-participacao', [StaffParticipationController::class, 'mine'])->name('mine');
+            Route::post('/minha-participacao', [StaffParticipationController::class, 'register'])->name('register');
+            Route::get('/presencas', [StaffParticipationController::class, 'attendance'])->name('attendance');
+            Route::post('/presencas', [StaffParticipationController::class, 'saveAttendance'])->name('attendance.save');
+        });
+    Route::prefix('/eventos/{event}/datas/{occurrence}/ata')->name('minutes.')
+        ->where(['event' => $uuid, 'occurrence' => $uuid])->group(function () {
+            Route::get('/', [MeetingMinutesController::class, 'index'])->name('index');
+            Route::get('/nova-decisao', [MeetingMinutesController::class, 'form'])->name('create');
+            Route::post('/decisoes', [MeetingMinutesController::class, 'store'])->name('store');
+            Route::get('/decisoes/{subject}', [MeetingMinutesController::class, 'show'])->whereUuid('subject')->name('show');
+            Route::get('/decisoes/{subject}/revisar', [MeetingMinutesController::class, 'form'])->whereUuid('subject')->name('edit');
+            Route::post('/decisoes/{subject}/revisar', [MeetingMinutesController::class, 'store'])->whereUuid('subject')->name('revise');
+        });
     Route::prefix('acompanhamento')->name('followups.')->group(function () {
         Route::get('/', [AbsenceFollowupController::class, 'index'])->name('index');
         Route::get('/simulacao', [AbsenceFollowupController::class, 'simulation'])->name('simulation');

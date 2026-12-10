@@ -118,6 +118,13 @@ final class RejectedOperationAudit
             'calendar.attendance.lesson.store' => AuditAction::AttendanceLessonRecorded,
             'calendar.followups.index', 'calendar.followups.show', 'calendar.followups.create' => AuditAction::AbsenceContactsViewed,
             'calendar.followups.store' => AuditAction::AbsenceContactAttempted,
+            'calendar.staff.configure' => AuditAction::StaffRegistrationConfigured,
+            'calendar.staff.invite', 'calendar.staff.register' => AuditAction::StaffParticipationRecorded,
+            'calendar.staff.index', 'calendar.staff.attendance' => AuditAction::StaffRosterViewed,
+            'calendar.staff.attendance.save' => AuditAction::StaffAttendanceRecorded,
+            'calendar.minutes.index', 'calendar.minutes.show' => AuditAction::MeetingMinutesViewed,
+            'calendar.minutes.store' => AuditAction::MeetingDecisionPublished,
+            'calendar.minutes.revise' => AuditAction::MeetingDecisionRevised,
             'calendar.pastoral.update' => AuditAction::CalendarPastoralConfigured,
             'calendar.pastoral.decide' => match ([$request->route('kind'), $request->input('decision')]) {
                 ['evento', 'approve'] => AuditAction::CalendarEventApproved,

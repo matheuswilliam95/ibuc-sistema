@@ -41,3 +41,5 @@ A jornada no navegador usou o formulário de aviso em 390 px e os filtros, a ci�
 Passaram 159 testes PHP com 2.498 asserções no PostgreSQL e 10 testes JavaScript. Os oito casos novos cobrem irmãos, representantes distintos, poderes vigentes, ciência de colaborador, revisão com histórico, escopo do lembrete, retorno por telefone e avisos sem ciência. Vite, Blade e Pint passaram.
 
 A avaliação é local. As rotas de avisos, ciência e acompanhamento ficam disponíveis somente na demonstração. Os poderes usados no roteiro pertencem aos vínculos fictícios preparados pelo auxiliar local. [Registro da execução](../../IMPLEMENTACAO.md#registro-de-execução).
+
+Na T23, cada assunto da ata usa as entregas, versões e recibos desta etapa. Quem publicou a ocorrência acompanha as confirmações na própria ata. [Presença da equipe e atas](../agenda/T23-PRESENCA-E-ATAS.md).

@@ -14,6 +14,7 @@ use App\Calendar\CalendarTime;
 use App\Calendar\CalendarWorkflow;
 use App\Calendar\RegistrationAccess;
 use App\Calendar\SeriesFrequency;
+use App\Calendar\StaffOccurrenceAccess;
 use App\Models\CalendarOccurrence;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +32,7 @@ final class CalendarEventController extends Controller
         private readonly CalendarPages $pages,
         private readonly RegistrationAccess $registrations,
         private readonly AttendanceAccess $attendance,
+        private readonly StaffOccurrenceAccess $staff,
     ) {}
 
     public function index(Request $request): View
@@ -74,9 +76,12 @@ final class CalendarEventController extends Controller
             && $this->permissions->permits($request->user(), $data['currentContext'], 'event_registrations.create');
         $canViewRoster = $window && $this->registrations->canViewRoster($request->user(), $data['currentContext'], $item);
         $canViewAttendance = $item->audience === Audience::Community && $this->attendance->canView($request->user(), $data['currentContext']);
+        $canManageStaff = $canManage && $item->region_id !== null && $item->audience !== Audience::Families;
+        $canViewOwnParticipation = $this->staff->personalParticipation($request->user(), $data['currentContext'], $date)
+            || $this->staff->canRegister($request->user(), $data['currentContext'], $date);
 
         return view('calendar.show', $data + $selection + compact('item', 'date', 'complements', 'canManage', 'window',
-            'canRegister', 'canViewRoster', 'canViewAttendance'));
+            'canRegister', 'canViewRoster', 'canViewAttendance', 'canManageStaff', 'canViewOwnParticipation'));
     }
 
     public function create(Request $request): View

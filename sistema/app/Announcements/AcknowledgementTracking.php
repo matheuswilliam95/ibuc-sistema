@@ -46,7 +46,7 @@ final class AcknowledgementTracking
         $participants = fn (Builder $query) => $query->whereJsonContains('scope_keys', [$scope['scope_key']]);
 
         return AcknowledgementObligation::whereHas('version', fn (Builder $version) => $version->where('region_id', $scope['region_id'])
-            ->when($notice, fn (Builder $query) => $query->whereRelation('announcement', 'public_id', $notice))
+            ->whereHas('announcement', fn (Builder $query) => $query->outsideMinutes()->when($notice, fn (Builder $item) => $item->where('public_id', $notice)))
             ->when($versionNumber, fn (Builder $query) => $query->where('number', $versionNumber), fn (Builder $query) => $query->current()))
             ->where(fn (Builder $query) => $query
                 ->where(fn (Builder $family) => $family->whereIn('dependent_person_id', $people)->whereHas('participants', $participants))

@@ -174,6 +174,8 @@ class StructureTest extends PostgresTestCase
         $registrationMigration = require database_path('migrations/2026_12_09_000014_create_event_registrations.php');
         $attendanceMigration = require database_path('migrations/2026_12_09_000015_create_attendance_tables.php');
         $followupMigration = require database_path('migrations/2026_12_09_000016_create_absence_followups.php');
+        $meetingMigration = require database_path('migrations/2026_12_10_000017_create_staff_meeting_records.php');
+        $meetingMigration->down();
         $followupMigration->down();
         $attendanceMigration->down();
         $registrationMigration->down();
@@ -210,6 +212,7 @@ class StructureTest extends PostgresTestCase
         $registrationMigration->up();
         $attendanceMigration->up();
         $followupMigration->up();
+        $meetingMigration->up();
         $this->assertDatabaseCount('calendar_events', 0);
         $this->assertDatabaseCount('classroom_topics', 0);
         $this->assertDatabaseCount('announcement_versions', 0);

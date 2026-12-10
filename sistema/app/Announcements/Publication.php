@@ -36,7 +36,7 @@ final class Publication
     {
         $publisher = $this->audience->publisher($actor, $context);
 
-        return Announcement::publishedBy($actor->id, $publisher->id)->whereNull('calendar_cancellation_id')
+        return Announcement::publishedBy($actor->id, $publisher->id)->outsideMinutes()->whereNull('calendar_cancellation_id')
             ->whereRelation('versions', 'publication_key', $key)->first();
     }
 
@@ -62,7 +62,8 @@ final class Publication
             }
             $announcement = $base = null;
             if ($revision) {
-                $announcement = Announcement::publishedBy($actor->id, $publisher->id)->whereNull('calendar_cancellation_id')->where('public_id', $revision['announcement'])
+                $announcement = Announcement::publishedBy($actor->id, $publisher->id)->outsideMinutes()
+                    ->whereNull('calendar_cancellation_id')->where('public_id', $revision['announcement'])
                     ->lockForUpdate()->firstOrFail();
                 if ($announcement->versions()->where('publication_key', $publicId)->exists()) {
                     return $announcement;
@@ -82,7 +83,7 @@ final class Publication
                 $announcement = Announcement::firstOrCreate(['public_id' => $publicId], ['region_id' => $publisher->region_id,
                     'published_by' => $actor->id, 'publisher_assignment_id' => $publisher->id]);
                 abort_unless($announcement->published_by === $actor->id && $announcement->publisher_assignment_id === $publisher->id
-                    && $announcement->calendar_cancellation_id === null, 404);
+                    && $announcement->calendar_cancellation_id === null && $announcement->meeting_occurrence_id === null, 404);
                 if (! $announcement->wasRecentlyCreated) {
                     return $announcement;
                 }
@@ -126,6 +127,19 @@ final class Publication
             ], [$target], $recipients, $this->acknowledgements->plan($recipients, [$target['scope_key']]));
             AuditTrail::record(AuditAction::AnnouncementPublished, $actor->id, $version->id, $event->origin() ?? $region, $context);
         }
+    }
+
+    public function queueMeetingDecision(Announcement $notice, CalendarOccurrence $date, int $number, array $fields, array $recipients): AnnouncementVersion
+    {
+        $event = $date->event;
+        $target = ['region_id' => $event->region_id, 'local_unit_id' => $event->local_unit_id, 'classroom_id' => $event->classroom_id,
+            'scope_key' => $event->scope_key, 'label' => $event->scope_label];
+        $obligations = $this->acknowledgements->plan($recipients, [$event->scope_key]);
+        abort_unless(count($obligations) === count($recipients), 409, 'Os destinatários mudaram. Confira a lista antes de publicar.');
+
+        return $this->queueVersion($notice, ['number' => $number, 'title' => $fields['title'], 'body' => $fields['body'],
+            'priority' => Priority::Important, 'audience' => Audience::Staff, 'published_at' => now(),
+            'publication_key' => $fields['request_key'], 'requires_acknowledgement' => true], [$target], $recipients, $obligations);
     }
 
     private function queueVersion(Announcement $notice, array $fields, array $targets, array $recipients, array $obligations): AnnouncementVersion

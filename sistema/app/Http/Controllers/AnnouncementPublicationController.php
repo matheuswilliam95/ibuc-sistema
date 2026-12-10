@@ -143,7 +143,7 @@ final class AnnouncementPublicationController extends Controller
     public function published(Request $request): View
     {
         $data = $this->page($request, 'Meus avisos publicados');
-        $announcements = Announcement::publishedBy($request->user()->id, $data['currentContext']->id)
+        $announcements = Announcement::publishedBy($request->user()->id, $data['currentContext']->id)->outsideMinutes()
             ->with('currentVersion')->latest('id')->simplePaginate(18);
 
         return view('announcements.published', $data + compact('announcements'));
@@ -170,7 +170,7 @@ final class AnnouncementPublicationController extends Controller
 
     private function owned(Request $request, AccessContext $context, string $id): Announcement
     {
-        return Announcement::publishedBy($request->user()->id, $context->id)->where('public_id', $id)->with('region')->firstOrFail();
+        return Announcement::publishedBy($request->user()->id, $context->id)->outsideMinutes()->where('public_id', $id)->with('region')->firstOrFail();
     }
 
     private function draft(Request $request, AccessContext $context, string $id): array

@@ -81,4 +81,11 @@ enum AuditAction: string
     case AttendanceLessonRecorded = 'attendance.record_lesson';
     case AbsenceContactsViewed = 'attendance.view_followups';
     case AbsenceContactAttempted = 'attendance.contact_attempt';
+    case StaffRegistrationConfigured = 'staff_participation.configure';
+    case StaffParticipationRecorded = 'staff_participation.join';
+    case StaffRosterViewed = 'staff_participation.view';
+    case StaffAttendanceRecorded = 'staff_participation.attendance';
+    case MeetingMinutesViewed = 'meeting_minutes.view';
+    case MeetingDecisionPublished = 'meeting_minutes.publish';
+    case MeetingDecisionRevised = 'meeting_minutes.revise';
 }

@@ -28,7 +28,9 @@ O preparo mantém o encontro e a chamada já gravados. Para repetir a jornada, R
 
 ## Decisões e entregas relacionadas
 
-A T21 registra a chamada de alunos em ocorrências publicadas para **Famílias e colaboradores**. O vínculo à lição realizada permite abrir tarefas de contato na T22. A apuração e os alertas automáticos aguardam a D05. A presença de colaboradores em reuniões e eventos pertence à T23. [Acompanhamento de faltas](T22-ACOMPANHAMENTO-DE-FALTAS.md).
+A T21 registra a chamada de alunos em ocorrências publicadas para **Famílias e colaboradores**. O vínculo à lição realizada permite abrir tarefas de contato na T22. A apuração e os alertas automáticos aguardam a D05. [Acompanhamento de faltas](T22-ACOMPANHAMENTO-DE-FALTAS.md).
+
+A lista da equipe usa convocações e inscrições da ocorrência. [Presença da equipe e atas](T23-PRESENCA-E-ATAS.md).
 
 A demonstração usa dados fictícios. O uso com participantes reais e o aceite da direção seguem em avaliação.
 

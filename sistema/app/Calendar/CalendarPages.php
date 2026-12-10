@@ -8,7 +8,11 @@ use Illuminate\Http\Request;
 
 final class CalendarPages
 {
-    public function __construct(private readonly ProfilePages $pages, private readonly AccessControl $access) {}
+    public function __construct(
+        private readonly ProfilePages $pages,
+        private readonly AccessControl $access,
+        private readonly StaffOccurrenceAccess $staff,
+    ) {}
 
     public function data(Request $request, string $title): array
     {
@@ -19,5 +23,16 @@ final class CalendarPages
         $data['filters'] += array_filter($filters);
 
         return $data;
+    }
+
+    public function staffOccurrence(Request $request, string $title, string $event, string $occurrence, bool $organizer = true): array
+    {
+        $data = $this->data($request, $title);
+        $actor = $request->user();
+        $context = $data['currentContext'];
+        $date = $this->staff->date($actor, $context, $event, $occurrence);
+        abort_if($organizer && ! $this->staff->canManage($actor, $context, $date->event), 403);
+
+        return $data + ['date' => $date, 'routeKeys' => compact('event', 'occurrence')];
     }
 }

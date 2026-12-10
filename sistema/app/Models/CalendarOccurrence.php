@@ -20,7 +20,7 @@ class CalendarOccurrence extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
+        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'staff_registration_enabled' => 'boolean'];
     }
 
     public function event(): BelongsTo
@@ -56,6 +56,16 @@ class CalendarOccurrence extends Model
     public function attendanceMarks(): HasMany
     {
         return $this->hasMany(AttendanceMark::class, 'occurrence_id');
+    }
+
+    public function staffParticipations(): HasMany
+    {
+        return $this->hasMany(StaffParticipation::class, 'occurrence_id');
+    }
+
+    public function decisions(): HasMany
+    {
+        return $this->hasMany(Announcement::class, 'meeting_occurrence_id');
     }
 
     public function scopeInMonth(Builder $query, CarbonImmutable $month): Builder
