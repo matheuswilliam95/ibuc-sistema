@@ -104,7 +104,7 @@ Na T27, a entrada `/app` pode ser instalada pelo navegador e usa uma tela públi
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A T27 entrou em validação local com a PWA e o projeto Android. O domínio institucional está em definição. A apuração e os alertas automáticos da T22 aguardam a D05.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner existente**. A T27 tem homologação HTTPS com dados fictícios em `ibuc.vitrineshow.com`. A assinatura Android institucional, os testes nos aparelhos do piloto e o aceite das unidades reais seguem pendentes. A apuração e os alertas automáticos da T22 aguardam a D05. [Abrir o IBUC](https://ibuc.vitrineshow.com/app)
 
 | Material | Conteúdo |
 |---|---|

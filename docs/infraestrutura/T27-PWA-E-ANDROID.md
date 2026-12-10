@@ -31,17 +31,19 @@ Para homologação, defina `IBUC_ANDROID_ORIGIN` com a origem HTTPS autorizada e
 
 ## Domínio e Digital Asset Links
 
-O domínio está em definição. Quando houver um endereço aprovado, aponte o DNS para a hospedagem designada e sirva a pasta `sistema/public` com TLS válido. Configure o Laravel para reconhecer HTTPS e o host original do pedido. A entrada de avaliação depende do ambiente local e do banco dedicado. O código desta etapa mantém a liberação para uso real sob decisão da direção.
+O registro A `ibuc.vitrineshow.com` aponta para `167.233.57.119` na zona `vitrineshow.com` da HostGator, com TTL de 300 segundos. O Nginx serve o IBUC pelo HTTPS no servidor Hetzner `DSL-LASER-01`. O ambiente `homologation` tem depuração desativada, banco PostgreSQL dedicado e registros fictícios. [Abrir a homologação](https://ibuc.vitrineshow.com/app)
 
-Em uma instalação com Caddy e PHP-FPM, o bloco abaixo usa `IBUC_HOST` com o nome DNS aprovado. Ajuste o diretório e o socket ao servidor e defina `APP_URL` com a origem HTTPS. O Caddy emite e renova o certificado para um domínio devidamente apontado. [HTTPS automático no Caddy](https://caddyserver.com/docs/automatic-https) · [PHP-FPM no Caddy](https://caddyserver.com/docs/caddyfile/directives/php_fastcgi)
+### Implantação no servidor Hetzner
 
-```caddyfile
-{$IBUC_HOST} {
-    root * /srv/ibuc/sistema/public
-    php_fastcgi unix//run/php/php8.4-fpm.sock
-    file_server
-}
-```
+O site usa `/srv/ibuc/current/public` e o pool PHP-FPM `ibuc`. O link `current` aponta para uma revisão em `/srv/ibuc/releases/`. A configuração e os arquivos privados ficam em `/srv/ibuc/shared/`, fora da pasta pública. O banco `ibuc_structure_demo` fica no PostgreSQL local e tem papel próprio. A revisão inicial publicada foi `b93c185`.
+
+O host usa a configuração `/etc/nginx/sites-available/ibuc.vitrineshow.com.conf`. A autenticação HTTP protege as telas e o Nginx indica ao Laravel, por parâmetro FastCGI, quando a requisição passou por essa proteção. Para aceitar a avaliação, o Laravel exige `APP_ENV=homologation`, `APP_DEBUG=false`, `IBUC_STRUCTURE_DEMO=true` e `APP_URL` igual a `IBUC_HOMOLOGATION_ORIGIN` em HTTPS. Os recursos públicos da PWA, a rota `/up` e a validação ACME ficam acessíveis ao navegador. Use o arquivo de acesso local entregue ao operador para abrir a [demonstração dos perfis](https://ibuc.vitrineshow.com/acessos/demonstracao). [Autenticação HTTP no Nginx](https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html)
+
+O Certbot renova o certificado Let's Encrypt por `webroot` em `/var/www/ibuc-acme`. A renovação desse certificado aciona o hook `50-ibuc-nginx`, que valida e recarrega a configuração. O teste do site principal retornou o mesmo status antes e depois da inclusão do IBUC. [Certbot com servidor web existente](https://certbot.eff.org/instructions?os=ubuntufocal&ws=webproduct)
+
+Para atualizar a homologação, compile `public/build` no mesmo commit que será enviado. Prepare uma nova pasta em `releases/` com o Laravel, os arquivos compilados e as dependências do `composer.lock`. Use a configuração em `shared/`, confira a base antes de executar as migrações e valide a revisão antes de trocar `current`. Após a troca, confira `/up`, a entrada autenticada e as rotas públicas da PWA. [Implantação do Laravel](https://laravel.com/docs/13.x/deployment)
+
+### Associação Android
 
 Defina na instalação Laravel `IBUC_ANDROID_ORIGIN`, `IBUC_ANDROID_PACKAGE` e `IBUC_ANDROID_SHA256`. O último valor aceita as impressões SHA-256 oficiais com dois-pontos, separadas por vírgula. Quando o pedido HTTPS corresponde à origem configurada, o Laravel entrega `/.well-known/assetlinks.json` como JSON público e direto. A origem no APK e a origem servida precisam ser idênticas. [Publicação do arquivo de associação](https://developer.android.com/training/app-links/configure-assetlinks)
 
@@ -57,7 +59,7 @@ node ./android/scripts/verify-association.mjs $env:IBUC_ANDROID_ORIGIN `
 
 Em cada aparelho do piloto, registre modelo, versão Android, navegador, versão do APK e resultado observado. Faça a instalação, abra a entrada, entre com uma conta fictícia e confirme o contexto. Abra um link interno, use o botão Voltar, baixe um PDF fictício autorizado e saia da conta. Abra novamente o aplicativo e confira que a entrada pede autenticação. Interrompa e recupere a conexão e confira a tela pública sem conexão. Registre a associação validada pelo Android e a abertura em TWA no domínio de homologação.
 
-A publicação no domínio, a associação institucional e o ensaio em dois aparelhos físicos dependem do domínio e da custódia da D07 e do acesso aos aparelhos do piloto. A demonstração e os ensaios de desenvolvimento usam dados fictícios.
+A associação institucional e o ensaio em dois aparelhos físicos dependem da assinatura aprovada na D07 e do acesso aos aparelhos do piloto. A homologação web e os ensaios de desenvolvimento usam dados fictícios.
 
 ## Evidências do laboratório
 
