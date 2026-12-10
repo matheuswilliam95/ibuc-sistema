@@ -92,11 +92,13 @@ Na T22, vincule a chamada fechada à **lição realizada**. A tela **Acompanhame
 
 Na T23, abra **Equipe na ocorrência** para convocar colaboradores, configurar inscrições ou lançar presença em uma data. A **Ata da ocorrência** publica decisões por assunto e solicita ciência dos colaboradores selecionados. [Roteiro da T23](docs/agenda/T23-PRESENCA-E-ATAS.md).
 
+Na T24, abra **Pedidos de materiais** para consultar o catálogo e solicitar uma variante no contexto do dependente ou do colaborador. Em **Atender pedidos**, a secretaria confirma, separa, libera a retirada e registra entregas parciais ou totais. [Roteiro da T24](docs/materiais/T24-PEDIDOS-E-ENTREGAS.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T23**, com presença da equipe e atas por ocorrência. A apuração e os alertas automáticos da T22 aguardam a D05. A T24 é a próxima entrega.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T24**, com pedidos e entregas de materiais por núcleo. A apuração e os alertas automáticos da T22 aguardam a D05. A T25 é a próxima entrega.
 
 | Material | Conteúdo |
 |---|---|
@@ -130,6 +132,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Chamada por turma](docs/agenda/T21-CHAMADA.md) | T21 · matrículas vigentes na data, presença única e histórico de correções |
 | [Acompanhamento de faltas](docs/agenda/T22-ACOMPANHAMENTO-DE-FALTAS.md) | T22 · lições realizadas, tarefas privadas de contato e simulação da D05 |
 | [Presença da equipe e atas](docs/agenda/T23-PRESENCA-E-ATAS.md) | T23 · convocações, inscrições, marcações e ciência por assunto |
+| [Pedidos e entregas de materiais](docs/materiais/T24-PEDIDOS-E-ENTREGAS.md) | T24 · catálogo por núcleo, reserva de estoque, retirada e histórico de entregas |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 

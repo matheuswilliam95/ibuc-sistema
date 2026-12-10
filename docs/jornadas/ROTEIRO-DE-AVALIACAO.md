@@ -45,7 +45,7 @@ Capturas: [computador](professor-desktop.jpg) e [celular](professor-mobile.jpg).
 4. Após registrar, o pedido mostra **Entrega parcial**, uma unidade entregue e uma pendente. O histórico identifica quantidade, recebedor, atendente e horário.
 5. Registre a segunda unidade com nova conferência. O estado passa a **Entregue**, saldo zero e formulário substituído pela conclusão. Não é possível entregar uma terceira unidade pelo fluxo.
 
-Reenvio do mesmo comando de confirmação não consome outra unidade. Uma conferência antiga, cujo saldo já foi alterado por outra entrega, exige revisão. São comportamentos locais do exemplo; transação e concorrência reais serão implementadas no servidor na T24.
+O reenvio preserva a primeira entrega. Uma conferência antiga, cujo saldo já foi alterado por outra entrega, exige revisão. A jornada acima usa o protótipo em memória. A T24 oferece o fluxo persistente em PostgreSQL e verifica requisições simultâneas. [Pedidos e entregas de materiais](../materiais/T24-PEDIDOS-E-ENTREGAS.md).
 
 Perguntas para a secretaria: distingue solicitado, entregue e pendente? A janela permite conferir antes de concluir? O histórico é suficiente para entender quem recebeu? Fica claro que retirada não é pagamento?
 

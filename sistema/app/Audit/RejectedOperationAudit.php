@@ -125,6 +125,11 @@ final class RejectedOperationAudit
             'calendar.minutes.index', 'calendar.minutes.show' => AuditAction::MeetingMinutesViewed,
             'calendar.minutes.store' => AuditAction::MeetingDecisionPublished,
             'calendar.minutes.revise' => AuditAction::MeetingDecisionRevised,
+            'orders.fulfillment.catalog.store', 'orders.fulfillment.catalog.update' => AuditAction::MaterialCatalogUpdated,
+            'orders.store' => AuditAction::MaterialOrderRequested,
+            'orders.show', 'orders.fulfillment.show', 'orders.fulfillment.index' => AuditAction::MaterialOrderViewed,
+            'orders.transition', 'orders.fulfillment.transition' => AuditAction::MaterialOrderUpdated,
+            'orders.fulfillment.delivery.preview', 'orders.fulfillment.delivery.store' => AuditAction::MaterialDeliveryRecorded,
             'calendar.pastoral.update' => AuditAction::CalendarPastoralConfigured,
             'calendar.pastoral.decide' => match ([$request->route('kind'), $request->input('decision')]) {
                 ['evento', 'approve'] => AuditAction::CalendarEventApproved,

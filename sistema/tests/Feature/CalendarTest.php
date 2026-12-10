@@ -583,6 +583,8 @@ class CalendarTest extends PostgresTestCase
         $attendance = require database_path('migrations/2026_12_09_000015_create_attendance_tables.php');
         $followups = require database_path('migrations/2026_12_09_000016_create_absence_followups.php');
         $meetings = require database_path('migrations/2026_12_10_000017_create_staff_meeting_records.php');
+        $materials = require database_path('migrations/2026_12_10_000018_create_material_orders.php');
+        $materials->down();
         $meetings->down();
         $followups->down();
         $attendance->down();
@@ -593,6 +595,7 @@ class CalendarTest extends PostgresTestCase
         $attendance->up();
         $followups->up();
         $meetings->up();
+        $materials->up();
         $date = $event->occurrences()->sole();
         $this->assertSame(1, $date->position);
         $this->assertTrue($event->starts_at->equalTo($date->starts_at));

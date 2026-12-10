@@ -88,4 +88,9 @@ enum AuditAction: string
     case MeetingMinutesViewed = 'meeting_minutes.view';
     case MeetingDecisionPublished = 'meeting_minutes.publish';
     case MeetingDecisionRevised = 'meeting_minutes.revise';
+    case MaterialCatalogUpdated = 'materials.catalog_update';
+    case MaterialOrderRequested = 'materials.request';
+    case MaterialOrderViewed = 'materials.view_order';
+    case MaterialOrderUpdated = 'materials.update_order';
+    case MaterialDeliveryRecorded = 'materials.deliver';
 }

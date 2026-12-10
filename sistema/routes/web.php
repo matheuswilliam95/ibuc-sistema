@@ -22,6 +22,7 @@ if (app()->environment(['local', 'testing'])) {
     require __DIR__.'/announcements.php';
     require __DIR__.'/topics.php';
     require __DIR__.'/calendar.php';
+    require __DIR__.'/materials.php';
     Route::middleware(EnsureStructureDemo::class)->group(function () {
         Route::get('/acessos/demonstracao', [AccessContextController::class, 'demo'])->name('access.demo');
         Route::post('/acessos/demonstracao', [AccessContextController::class, 'enterDemo'])->name('access.enter-demo');

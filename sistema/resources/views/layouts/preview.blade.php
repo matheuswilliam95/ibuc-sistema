@@ -8,6 +8,10 @@
         && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, \App\Topics\TopicAccess::VIEW);
     $canReadCalendar = $isStructurePreview && $currentContext && auth()->user()
         && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, \App\Calendar\CalendarAccess::VIEW);
+    $canReadOrders = $isStructurePreview && $currentContext && auth()->user() && app(\App\Access\AccessControl::class)
+        ->permits(auth()->user(), $currentContext, $currentContext->kind === 'family' ? 'orders.view' : 'orders.request');
+    $canFulfillOrders = $isStructurePreview && $currentContext && auth()->user()
+        && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'orders.fulfill');
     $pageTitle = $isStructurePreview ? ($structurePageTitle ?? 'Organização') : ($isJourneyPreview ? 'Jornadas da comunidade' : 'Identidade visual');
     $navigation = $isStructurePreview ? 'partials.structure-nav' : ($isJourneyPreview ? 'partials.journey-nav' : 'partials.preview-nav');
 @endphp

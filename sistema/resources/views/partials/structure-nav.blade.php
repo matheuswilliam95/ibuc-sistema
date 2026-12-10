@@ -15,6 +15,16 @@
             <x-ui.icon name="calendar" /><span>Agenda</span>
         </a>
     @endif
+    @if($canReadOrders)
+        <a href="{{ route('orders.index', $currentContext->kind === 'assignment' ? ['region' => $region?->id] : []) }}" @class(['nav-link', 'is-active' => $pageKey === 'material-orders']) @if($pageKey === 'material-orders') aria-current="page" @endif>
+            <x-ui.icon name="package" /><span>Pedidos de materiais</span>
+        </a>
+    @endif
+    @if($canFulfillOrders)
+        <a href="{{ route('orders.fulfillment.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'material-fulfillment']) @if($pageKey === 'material-fulfillment') aria-current="page" @endif>
+            <x-ui.icon name="list" /><span>Atender pedidos</span>
+        </a>
+    @endif
     @if($currentContext?->kind === 'assignment')
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],
