@@ -1,5 +1,8 @@
 @extends('layouts.structure')
 @section('structure-description', 'Escolha uma conta fictícia para avaliar a separação dos acessos.')
+@section('structure-actions')
+    @include('pwa.install-button')
+@endsection
 @section('structure-content')
 @if(config('accounts.demo_enabled'))
     <div><x-ui.button :href="route('accounts.login')" variant="secondary" icon="lock">Avaliar entrada por convite</x-ui.button></div>

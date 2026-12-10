@@ -77,6 +77,20 @@ class CommunityHomeTest extends PostgresTestCase
         return MaterialOrder::where('public_id', $key)->sole();
     }
 
+    public function test_the_installed_entry_uses_normal_login_and_current_context_after_installation(): void
+    {
+        $this->get(route('pwa.start'))->assertRedirect(route('accounts.login'))->assertHeader('Cache-Control', 'no-store, private');
+        $this->family('lia');
+        $this->get(route('pwa.start'))->assertRedirect(route('home.family'));
+        $this->post(route('access.logout'))->assertRedirect(route('access.demo'));
+        $this->get(route('pwa.start'))->assertRedirect(route('accounts.login'));
+
+        $this->staff($this->assignment('ana'));
+        $this->get(route('pwa.start'))->assertRedirect(route('home.work'));
+        $this->withSession([AccessControl::SESSION_KEY => null])->get(route('pwa.start'))->assertRedirect(route('access.contexts'));
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.15'])->get(route('pwa.start'))->assertNotFound();
+    }
+
     public function test_family_selector_changes_the_authorized_agenda_orders_and_profile(): void
     {
         $liaOrder = $this->requestMaterial('lia', 'JARDIM');

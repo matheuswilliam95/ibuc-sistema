@@ -4,12 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#326748">
+    @include('pwa.head')
     <meta name="referrer" content="no-referrer">
     <title>{{ $title }} · IBUC</title>
     <link rel="icon" type="image/png" href="{{ asset('brand/ibuc-original.png') }}">
     @vite(['resources/css/app.css', 'resources/js/structure.js'])
 </head>
-<body class="account-page">
+<body class="account-page" @if(auth()->check()) data-ibuc-private @endif>
     <a href="#conteudo" class="skip-link">Ir para o conteúdo</a>
     <header class="account-topbar">
         <a href="{{ route('accounts.login') }}" class="account-brand">

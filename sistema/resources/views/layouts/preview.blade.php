@@ -23,6 +23,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#326748">
+    @include('pwa.head')
     <meta name="description" content="{{ $isStructurePreview ? 'Organização e currículo do piloto IBUC, com dados fictícios em ambiente local.' : ($isJourneyPreview ? 'Experimente as jornadas de família, professor e secretaria do IBUC com dados fictícios.' : 'Conheça a base visual do IBUC: cores, tipografia e componentes pensados para aproximar famílias e igrejas.') }}">
     <title>{{ $pageTitle }} · IBUC</title>
     <link rel="icon" type="image/png" href="{{ asset('brand/ibuc-original.png') }}">
@@ -30,7 +31,7 @@
     @vite(['resources/css/app.css', $isStructurePreview ? 'resources/js/structure.js' : ($isJourneyPreview ? 'resources/js/journeys.js' : 'resources/js/app.js')])
     @if($isStructurePreview) @livewireStyles @endif
 </head>
-<body @class(['journeys-page' => $isJourneyPreview])>
+<body @class(['journeys-page' => $isJourneyPreview]) @if(auth()->check()) data-ibuc-private @endif>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <aside class="sidebar" aria-label="Navegação principal">
         <a class="brand" href="{{ route('design-system') }}" aria-label="IBUC, início da identidade visual">

@@ -1,0 +1,53 @@
+import groovy.json.JsonOutput
+
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def laboratory = providers.gradleProperty('ibucLab').getOrElse('false').toBoolean()
+def labPackage = 'org.example.ibuc.t27'
+def originValue = laboratory ? providers.gradleProperty('ibucLabOrigin').getOrElse('http://127.0.0.1:8004')
+    : providers.environmentVariable('IBUC_ANDROID_ORIGIN').getOrElse('')
+def packageValue = laboratory ? labPackage : providers.environmentVariable('IBUC_ANDROID_PACKAGE').getOrElse('')
+def origin = URI.create(originValue)
+def loopback = origin.host in ['localhost', '127.0.0.1']
+if (!origin.host || origin.userInfo || origin.query != null || origin.fragment != null || !(origin.path in ['', '/'])
+    || (laboratory ? (!loopback || !(origin.scheme in ['http', 'https'])) : (loopback || origin.scheme != 'https'))) {
+    throw new GradleException('Informe a origem HTTPS homologada em IBUC_ANDROID_ORIGIN ou use -PibucLab=true com loopback.')
+}
+if (!(packageValue ==~ /[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+/) || (!laboratory && packageValue == labPackage)) {
+    throw new GradleException('Informe o identificador institucional em IBUC_ANDROID_PACKAGE.')
+}
+
+def site = new URI(origin.scheme, null, origin.host, origin.port, null, null, null).toASCIIString()
+def statements = JsonOutput.toJson([[
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: [namespace: 'web', site: site],
+]]).replace('"', '\\"')
+
+android {
+    namespace 'org.ibuc.mobile'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId packageValue
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        manifestPlaceholders = [webScheme: origin.scheme, webHost: origin.host, verifyLinks: !laboratory]
+        resValue 'string', 'app_name', laboratory ? 'IBUC Laboratório' : 'IBUC'
+        resValue 'string', 'launch_url', site + '/app'
+        resValue 'string', 'asset_statements', statements
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
+}

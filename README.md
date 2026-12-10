@@ -98,11 +98,13 @@ Na T25, envie um PDF fictício para uma regional, núcleo ou turma no **Acervo p
 
 Na T26, escolher um contexto abre **Minha família** ou **Meu trabalho**. A família troca de dependente pela própria tela e acompanha a agenda, as ciências e os pedidos. A professora abre a chamada da turma e a secretaria encontra os pedidos liberados para retirada. [Roteiro da T26](docs/jornadas/T26-MINHA-FAMILIA-E-MEU-TRABALHO.md).
 
+Na T27, a entrada `/app` pode ser instalada pelo navegador e usa uma tela pública durante falhas de conexão. O projeto Android reutiliza essa entrada e tem preparação para assinatura e associação HTTPS. [Roteiro da T27](docs/infraestrutura/T27-PWA-E-ANDROID.md).
+
 ## Seguir a implementação
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A implementação está em avaliação local até a **T26**, com as telas Minha família e Meu trabalho. A apuração e os alertas automáticos da T22 aguardam a D05. A T27 abre a F3, de Android e piloto assistido.
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner já existente**, conforme orientação do usuário. Especificações do servidor, custodiantes, unidades reais e orçamento seguem pendentes. A T27 entrou em validação local com a PWA e o projeto Android. O domínio institucional está em definição. A apuração e os alertas automáticos da T22 aguardam a D05.
 
 | Material | Conteúdo |
 |---|---|
@@ -139,6 +141,7 @@ A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetz
 | [Pedidos e entregas de materiais](docs/materiais/T24-PEDIDOS-E-ENTREGAS.md) | T24 · catálogo por núcleo, reserva de estoque, retirada e histórico de entregas |
 | [Orientações e PDFs](docs/comunicacao/T25-ORIENTACOES-E-PDFS.md) | T25 · acervo por grupo, anexos por versão, busca e download autorizado |
 | [Minha família e Meu trabalho](docs/jornadas/T26-MINHA-FAMILIA-E-MEU-TRABALHO.md) | T26 · páginas iniciais por contexto, agenda e pendências, chamada e entregas |
+| [PWA e Android](docs/infraestrutura/T27-PWA-E-ANDROID.md) | T27 · instalação, tela sem conexão, assinatura e associação HTTPS |
 | [Plano do sistema](<output/pdf/Plano de implantação do sistema IBUC.pdf>) | Planejamento funcional e técnico |
 | [Backlog](<outputs/01a1da34-6809-7471-91a3-bee58d1ea8c0/Backlog de implantação IBUC.xlsx>) | Entregas e decisões acompanháveis |
 

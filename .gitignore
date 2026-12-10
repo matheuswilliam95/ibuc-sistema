@@ -5,6 +5,9 @@
 **/auth.json
 *.pem
 *.key
+*.jks
+*.keystore
+*.p12
 
 # Dependências e arquivos gerados
 **/node_modules/
@@ -21,6 +24,12 @@
 *.sql
 *.dump
 *.inspect.ndjson
+/android/.gradle/
+/android/**/build/
+/android/local.properties
+*.apk
+*.aab
+*.idsig
 
 # Arquivos da estação de trabalho
 .DS_Store

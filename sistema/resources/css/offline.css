@@ -1,0 +1,5 @@
+.offline-page { min-height: 100vh; display: grid; align-items: center; justify-items: center; padding: var(--space-4); }
+.offline-shell { width: min(100%, 440px); }
+.offline-content { display: grid; justify-items: start; gap: var(--space-4); }
+.offline-content img { border-radius: var(--radius-control); }
+.offline-content p { color: var(--color-text); }

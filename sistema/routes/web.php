@@ -25,6 +25,7 @@ if (app()->environment(['local', 'testing'])) {
     require __DIR__.'/calendar.php';
     require __DIR__.'/materials.php';
     Route::middleware(EnsureStructureDemo::class)->group(function () {
+        Route::get('/app', [AccessContextController::class, 'start'])->middleware(EnsureCommunityAccount::class)->name('pwa.start');
         Route::get('/acessos/demonstracao', [AccessContextController::class, 'demo'])->name('access.demo');
         Route::post('/acessos/demonstracao', [AccessContextController::class, 'enterDemo'])->name('access.enter-demo');
         Route::get('/acessos/contextos', [AccessContextController::class, 'contexts'])->middleware(EnsureCommunityAccount::class)->name('access.contexts');

@@ -9,6 +9,7 @@ use App\Accounts\AccountSession;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
+use App\Models\GuardianLink;
 use App\Models\User;
 use App\Representation\FamilyPower;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class AccessContextController extends Controller
 {
@@ -53,6 +55,28 @@ final class AccessContextController extends Controller
         return view('access.contexts', $this->viewData('Escolher contexto') + ['contexts' => $access->contexts($request->user())]);
     }
 
+    public function start(Request $request, AccessControl $access): RedirectResponse
+    {
+        $actor = $request->user();
+        if (! $actor) {
+            return redirect()->route(config('accounts.demo_enabled') ? 'accounts.login' : 'access.demo');
+        }
+
+        try {
+            $context = $access->current($actor);
+            $binding = $access->resolve($actor, $context);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 403) {
+                throw $exception;
+            }
+            $request->session()->forget(AccessControl::SESSION_KEY);
+
+            return redirect()->route('access.contexts');
+        }
+
+        return redirect()->route($this->landing($binding));
+    }
+
     public function activate(Request $request, AccessControl $access): RedirectResponse
     {
         abort_unless($request->user(), 401);
@@ -63,11 +87,16 @@ final class AccessContextController extends Controller
         $request->session()->regenerate();
         $request->session()->put(AccessControl::SESSION_KEY, $context->toArray());
 
-        return redirect()->route(match (true) {
+        return redirect()->route($this->landing($binding));
+    }
+
+    private function landing(AccessAssignment|GuardianLink $binding): string
+    {
+        return match (true) {
             $binding instanceof AccessAssignment => 'home.work',
             $binding->allows(FamilyPower::View) => 'home.family',
             default => 'access.family',
-        });
+        };
     }
 
     public function logout(Request $request): RedirectResponse

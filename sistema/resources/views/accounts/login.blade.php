@@ -13,6 +13,7 @@
 @endsection
 
 @section('account-actions')
+    @include('pwa.install-button')
     <x-ui.button :href="route('accounts.forgot')" variant="ghost" size="sm">Esqueci a senha</x-ui.button>
     <x-ui.button :href="route('accounts.invitation')" variant="ghost" size="sm" icon="link">Tenho um convite</x-ui.button>
     <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Caixa de demonstração</x-ui.button>
