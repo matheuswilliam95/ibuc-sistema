@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Announcements\AnnouncementKind;
 use App\Announcements\Audience;
 use App\Announcements\Priority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -16,12 +18,14 @@ class AnnouncementVersion extends Model
 
     protected $dateFormat = 'Y-m-d H:i:sP';
 
+    protected $attributes = ['kind' => 'notice'];
+
     protected $fillable = ['announcement_id', 'region_id', 'number', 'title', 'body', 'priority', 'audience', 'published_at',
-        'requires_acknowledgement', 'publication_key'];
+        'requires_acknowledgement', 'publication_key', 'kind'];
 
     protected function casts(): array
     {
-        return ['priority' => Priority::class, 'audience' => Audience::class, 'published_at' => 'immutable_datetime',
+        return ['priority' => Priority::class, 'audience' => Audience::class, 'kind' => AnnouncementKind::class, 'published_at' => 'immutable_datetime',
             'requires_acknowledgement' => 'boolean'];
     }
 
@@ -40,6 +44,11 @@ class AnnouncementVersion extends Model
     public function targets(): HasMany
     {
         return $this->hasMany(AnnouncementTarget::class, 'version_id');
+    }
+
+    public function attachments(): BelongsToMany
+    {
+        return $this->belongsToMany(PrivateFile::class, 'announcement_version_files', 'version_id');
     }
 
     public function deliveries(): HasMany

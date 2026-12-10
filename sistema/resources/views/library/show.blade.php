@@ -1,5 +1,5 @@
 @extends('layouts.structure')
-@section('structure-description', $material->classroom->name.' · '.$material->classroom->localUnit->name)
+@section('structure-description', $material->scopeLabel())
 
 @section('structure-content')
     <article class="panel structure-record structure-create-page">
@@ -9,7 +9,8 @@
         </div>
         <dl class="structure-details">
             <div><dt>Enviado por</dt><dd>{{ $material->author->name }}</dd></div>
-            <div><dt>Data do envio</dt><dd>{{ $material->created_at->setTimezone($material->classroom->localUnit->region->timezone)->format('d/m/Y \à\s H:i') }}</dd></div>
+            <div><dt>Data do envio</dt><dd>{{ $material->created_at->setTimezone($material->region->timezone)->format('d/m/Y \à\s H:i') }}</dd></div>
+            <div><dt>Público</dt><dd>{{ $material->audience->label() }}</dd></div>
             <div><dt>Tamanho</dt><dd>{{ number_format($material->size_bytes / 1024, 1, ',', '.') }} KB</dd></div>
         </dl>
         <div class="structure-record-actions">

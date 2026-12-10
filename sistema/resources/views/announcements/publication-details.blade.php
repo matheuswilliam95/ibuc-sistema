@@ -4,6 +4,7 @@
 @section('structure-content')
     <article class="panel structure-record structure-create-page">
         <div class="structure-record-actions">
+            @if($version->kind === \App\Announcements\AnnouncementKind::Guidance)<x-ui.badge>Orientação</x-ui.badge>@endif
             <x-ui.badge :tone="$version->priority->tone()" dot>{{ $version->priority->label() }}</x-ui.badge>
             <x-ui.badge>Versão {{ $version->number }}</x-ui.badge>
         </div>
@@ -20,6 +21,12 @@
             @endif
         </div>
     </article>
+    @if($attachments->isNotEmpty())
+        <article class="panel structure-record structure-create-page">
+            <x-ui.form-header title="Anexos em PDF" icon="book" />
+            <ul class="announcement-targets">@foreach($attachments as $pdf)<li>{{ $pdf->title }}</li>@endforeach</ul>
+        </article>
+    @endif
     <article class="panel structure-record structure-create-page">
         <x-ui.form-header title="Entregas do aviso" icon="bell" />
         <p>{{ $version->audience->label() }}</p>

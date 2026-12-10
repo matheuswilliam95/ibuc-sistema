@@ -18,18 +18,24 @@ use Illuminate\Validation\ValidationException;
 
 final class Publication
 {
-    public function __construct(private readonly AudienceResolver $audience, private readonly Acknowledgements $acknowledgements) {}
+    public function __construct(
+        private readonly AudienceResolver $audience,
+        private readonly Acknowledgements $acknowledgements,
+        private readonly Attachments $attachments,
+    ) {}
 
-    public function preview(User $actor, AccessContext $context, array $fields): array
+    public function preview(User $actor, AccessContext $context, array $fields, bool $lock = false): array
     {
         $targets = $this->audience->selected($actor, $context, $fields['targets']);
-        $recipients = $this->audience->recipients($targets, Audience::from($fields['audience']));
+        $audience = Audience::from($fields['audience']);
+        $attachments = $this->attachments->selected($actor, $context, $fields['attachments'] ?? [], $audience, $targets, $lock);
+        $recipients = $this->audience->recipients($targets, $audience);
 
         $obligations = ($fields['requires_acknowledgement'] ?? false)
             ? $this->acknowledgements->plan($recipients, array_column($targets, 'scope_key')) : [];
 
-        return ['targets' => $targets, 'recipients' => $recipients, 'obligations' => $obligations,
-            'fingerprint' => hash('sha256', json_encode([$targets, $recipients, $obligations], JSON_THROW_ON_ERROR))];
+        return ['targets' => $targets, 'recipients' => $recipients, 'obligations' => $obligations, 'attachments' => $attachments,
+            'fingerprint' => hash('sha256', json_encode([$targets, $recipients, $obligations, $attachments->modelKeys()], JSON_THROW_ON_ERROR))];
     }
 
     public function published(User $actor, AccessContext $context, string $key): ?Announcement
@@ -45,8 +51,12 @@ final class Publication
         $originalTargets = $base->targets()->pluck('scope_key')->sort()->values()->all();
         $targets = $fields['targets'];
         sort($targets);
+        $originalAttachments = $base->attachments()->orderBy('private_files.public_id')->pluck('private_files.public_id')->all();
+        $attachments = $fields['attachments'] ?? [];
+        sort($attachments);
         if ($originalTargets === $targets && $base->title === $fields['title'] && $base->body === $fields['body']
             && $base->priority->value === $fields['priority'] && $base->audience->value === $fields['audience']
+            && $base->kind->value === ($fields['kind'] ?? AnnouncementKind::Notice->value) && $originalAttachments === $attachments
             && $base->requires_acknowledgement === ($fields['requires_acknowledgement'] ?? false)) {
             throw ValidationException::withMessages(['revision' => 'Altere o aviso antes de publicar uma nova versão.']);
         }
@@ -74,7 +84,7 @@ final class Publication
                 $this->materialChange($base, $fields);
             }
 
-            $preview = $this->preview($actor, $context, $fields);
+            $preview = $this->preview($actor, $context, $fields, lock: true);
             if ($preview['recipients'] === [] || ! hash_equals($reviewedAudience, $preview['fingerprint'])) {
                 return null;
             }
@@ -92,8 +102,10 @@ final class Publication
             $version = $this->queueVersion($announcement, [
                 'number' => ($base?->number ?? 0) + 1, 'title' => $fields['title'], 'body' => $fields['body'], 'priority' => $fields['priority'],
                 'audience' => $fields['audience'], 'published_at' => now(), 'publication_key' => $publicId,
+                'kind' => $fields['kind'] ?? AnnouncementKind::Notice->value,
                 'requires_acknowledgement' => $fields['requires_acknowledgement'] ?? false,
             ], $preview['targets'], $preview['recipients'], $preview['obligations']);
+            $version->attachments()->attach($preview['attachments']->modelKeys(), ['region_id' => $version->region_id]);
             AuditTrail::record($base ? AuditAction::AnnouncementRevised : AuditAction::AnnouncementPublished, $actor->id, $version->id, $publisher, $context);
 
             return $announcement;

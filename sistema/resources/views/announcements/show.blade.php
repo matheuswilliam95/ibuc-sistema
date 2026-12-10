@@ -4,6 +4,7 @@
 @section('structure-content')
     <article class="panel structure-record structure-create-page">
         <div class="structure-record-actions">
+            @if($version->kind === \App\Announcements\AnnouncementKind::Guidance)<x-ui.badge>Orientação</x-ui.badge>@endif
             <x-ui.badge :tone="$version->priority->tone()" dot>{{ $version->priority->label() }}</x-ui.badge>
             <x-ui.badge>Versão {{ $version->number }}</x-ui.badge>
             @if(!$current)<x-ui.badge tone="neutral">Versão anterior</x-ui.badge>@endif
@@ -27,6 +28,19 @@
             ])" variant="secondary" icon="calendar">Minha participação</x-ui.button></div>
         @endif
     </article>
+    @if($attachments->isNotEmpty())
+        <section class="panel structure-record structure-create-page">
+            <x-ui.form-header title="Anexos em PDF" icon="book" />
+            <ul class="announcement-attachments">
+                @foreach($attachments as $attachment)
+                    <li>
+                        <div><strong>{{ $attachment['title'] }}</strong><p class="field__message">{{ number_format($attachment['size'] / 1024, 1, ',', '.') }} KB</p></div>
+                        <x-ui.button :href="$attachment['url']" :aria-label="'Baixar PDF '.$attachment['title']" variant="secondary" icon="arrow-right">Baixar PDF</x-ui.button>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @if($participant)
         @php($obligation = $participant->obligation)
         <section class="panel structure-record structure-create-page">

@@ -3,8 +3,10 @@
 namespace App\Library;
 
 use App\Access\AccessContext;
+use App\Announcements\Audience;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
+use App\Models\AnnouncementVersion;
 use App\Models\PrivateFile;
 use App\Models\User;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -23,7 +25,7 @@ final class LibraryFiles
 {
     public function __construct(private readonly LibraryAccess $access) {}
 
-    public function upload(User $actor, AccessContext $context, int $classroomId, string $title, string $uploadKey, UploadedFile $upload): PrivateFile
+    public function upload(User $actor, AccessContext $context, int|string $destination, string $title, string $uploadKey, UploadedFile $upload, Audience $audience = Audience::Community): PrivateFile
     {
         $format = LibraryFormat::inspect($upload);
         $sha256 = hash_file('sha256', $upload->getPathname());
@@ -36,15 +38,21 @@ final class LibraryFiles
         $disk = $this->disk();
 
         try {
-            return DB::transaction(function () use ($actor, $context, $classroomId, $title, $uploadKey, $upload, $format, $sha256, $bytes, $publicId, $disk, &$key) {
-                $classroom = $this->access->classrooms($actor, $context, LibraryAccess::UPLOAD)->findOrFail($classroomId);
+            return DB::transaction(function () use ($actor, $context, $destination, $title, $uploadKey, $upload, $audience, $format, $sha256, $bytes, $publicId, $disk, &$key) {
+                $scopeKey = is_int($destination) ? 'classroom:'.$destination : $destination;
+                $scope = $this->access->destinations($actor, $context)[$scopeKey] ?? null;
+                abort_if($scope === null, 404);
+                if ($format !== LibraryFormat::Pdf && ($scope['classroom_id'] === null || $audience !== Audience::Community)) {
+                    throw ValidationException::withMessages(['file' => 'Use um PDF para este público. PNG e JPEG ficam restritos às famílias e colaboradores de uma turma.']);
+                }
                 $file = PrivateFile::firstOrCreate(['uploaded_by' => $actor->id, 'upload_key' => $uploadKey], [
-                    'public_id' => $publicId, 'title' => $title, 'format' => $format, 'sha256' => $sha256, 'size_bytes' => $bytes,
-                    'region_id' => $classroom->region_id, 'local_unit_id' => $classroom->local_unit_id, 'classroom_id' => $classroom->id,
+                    'public_id' => $publicId, 'title' => $title, 'format' => $format, 'audience' => $audience, 'sha256' => $sha256, 'size_bytes' => $bytes,
+                    'region_id' => $scope['region_id'], 'local_unit_id' => $scope['local_unit_id'], 'classroom_id' => $scope['classroom_id'],
                 ]);
                 if (! $file->wasRecentlyCreated) {
-                    abort_unless($file->withdrawn_at === null && $file->classroom_id === $classroom->id && $file->title === $title
-                        && $file->format === $format && hash_equals($file->sha256, $sha256), 409);
+                    abort_unless($file->withdrawn_at === null && $file->region_id === $scope['region_id']
+                        && $file->local_unit_id === $scope['local_unit_id'] && $file->classroom_id === $scope['classroom_id']
+                        && $file->title === $title && $file->audience === $audience && $file->format === $format && hash_equals($file->sha256, $sha256), 409);
 
                     return $file;
                 }
@@ -53,7 +61,7 @@ final class LibraryFiles
                 if ($disk->putFileAs('materials', $upload, $file->public_id, ['visibility' => 'private']) === false) {
                     throw UnableToWriteFile::atLocation($key);
                 }
-                AuditTrail::record(AuditAction::FileUploaded, $actor->id, $file->id, $classroom, $context);
+                AuditTrail::record(AuditAction::FileUploaded, $actor->id, $file->id, $file->origin(), $context);
 
                 return $file;
             });
@@ -78,24 +86,26 @@ final class LibraryFiles
             }
 
             $file->update(['withdrawn_at' => now(), 'withdrawn_by' => $actor->id]);
-            AuditTrail::record(AuditAction::FileWithdrawn, $actor->id, $file->id, $file->classroom, $context);
+            AuditTrail::record(AuditAction::FileWithdrawn, $actor->id, $file->id, $file->origin(), $context);
         }, 3);
     }
 
     /** @return array{PrivateFile, resource} */
-    public function open(User $actor, AccessContext $context, string $publicId): array
+    public function open(User $actor, AccessContext $context, string $publicId, ?AnnouncementVersion $version = null): array
     {
         $stream = null;
         try {
-            return DB::transaction(function () use ($actor, $context, $publicId, &$stream) {
-                $file = $this->access->files($actor, $context)->where('public_id', $publicId)->sharedLock()->firstOrFail();
+            return DB::transaction(function () use ($actor, $context, $publicId, $version, &$stream) {
+                $query = $version ? $this->access->attachedPdfs($actor, $context, $version)
+                    : $this->access->files($actor, $context);
+                $file = $query->where('public_id', $publicId)->sharedLock()->firstOrFail();
                 try {
                     $stream = $this->disk()->readStream($file->storageKey());
                 } catch (UnableToReadFile) {
                     abort(404);
                 }
                 abort_unless(is_resource($stream), 404);
-                AuditTrail::record(AuditAction::FileDownloaded, $actor->id, $file->id, $file->classroom, $context);
+                AuditTrail::record(AuditAction::FileDownloaded, $actor->id, $file->id, $file->origin(), $context);
 
                 return [$file, $stream];
             });

@@ -14,6 +14,8 @@ Route::prefix('avisos')->name('announcements.')->middleware([EnsureStructureDemo
     // Share the session lock with the draft so a bell refresh cannot save older session data over the preview.
     Route::get('/notificacoes/contagem', [AnnouncementController::class, 'count'])->block(30)->name('count');
     Route::get('/{announcement}/versoes/{version}', [AnnouncementController::class, 'show'])->whereUuid('announcement')->whereNumber('version')->name('show');
+    Route::get('/{announcement}/versoes/{version}/anexos/{file}/baixar', [AnnouncementController::class, 'attachment'])
+        ->whereUuid(['announcement', 'file'])->whereNumber('version')->withoutMiddleware(RequireAccessContext::class)->middleware('signed')->name('attachment');
     Route::post('/{announcement}/versoes/{version}/ciencia/{obligation}', [AcknowledgementController::class, 'confirm'])
         ->whereUuid('announcement')->whereNumber('version')->whereNumber('obligation')->name('acknowledgements.confirm');
     Route::get('/novo', [AnnouncementPublicationController::class, 'create'])->block(30)->name('create');

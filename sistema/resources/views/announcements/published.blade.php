@@ -6,7 +6,10 @@
         @forelse($announcements as $announcement)
             @php($version = $announcement->currentVersion)
             <article class="panel structure-record">
-                <div><x-ui.badge :tone="$version->priority->tone()" dot>{{ $version->priority->label() }}</x-ui.badge></div>
+                <div class="structure-record-actions">
+                    @if($version->kind === \App\Announcements\AnnouncementKind::Guidance)<x-ui.badge>Orientação</x-ui.badge>@endif
+                    <x-ui.badge :tone="$version->priority->tone()" dot>{{ $version->priority->label() }}</x-ui.badge>
+                </div>
                 <h2>{{ $version->title }}</h2>
                 <div><x-ui.button :href="route('announcements.published.show', ['announcement' => $announcement->public_id])"
                     variant="secondary" icon="arrow-right">Ver publicação</x-ui.button></div>

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessContext;
+use App\Announcements\AnnouncementKind;
+use App\Announcements\Attachments;
 use App\Announcements\Audience;
 use App\Announcements\AudienceResolver;
 use App\Announcements\Outbox;
@@ -14,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 final class AnnouncementPublicationController extends Controller
@@ -22,6 +25,7 @@ final class AnnouncementPublicationController extends Controller
 
     public function __construct(
         private readonly AudienceResolver $audience,
+        private readonly Attachments $attachments,
         private readonly Publication $publication,
         private readonly Outbox $outbox,
         private readonly ProfilePages $pages,
@@ -34,9 +38,13 @@ final class AnnouncementPublicationController extends Controller
         $draftId = $request->query('edit');
         $saved = is_string($draftId) ? $this->draft($request, $data['currentContext'], $draftId) : [];
         abort_if(isset($saved['revision']), 404);
-        $fields = $saved['fields'] ?? [];
+        $fields = $saved['fields'] ?? ['kind' => $data['filters']['kind'] ?? AnnouncementKind::Notice->value];
+        if (($fields['kind'] ?? null) === AnnouncementKind::Guidance->value) {
+            $data['structurePageTitle'] = 'Nova orientação';
+        }
+        $pdfOptions = $this->attachments->options($request->user(), $data['currentContext']);
 
-        return view('announcements.create', $data + compact('options', 'fields'));
+        return view('announcements.create', $data + compact('options', 'fields', 'pdfOptions'));
     }
 
     public function revise(Request $request, string $announcement): View
@@ -53,11 +61,13 @@ final class AnnouncementPublicationController extends Controller
             'title' => $base->title, 'body' => $base->body, 'priority' => $base->priority->value,
             'audience' => $base->audience->value, 'targets' => $base->targets()->pluck('scope_key')->all(),
             'requires_acknowledgement' => $base->requires_acknowledgement,
+            'kind' => $base->kind->value, 'attachments' => $base->attachments()->pluck('private_files.public_id')->all(),
         ];
         $keepAcknowledgement = $base->requires_acknowledgement;
         $options = $this->audience->options($request->user(), $data['currentContext']);
+        $pdfOptions = $this->attachments->options($request->user(), $data['currentContext']);
 
-        return view('announcements.create', $data + compact('options', 'fields', 'revision', 'keepAcknowledgement'));
+        return view('announcements.create', $data + compact('options', 'fields', 'revision', 'keepAcknowledgement', 'pdfOptions'));
     }
 
     public function review(Request $request, ?string $announcement = null, ?int $version = null): RedirectResponse
@@ -66,16 +76,25 @@ final class AnnouncementPublicationController extends Controller
         $fields = $request->validate([
             'title' => ['required', 'string', 'max:140'], 'body' => ['required', 'string', 'max:4000'],
             'priority' => ['required', Rule::enum(Priority::class)], 'audience' => ['required', Rule::enum(Audience::class)],
+            'kind' => ['sometimes', 'required', Rule::enum(AnnouncementKind::class)],
             'targets' => ['required', 'array', 'list', 'min:1', 'max:300'],
             'targets.*' => ['required', 'string', 'distinct', 'regex:/\A(region|unit|classroom):[1-9][0-9]{0,18}\z/'],
+            'attachments' => ['sometimes', 'array', 'list', 'max:'.Attachments::MAX_FILES],
+            'attachments.*' => ['required', 'uuid', 'distinct:ignore_case'],
             'requires_acknowledgement' => ['sometimes', 'boolean'],
         ], [
             'title.required' => 'Informe o título do aviso.',
             'body.required' => 'Escreva a mensagem do aviso.',
             'targets.required' => 'Selecione pelo menos um público.',
+            'attachments.max' => 'Selecione até '.Attachments::MAX_FILES.' PDFs.',
+            'attachments.*.uuid' => 'Selecione os PDFs na lista do acervo.',
+            'attachments.*.distinct' => 'Selecione cada PDF uma vez.',
         ]);
         $context = $data['currentContext'];
-        $this->audience->selected($request->user(), $context, $fields['targets']);
+        $actor = $request->user();
+        $targets = $this->audience->selected($actor, $context, $fields['targets']);
+        $fields['attachments'] = array_map(strtolower(...), $fields['attachments'] ?? []);
+        $this->attachments->selected($actor, $context, $fields['attachments'], Audience::from($fields['audience']), $targets);
         $fields['requires_acknowledgement'] = $request->boolean('requires_acknowledgement');
         $revision = null;
         if ($announcement) {
@@ -94,12 +113,16 @@ final class AnnouncementPublicationController extends Controller
         return redirect()->route('announcements.preview', ['draft' => $draft]);
     }
 
-    public function preview(Request $request, string $draft): View
+    public function preview(Request $request, string $draft): View|RedirectResponse
     {
         $data = $this->page($request, 'Prévia do aviso');
         $saved = $this->draft($request, $data['currentContext'], $draft);
         $fields = $saved['fields'];
-        $preview = $this->publication->preview($request->user(), $data['currentContext'], $fields);
+        try {
+            $preview = $this->publication->preview($request->user(), $data['currentContext'], $fields);
+        } catch (ValidationException $exception) {
+            return redirect($this->editUrl($draft, $saved))->withErrors($exception->errors());
+        }
         $request->session()->put(self::DRAFT.'.fingerprint', $preview['fingerprint']);
         $data['filters'] = $saved['filters'];
 
@@ -107,6 +130,7 @@ final class AnnouncementPublicationController extends Controller
             'draft' => $draft, 'fields' => $fields, 'targets' => $preview['targets'],
             'total' => count($preview['recipients']), 'fingerprint' => $preview['fingerprint'],
             'obligationTotal' => count($preview['obligations']), 'revision' => $saved['revision'] ?? null,
+            'attachments' => $preview['attachments'], 'editRoute' => $this->editUrl($draft, $saved),
         ]);
     }
 
@@ -126,7 +150,11 @@ final class AnnouncementPublicationController extends Controller
             return redirect()->route('announcements.preview', ['draft' => $draft])->with('audience_changed', true);
         }
         $revision = $saved['revision'] ?? null;
-        $notice = $this->publication->publish($actor, $context, $draft, $saved['fields'], $reviewed, $revision);
+        try {
+            $notice = $this->publication->publish($actor, $context, $draft, $saved['fields'], $reviewed, $revision);
+        } catch (ValidationException $exception) {
+            return redirect($this->editUrl($draft, $saved))->withErrors($exception->errors());
+        }
         if ($notice === null) {
             return redirect()->route('announcements.preview', ['draft' => $draft])->with('audience_changed', true);
         }
@@ -137,12 +165,12 @@ final class AnnouncementPublicationController extends Controller
         $this->outbox->deliver($notice->versions()->where('publication_key', $draft)->firstOrFail()->id);
 
         return redirect()->route('announcements.published.show', ['announcement' => $notice->public_id] + ($revision ? $saved['filters'] : []))
-            ->with('status', $revision ? 'Nova versão do aviso publicada.' : 'Aviso publicado.');
+            ->with('status', $revision ? 'Nova versão publicada.' : 'Publicação enviada ao mural.');
     }
 
     public function published(Request $request): View
     {
-        $data = $this->page($request, 'Meus avisos publicados');
+        $data = $this->page($request, 'Minhas publicações');
         $announcements = Announcement::publishedBy($request->user()->id, $data['currentContext']->id)->outsideMinutes()
             ->with('currentVersion')->latest('id')->simplePaginate(18);
 
@@ -163,9 +191,11 @@ final class AnnouncementPublicationController extends Controller
 
         $obligations = $version->obligations()->count();
         $confirmed = $version->obligations()->whereHas('receipts')->count();
+        $attachments = $version->number === $current
+            ? $this->attachments->visible($request->user(), $data['currentContext'], $version) : collect();
 
         return view('announcements.publication-details', $data + compact('notice', 'version', 'versions', 'current',
-            'total', 'delivered', 'suppressed', 'obligations', 'confirmed'));
+            'total', 'delivered', 'suppressed', 'obligations', 'confirmed', 'attachments'));
     }
 
     private function owned(Request $request, AccessContext $context, string $id): Announcement
@@ -181,6 +211,15 @@ final class AnnouncementPublicationController extends Controller
         return $saved;
     }
 
+    private function editUrl(string $draft, array $saved): string
+    {
+        $parameters = ['edit' => $draft] + $saved['filters'];
+
+        return isset($saved['revision'])
+            ? route('announcements.revise', ['announcement' => $saved['revision']['announcement']] + $parameters)
+            : route('announcements.create', $parameters);
+    }
+
     private function page(Request $request, string $title): array
     {
         $data = $this->pages->data($request, $title, 'announcements');
@@ -188,6 +227,10 @@ final class AnnouncementPublicationController extends Controller
         $priority = $request->query('priority');
         if (is_string($priority) && Priority::tryFrom($priority)) {
             $data['filters']['priority'] = $priority;
+        }
+        $kind = $request->query('kind');
+        if (is_string($kind) && AnnouncementKind::tryFrom($kind)) {
+            $data['filters']['kind'] = $kind;
         }
 
         return $data;

@@ -77,7 +77,12 @@
 }
 .announcement-choice:hover, .announcement-choice:focus-within { background: var(--color-primary-soft); }
 .announcement-choice input { flex: 0 0 auto; width: 18px; height: 18px; accent-color: var(--color-primary); }
+.announcement-choice small { display: block; }
 .announcement-targets { padding-inline-start: var(--space-6); overflow-wrap: anywhere; }
+.announcement-attachments { display: grid; gap: var(--space-3); list-style: none; padding: 0; margin: 0; }
+.announcement-attachments li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); overflow-wrap: anywhere; }
+.announcement-attachments li > div { flex: 1 1 12rem; min-width: 0; }
+.announcement-attachments li > .button { white-space: nowrap; }
 .announcement-bell-count {
     position: absolute;
     inset-block-start: 0;
