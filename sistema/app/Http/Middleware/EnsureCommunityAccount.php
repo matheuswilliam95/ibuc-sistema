@@ -15,7 +15,7 @@ final class EnsureCommunityAccount
     public function handle(Request $request, Closure $next): Response
     {
         $actor = $request->user();
-        // T07's simulated identities remain available only within the loopback demo guard.
+        // T07's simulated identities are restricted by the evaluation middleware.
         if (! $actor || array_key_exists($actor->demo_code ?? '', DemoAccounts::NAMES)) {
             return $next($request);
         }

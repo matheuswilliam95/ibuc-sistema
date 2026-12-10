@@ -10,6 +10,7 @@ use App\Models\LocalUnit;
 use App\Models\ModuleOffering;
 use App\Models\PedagogicalRule;
 use App\Models\Region;
+use App\Support\EvaluationEnvironment;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -19,11 +20,11 @@ class StructureDemoSeeder extends Seeder
     public function run(): void
     {
         $connection = config('database.default');
-        if (! app()->environment(['local', 'testing']) || DB::getDriverName() !== 'pgsql'
+        if (! EvaluationEnvironment::enabled() || DB::getDriverName() !== 'pgsql'
             || ! in_array(config("database.connections.$connection.host"), ['127.0.0.1', '::1', 'localhost'], true)
             || ! in_array(config("database.connections.$connection.url"), [null, ''], true)
             || ! in_array(DB::selectOne('select current_database() as name')->name, ['ibuc_structure_demo', 'ibuc_structure_test'], true)) {
-            throw new RuntimeException('Dados fictícios somente nas bases PostgreSQL locais dedicadas à estrutura.');
+            throw new RuntimeException('Dados fictícios somente nas bases PostgreSQL dedicadas à avaliação.');
         }
 
         DB::transaction(function () {

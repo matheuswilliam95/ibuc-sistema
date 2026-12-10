@@ -9,10 +9,11 @@ use App\Http\Controllers\StructureController;
 use App\Http\Middleware\EnsureCommunityAccount;
 use App\Http\Middleware\EnsureStructureDemo;
 use App\Http\Middleware\RequireAccessContext;
+use App\Support\EvaluationEnvironment;
 use App\Support\JourneyPreview;
 use Illuminate\Support\Facades\Route;
 
-if (app()->environment(['local', 'testing'])) {
+if (EvaluationEnvironment::enabled()) {
     Route::redirect('/', '/identidade-visual');
     Route::view('/identidade-visual', 'design-system')->name('design-system');
     Route::get('/jornadas', fn () => view('journeys', ['preview' => JourneyPreview::data()]))->name('journeys');

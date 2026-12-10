@@ -3,6 +3,7 @@
 namespace App\Accounts;
 
 use App\Models\AccountLink;
+use App\Support\EvaluationEnvironment;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,7 @@ final class LocalAccountMailbox
 {
     public function deliver(AccountLink $link, #[\SensitiveParameter] string $token): void
     {
-        abort_unless(config('accounts.demo_enabled') && app()->environment(['local', 'testing'])
+        abort_unless(config('accounts.demo_enabled') && EvaluationEnvironment::enabled()
             && str_ends_with($link->recipient, '@example.invalid'), 404);
         DB::table('account_demo_mail')->insert(['link_id' => $link->id, 'ciphertext' => Crypt::encryptString($token)]);
     }
