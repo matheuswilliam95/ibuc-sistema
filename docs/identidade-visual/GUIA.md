@@ -11,7 +11,7 @@ Set-Location -LiteralPath sistema
 php artisan serve --host=127.0.0.1 --port=8000 --no-reload
 ```
 
-Na instalação local, a raiz leva à página de componentes. Na homologação, a raiz leva à entrada do IBUC após a autenticação do ambiente. [Identidade visual local](http://127.0.0.1:8000/identidade-visual) · [Entrada em homologação](https://ibuc.vitrineshow.com/)
+Na instalação local, a raiz leva à página de componentes. Na homologação, o primeiro formulário usa o visual do IBUC e recebe as credenciais do ambiente. A entrada com e-mail da conta vem em seguida. [Identidade visual local](http://127.0.0.1:8000/identidade-visual) · [Entrada em homologação](https://ibuc.vitrineshow.com/)
 
 Os exemplos funcionam no navegador sem cadastro ou banco. Nenhum formulário envia dados ou persiste preferências. O estado da prévia é descartado ao recarregar.
 
