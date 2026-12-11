@@ -11,7 +11,7 @@ Set-Location -LiteralPath sistema
 php artisan serve --host=127.0.0.1 --port=8000 --no-reload
 ```
 
-Abra [a identidade visual](http://127.0.0.1:8000/identidade-visual). A raiz do aplicativo leva à mesma página. As rotas de demonstração só são registradas nos ambientes `local` e `testing`.
+Na instalação local, a raiz leva à página de componentes. Na homologação, a raiz leva à entrada do IBUC após a autenticação do ambiente. [Identidade visual local](http://127.0.0.1:8000/identidade-visual) · [Entrada em homologação](https://ibuc.vitrineshow.com/)
 
 Os exemplos funcionam no navegador sem cadastro ou banco. Nenhum formulário envia dados ou persiste preferências. O estado da prévia é descartado ao recarregar.
 
@@ -26,6 +26,14 @@ O verde dá consistência às ações; fundos claros e quentes deixam a leitura 
 O logotipo em `sistema/public/brand/ibuc-original.png` é o arquivo original incorporado à ficha de identificação da equipe Caravelas, sem redesenho. A ilustração `caminho.svg` é um elemento decorativo desta proposta, separado da marca. Substitua o logotipo por um arquivo oficial de maior resolução quando ele estiver disponível, preservando a proporção.
 
 A fonte Manrope é hospedada junto à aplicação. A licença está em `sistema/resources/fonts/OFL-Manrope.txt`; a prévia não depende de serviços externos de fontes.
+
+### Página de entrada
+
+O login reúne o logotipo original, o cabeçalho com o gradiente suave e os campos com ícones da biblioteca. A ação de mostrar a senha fica dentro do campo. Recuperação e convite abrem suas próprias telas. No celular, o formulário aparece primeiro e a ilustração segue abaixo.
+
+A cena de estudo bíblico foi criada com o ImageGen integrado e publicada no formato WebP em `sistema/public/brand/entrada-estudo-biblico.webp`. O prompt usado na geração foi o seguinte.
+
+> Asset para a lateral da tela de login de um instituto de ensino bíblico brasileiro. Ilustração editorial digital vertical em proporção aproximada 4:5, com pintura fosca, leve textura de papel e formas orgânicas elegantes. Uma professora e três crianças de diferentes tons de pele aprendem ao redor de uma mesa, olhando com interesse para a Bíblia aberta no centro, com marcador coral e páginas creme de traços discretos. Personagens expressivos, fictícios e estilizados. Luz quente entrando pela janela de uma sala acolhedora, silhuetas suaves de folhas e detalhes simples de sala de estudo. Paleta de verde-floresta #20372C, verde #326748, lima suave #D9EC9A e creme, com toques contidos de coral e azul. Concentre os rostos e o livro no centro e nos dois terços superiores; o último quarto da imagem se dissolve suavemente em verde-floresta escuro e calmo para receber texto HTML depois. Composição cheia, alegre, refinada e apropriada para famílias, sem palavras, sem letras legíveis, sem logotipo, sem marca d'água, sem interface ou texto sobreposto.
 
 | Papel | Valor | Uso |
 |---|---|---|

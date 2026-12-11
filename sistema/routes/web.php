@@ -14,7 +14,7 @@ use App\Support\JourneyPreview;
 use Illuminate\Support\Facades\Route;
 
 if (EvaluationEnvironment::enabled()) {
-    Route::redirect('/', '/identidade-visual');
+    Route::get('/', fn () => redirect()->route(app()->environment('homologation') ? 'pwa.start' : 'design-system'));
     Route::view('/identidade-visual', 'design-system')->name('design-system');
     Route::get('/jornadas', fn () => view('journeys', ['preview' => JourneyPreview::data()]))->name('journeys');
     require __DIR__.'/accounts.php';

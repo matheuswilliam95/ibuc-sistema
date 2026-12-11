@@ -1,6 +1,7 @@
-import { all, one, initDialogs } from './ui';
+import { all, one, initDialogs, initPasswordToggles } from './ui';
 
 initDialogs();
+initPasswordToggles();
 all('a[href^="#"]').forEach((link) => link.addEventListener('click', () => {
     link.closest('dialog')?.close();
 }));

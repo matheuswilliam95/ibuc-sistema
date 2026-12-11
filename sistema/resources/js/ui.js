@@ -2,6 +2,21 @@ export const one = (selector, root = document) => root.querySelector(selector);
 export const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 let toastTimeout;
 
+export function initPasswordToggles() {
+    all('[data-password-toggle]').forEach((button) => {
+        const password = document.getElementById(button.getAttribute('aria-controls'));
+        if (password?.type !== 'password') return;
+
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            const showPassword = password.type === 'password';
+            password.type = showPassword ? 'text' : 'password';
+            button.textContent = showPassword ? 'Ocultar' : 'Mostrar';
+            button.setAttribute('aria-label', showPassword ? 'Ocultar senha' : 'Mostrar senha');
+        });
+    });
+}
+
 export function notify(message) {
     const toast = one('#toast');
     if (!toast) return;

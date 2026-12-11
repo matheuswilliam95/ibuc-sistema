@@ -33,8 +33,14 @@ final class HomologationAccessTest extends TestCase
         $this->withServerVariables(['IBUC_HOMOLOGATION_AUTHORIZED' => '1', 'REMOTE_ADDR' => '192.0.2.27']);
         $this->get('http://ibuc.example/app')->assertNotFound();
         $this->get('https://other.example/app')->assertNotFound();
+        $this->get('https://ibuc.example/')->assertRedirect(route('pwa.start'));
         $this->get('https://ibuc.example/app')->assertRedirect(route('accounts.login'));
-        $this->get('https://ibuc.example/conta/entrar')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get('https://ibuc.example/conta/entrar')->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('brand/entrada-estudo-biblico.webp', false)
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee(route('accounts.forgot'), false)
+            ->assertSee(route('accounts.invitation'), false);
 
         config(['app.debug' => true]);
         $this->get('https://ibuc.example/app')->assertNotFound();
