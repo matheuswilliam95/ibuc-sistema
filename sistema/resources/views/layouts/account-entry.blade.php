@@ -1,5 +1,16 @@
 @extends('layouts.account', ['title' => $title])
 
+@php
+    $illustration = asset('brand/entrada-estudo-biblico');
+    $illustrationSrcset = "{$illustration}-480.avif 480w, {$illustration}-768.avif 768w, {$illustration}-1122.avif 1122w";
+    $illustrationSizes = '(max-width: 486px) calc(100vw - 32px), (max-width: 800px) 454px, 640px';
+@endphp
+
+@push('account-head')
+    <link rel="preload" as="image" type="image/avif" imagesrcset="{{ $illustrationSrcset }}"
+        imagesizes="{{ $illustrationSizes }}" fetchpriority="high">
+@endpush
+
 @section('account-body-class', 'login-page')
 
 @section('account-body')
@@ -23,7 +34,10 @@
         </div>
 
         <aside class="login-story">
-            <img src="{{ asset('brand/entrada-estudo-biblico.webp') }}" width="1122" height="1402" alt="" decoding="async">
+            <picture>
+                <source type="image/avif" srcset="{{ $illustrationSrcset }}" sizes="{{ $illustrationSizes }}">
+                <img src="{{ $illustration }}.webp?v=2" width="1122" height="1402" alt="" decoding="async" fetchpriority="high">
+            </picture>
             <div class="login-story-copy">
                 <p class="login-story-title">Aprender a Bíblia, <span>crescer juntos.</span></p>
                 <p>Ensino bíblico para crianças e adolescentes.</p>

@@ -9,6 +9,7 @@
     <title>{{ $title }} · IBUC</title>
     <link rel="icon" type="image/png" href="{{ asset('brand/ibuc-original.png') }}">
     @vite(['resources/css/app.css', 'resources/js/structure.js'])
+    @stack('account-head')
 </head>
 <body class="account-page @yield('account-body-class')" @if(auth()->check()) data-ibuc-private @endif>
     <a href="#conteudo" class="skip-link">Ir para o conteúdo</a>

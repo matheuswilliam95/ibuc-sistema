@@ -71,6 +71,7 @@ final class HomologationAccessTest extends TestCase
             file_put_contents($file, 'avaliacao-teste:'.password_hash($password, PASSWORD_BCRYPT, ['cost' => 4])."\n");
 
             $this->get($form)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+                ->assertSee('brand/entrada-estudo-biblico-480.avif', false)
                 ->assertSee('brand/entrada-estudo-biblico.webp', false)->assertSee('Acessar homologação');
             $this->get('http://ibuc.example/homologacao/entrar')->assertNotFound();
             $this->get('https://other.example/homologacao/entrar')->assertNotFound();
