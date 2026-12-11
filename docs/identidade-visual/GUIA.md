@@ -27,14 +27,6 @@ O logotipo em `sistema/public/brand/ibuc-original.png` é o arquivo original inc
 
 A fonte Manrope é hospedada junto à aplicação. A licença está em `sistema/resources/fonts/OFL-Manrope.txt`; a prévia não depende de serviços externos de fontes.
 
-### Página de entrada
-
-O login reúne o logotipo original, o cabeçalho com o gradiente suave e os campos com ícones da biblioteca. A ação de mostrar a senha fica dentro do campo. Recuperação e convite abrem suas próprias telas. No celular, o formulário aparece primeiro e a ilustração segue abaixo.
-
-A cena de estudo bíblico foi criada com o ImageGen integrado e publicada no formato WebP em `sistema/public/brand/entrada-estudo-biblico.webp`. O prompt usado na geração foi o seguinte.
-
-> Asset para a lateral da tela de login de um instituto de ensino bíblico brasileiro. Ilustração editorial digital vertical em proporção aproximada 4:5, com pintura fosca, leve textura de papel e formas orgânicas elegantes. Uma professora e três crianças de diferentes tons de pele aprendem ao redor de uma mesa, olhando com interesse para a Bíblia aberta no centro, com marcador coral e páginas creme de traços discretos. Personagens expressivos, fictícios e estilizados. Luz quente entrando pela janela de uma sala acolhedora, silhuetas suaves de folhas e detalhes simples de sala de estudo. Paleta de verde-floresta #20372C, verde #326748, lima suave #D9EC9A e creme, com toques contidos de coral e azul. Concentre os rostos e o livro no centro e nos dois terços superiores; o último quarto da imagem se dissolve suavemente em verde-floresta escuro e calmo para receber texto HTML depois. Composição cheia, alegre, refinada e apropriada para famílias, sem palavras, sem letras legíveis, sem logotipo, sem marca d'água, sem interface ou texto sobreposto.
-
 | Papel | Valor | Uso |
 |---|---|---|
 | Ação principal | `#326748` | Botão principal, foco e indicação positiva |
@@ -176,6 +168,14 @@ Use `icon="nome-do-icone"` para escolher outro símbolo da biblioteca e `:icon="
 | `resources/js/app.js` | Interações locais da demonstração |
 | `resources/js/ui.js` | Diálogos, retorno de foco e notificações compartilhados |
 | `resources/js/journeys.js` e `journey-state.js` | Composição e regras temporárias das três jornadas |
+
+## Página de entrada
+
+O login reúne o logotipo original, o cabeçalho com o gradiente suave e os campos com ícones da biblioteca. A ação de mostrar a senha fica dentro do campo. Recuperação e convite abrem suas próprias telas. No celular, o formulário aparece primeiro e a ilustração segue abaixo.
+
+A cena de estudo bíblico foi criada com o ImageGen integrado e publicada no formato WebP em `sistema/public/brand/entrada-estudo-biblico.webp`. O prompt usado na geração foi o seguinte.
+
+> Asset para a lateral da tela de login de um instituto de ensino bíblico brasileiro. Ilustração editorial digital vertical em proporção aproximada 4:5, com pintura fosca, leve textura de papel e formas orgânicas elegantes. Uma professora e três crianças de diferentes tons de pele aprendem ao redor de uma mesa, olhando com interesse para a Bíblia aberta no centro, com marcador coral e páginas creme de traços discretos. Personagens expressivos, fictícios e estilizados. Luz quente entrando pela janela de uma sala acolhedora, silhuetas suaves de folhas e detalhes simples de sala de estudo. Paleta de verde-floresta #20372C, verde #326748, lima suave #D9EC9A e creme, com toques contidos de coral e azul. Concentre os rostos e o livro no centro e nos dois terços superiores; o último quarto da imagem se dissolve suavemente em verde-floresta escuro e calmo para receber texto HTML depois. Composição cheia, alegre, refinada e apropriada para famílias, sem palavras, sem letras legíveis, sem logotipo, sem marca d'água, sem interface ou texto sobreposto.
 
 ## Avaliar a proposta
 
