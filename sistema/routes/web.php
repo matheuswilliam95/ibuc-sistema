@@ -4,9 +4,11 @@ use App\Actions\Structure\CreateStructureRecord;
 use App\Http\Controllers\AccessContextController;
 use App\Http\Controllers\AssignmentsController;
 use App\Http\Controllers\CommunityHomeController;
+use App\Http\Controllers\HomologationLoginController;
 use App\Http\Controllers\ProtectedPeopleController;
 use App\Http\Controllers\StructureController;
 use App\Http\Middleware\EnsureCommunityAccount;
+use App\Http\Middleware\EnsureHomologationAccess;
 use App\Http\Middleware\EnsureStructureDemo;
 use App\Http\Middleware\RequireAccessContext;
 use App\Support\EvaluationEnvironment;
@@ -14,6 +16,11 @@ use App\Support\JourneyPreview;
 use Illuminate\Support\Facades\Route;
 
 if (EvaluationEnvironment::enabled()) {
+    Route::withoutMiddleware(EnsureHomologationAccess::class)->group(function (): void {
+        Route::get('/homologacao/entrar', [HomologationLoginController::class, 'show'])->name('homologation.login');
+        Route::post('/homologacao/entrar', [HomologationLoginController::class, 'enter'])
+            ->middleware('throttle:8,1,ibuc-homologation')->name('homologation.enter');
+    });
     Route::get('/', fn () => redirect()->route(app()->environment('homologation') ? 'pwa.start' : 'design-system'));
     Route::view('/identidade-visual', 'design-system')->name('design-system');
     Route::get('/jornadas', fn () => view('journeys', ['preview' => JourneyPreview::data()]))->name('journeys');

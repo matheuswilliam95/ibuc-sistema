@@ -21,9 +21,13 @@ final class EvaluationEnvironment
             return in_array($request->ip(), ['127.0.0.1', '::1'], true);
         }
 
-        return self::enabled() && $request->isSecure()
-            && $request->getSchemeAndHttpHost() === config('structure.homologation_origin')
-            && $request->server('IBUC_HOMOLOGATION_AUTHORIZED') === '1';
+        return self::isHomologationOrigin($request) && $request->server('IBUC_HOMOLOGATION_AUTHORIZED') === '1';
+    }
+
+    public static function isHomologationOrigin(Request $request): bool
+    {
+        return app()->environment('homologation') && self::enabled() && $request->isSecure()
+            && $request->getSchemeAndHttpHost() === config('structure.homologation_origin');
     }
 
     private static function local(): bool

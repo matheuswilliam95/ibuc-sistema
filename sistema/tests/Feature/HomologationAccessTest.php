@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Accounts\HomologationAccess;
 use Tests\TestCase;
 
 final class HomologationAccessTest extends TestCase
@@ -55,5 +56,52 @@ final class HomologationAccessTest extends TestCase
         $this->withServerVariables([]);
         $this->get('https://ibuc.example/manifest.webmanifest')->assertOk();
         $this->get('https://ibuc.example/sem-conexao')->assertOk()->assertHeader('X-IBUC-Offline', 'public');
+    }
+
+    public function test_the_branded_form_requires_valid_credentials_and_a_verified_cookie_at_nginx(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'ibuc-access-');
+        $form = 'https://ibuc.example/homologacao/entrar';
+        $verification = 'https://ibuc.example/homologacao/verificar';
+        $password = 'senha-ficticia-de-homologacao';
+        $csrf = 'token-csrf-de-teste';
+
+        try {
+            config(['structure.homologation_htpasswd' => $file]);
+            file_put_contents($file, 'avaliacao-teste:'.password_hash($password, PASSWORD_BCRYPT, ['cost' => 4])."\n");
+
+            $this->get($form)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+                ->assertSee('brand/entrada-estudo-biblico.webp', false)->assertSee('Acessar homologação');
+            $this->get('http://ibuc.example/homologacao/entrar')->assertNotFound();
+            $this->get('https://other.example/homologacao/entrar')->assertNotFound();
+            $this->post($form, ['homologation_user' => 'avaliacao-teste', 'homologation_password' => $password])->assertStatus(419);
+            $this->withSession(['_token' => $csrf])->from($form)
+                ->post($form, ['_token' => $csrf, 'homologation_user' => 'avaliacao-teste', 'homologation_password' => 'senha-incorreta'])
+                ->assertRedirect($form)->assertSessionHasErrors('homologation_password')
+                ->assertSessionMissing('_old_input.homologation_password')->assertCookieMissing(HomologationAccess::COOKIE);
+
+            $response = $this->post($form, ['_token' => $csrf, 'homologation_user' => 'avaliacao-teste', 'homologation_password' => $password]);
+            $response->assertRedirect(route('accounts.login'))->assertCookie(HomologationAccess::COOKIE, encrypted: false);
+            $cookie = $response->getCookie(HomologationAccess::COOKIE, decrypt: false);
+            $this->assertTrue($cookie->isSecure());
+            $this->assertTrue($cookie->isHttpOnly());
+            $this->assertSame('lax', $cookie->getSameSite());
+
+            $this->withUnencryptedCookie(HomologationAccess::COOKIE, $cookie->getValue());
+            $this->get($verification, ['Ibuc-Homologation-Check' => '1'])->assertNotFound();
+            $this->get('https://ibuc.example/conta/entrar')->assertNotFound();
+            $this->withServerVariables(['IBUC_HOMOLOGATION_CHECK' => '1']);
+            $this->get($verification)->assertNoContent();
+
+            $this->travel(9)->hours();
+            $this->get($verification)->assertUnauthorized();
+            $this->travelBack();
+
+            file_put_contents($file, 'avaliacao-teste:'.password_hash('senha-ficticia-renovada', PASSWORD_BCRYPT, ['cost' => 4])."\n");
+            $this->get($verification)->assertUnauthorized();
+            $this->withUnencryptedCookie(HomologationAccess::COOKIE, 'cookie-invalido')->get($verification)->assertUnauthorized();
+        } finally {
+            unlink($file);
+        }
     }
 }
