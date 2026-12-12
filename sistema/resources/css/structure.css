@@ -74,8 +74,8 @@
 .structure-record-empty-content { display: grid; justify-items: start; gap: var(--space-2); }
 .structure-record-empty-content p { max-width: 48ch; color: var(--color-muted); }
 .structure-record-empty .button, .structure-record-footer .button { max-width: 100%; white-space: normal; text-align: center; }
-.structure-classroom-status { margin-inline-start: auto; align-self: start; }
-.structure-classroom-scope {
+.structure-record-status { margin-inline-start: auto; align-self: start; }
+.structure-record-scope {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -83,10 +83,10 @@
     font-size: var(--font-size-sm);
     font-weight: 650;
 }
-.structure-classroom-scope .icon { flex-shrink: 0; }
-.structure-classroom-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.structure-classroom-offering { grid-column: 1 / -1; }
-.structure-classroom-form-help { display: grid; justify-items: start; gap: var(--space-2); }
+.structure-record-scope .icon { flex-shrink: 0; }
+.structure-record-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.structure-record-full-detail { grid-column: 1 / -1; }
+.structure-form-help { display: grid; justify-items: start; gap: var(--space-2); }
 .structure-registration-choice {
     position: relative;
     display: grid;

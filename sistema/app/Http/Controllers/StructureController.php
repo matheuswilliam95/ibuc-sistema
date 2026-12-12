@@ -131,10 +131,11 @@ final class StructureController extends Controller
         $status = match ($type) {
             'unit' => 'Núcleo cadastrado em '.$region->name.'.',
             'classroom' => 'Turma cadastrada com sucesso.',
+            'offering' => 'Oferta cadastrada em rascunho.',
             default => 'Cadastro salvo no banco local. A configuração pedagógica permanece em rascunho.',
         };
         $destination = ['region' => $type === 'region' ? $record->id : $region->id];
-        if ($type === 'classroom' && $request->filled('classroom_unit_id')) {
+        if ($type === 'offering' || ($type === 'classroom' && $request->filled('classroom_unit_id'))) {
             $destination['unit'] = $record->local_unit_id;
         }
 
