@@ -70,7 +70,7 @@
             'title' => 'Novo cadastro',
             'illustration' => 'rule',
             'summary' => 'Escolha o que deseja adicionar à estrutura.',
-            'action' => 'Escolher cadastro',
+            'action' => 'Escolher tipo',
             'help' => [
                 'title' => 'Como começo um cadastro?',
                 'description' => 'Escolha entre os tipos permitidos para o seu contexto. Cada opção abre um formulário próprio.',

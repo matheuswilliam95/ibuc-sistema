@@ -308,7 +308,8 @@ class StructureTest extends PostgresTestCase
             ->assertDontSee('Ambiente local de demonstração')
             ->assertDontSee('data-preview-person', false)
             ->assertSee('2 núcleos')
-            ->assertSee('1 edição');
+            ->assertSee('1 edição')
+            ->assertSee('Escolher tipo');
 
         foreach ([
             'units' => ['structure.units', 'unit'],
