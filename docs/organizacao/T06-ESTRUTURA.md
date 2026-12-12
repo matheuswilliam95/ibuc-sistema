@@ -24,6 +24,8 @@ Em **Núcleos**, o seletor em verde-lima identifica a regional. Cada cartão mos
 
 Em **Turmas**, os seletores da regional e do núcleo ficam em destaque. Os cartões usam o padrão de **Núcleos** e identificam regional, núcleo, nível, edição, oferta, período e capacidade. A busca continua limitada à regional autorizada. Em **Nova turma**, o núcleo escolhido na lista vem selecionado e filtra as ofertas. O cadastro também orienta o caminho quando ainda falta uma oferta. Salvar mantém a regional e o núcleo na listagem, e cancelar retorna aos filtros de origem.
 
+Em **Ofertas**, cada cartão mostra o módulo planejado, o núcleo, o período previsto e o total de vagas para as turmas. **Nova oferta** mantém em destaque a regional e o núcleo escolhido na lista. Para criar uma oferta, a edição do currículo precisa ter um módulo e um regulamento cadastrados. Após salvar o rascunho, use a oferta para vincular as turmas do período.
+
 Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento, oferta e turma. Eles enviam ao Laravel, validam no servidor e persistem no PostgreSQL. Recarregar a página preserva os registros. As prévias `/identidade-visual` e `/jornadas` continuam usando seus próprios exemplos; a T06 não converte ciência, chamada ou entrega da T04 em operações reais.
 
 Os componentes `x-ui.*`, ícones e gradientes suaves foram reutilizados. O seletor compartilhado agora também aceita erro e o associa ao campo. Os campos mantêm 16 px; rótulos/botões, 14 px; apoio, pelo menos 12 px. No celular há acesso direto a “Novo cadastro”, navegação em janela e uma coluna de conteúdo.

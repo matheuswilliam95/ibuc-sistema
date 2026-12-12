@@ -11,6 +11,12 @@
         <x-ui.input name="code" label="Código da turma" icon="hash" placeholder="Ex. SEMENTES-N1" autocapitalize="characters" spellcheck="false"
             hint="Use um código único nesta oferta. Comece com uma letra ou número e use letras sem acento, números, hífen ou sublinhado."
             :value="old('code')" :error="$errors->first('code')" maxlength="40" required />
+        @elseif($formType === 'offering')
+        <x-ui.input name="name" label="Nome da oferta" icon="calendar" placeholder="Ex. Histórias de Jesus · março a maio"
+            hint="Dê um nome que ajude a reconhecer o módulo e o período." :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
+        <x-ui.input name="code" label="Código da oferta" icon="hash" placeholder="Ex. HISTORIAS-MAR-MAI" autocapitalize="characters" spellcheck="false"
+            hint="Escolha um código único no núcleo. Comece com uma letra ou número e use letras sem acento, números, hífen ou sublinhado."
+            :value="old('code')" :error="$errors->first('code')" maxlength="40" required />
         @elseif($formType !== 'rule')
         <x-ui.input name="name" label="Nome" :icon="match($formType) { 'region' => 'building', 'level' => 'users', default => 'book' }" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
         <x-ui.input name="code" label="Código" :value="old('code')" :error="$errors->first('code')" hint="Identificação curta, com letras sem acentos e números. Ex.: SEMENTES-N1." maxlength="40" icon="hash" required />
@@ -51,15 +57,24 @@
             <x-ui.input name="starts_on" label="Início previsto" type="date" :value="old('starts_on')" :error="$errors->first('starts_on')" required />
             <x-ui.input name="ends_on" label="Fim previsto" type="date" :value="old('ends_on')" :error="$errors->first('ends_on')" required />
         </div>
-        <p class="structure-form-hint">Fuso herdado da regional: {{ $region?->timezone }}. As datas não registram início efetivo.</p>
+        <p class="structure-form-hint">As datas previstas seguem o fuso da regional ({{ $region->timezone }}).</p>
         @endif
 
         @if(in_array($formType, ['offering', 'classroom']))
-        <x-ui.input name="capacity" label="Capacidade proposta" type="number" min="1" max="10000" :value="old('capacity')" :error="$errors->first('capacity')" required />
+        <x-ui.input name="capacity" :label="$formType === 'offering' ? 'Total de vagas planejadas' : 'Capacidade proposta'" type="number" min="1" max="10000"
+            :hint="$formType === 'offering' ? 'Some as vagas que serão distribuídas entre as turmas da oferta.' : null"
+            :value="old('capacity')" :error="$errors->first('capacity')" required />
         @endif
-        @if(in_array($formType, ['unit', 'classroom'], true))
+        @if(in_array($formType, ['unit', 'classroom', 'offering'], true))
+            @php
+                $canSave = match($formType) {
+                    'classroom' => $offerings->isNotEmpty(),
+                    'offering' => $units->isNotEmpty() && $offeringEditions->isNotEmpty(),
+                    default => true,
+                };
+            @endphp
             <div class="structure-record-actions">
-                <x-ui.button type="submit" icon="check" :disabled="$formType === 'classroom' && $offerings->isEmpty()">Salvar {{ mb_strtolower($formLabels[$formType]) }}</x-ui.button>
+                <x-ui.button type="submit" icon="check" :disabled="!$canSave">Salvar {{ mb_strtolower($formLabels[$formType]) }}</x-ui.button>
                 <x-ui.button :href="$backUrl" variant="secondary">Cancelar e voltar</x-ui.button>
             </div>
         @else

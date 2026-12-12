@@ -122,6 +122,9 @@ final class CreateStructureRecord
             if ($type === 'classroom' && $sqlState === '23505' && str_contains($exception->errorInfo[2] ?? '', 'classrooms_module_offering_id_code_unique')) {
                 throw ValidationException::withMessages(['code' => 'Já existe uma turma com esse código nesta oferta. Informe outro código.']);
             }
+            if ($type === 'offering' && $sqlState === '23505' && str_contains($exception->errorInfo[2] ?? '', 'module_offerings_local_unit_id_code_unique')) {
+                throw ValidationException::withMessages(['code' => 'Já existe uma oferta com esse código neste núcleo. Informe outro código.']);
+            }
 
             $message = match ($sqlState) {
                 '23505' => 'Já existe um registro com esse código, versão ou posição neste contexto.',

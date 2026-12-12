@@ -45,16 +45,16 @@
                         <h2 id="classroom-{{ $classroom->id }}-name">{{ $classroom->name }}</h2>
                         <p class="structure-record-code"><span class="sr-only">Código da turma </span>{{ $classroom->code }}</p>
                     </div>
-                    <x-ui.badge class="structure-classroom-status">Rascunho</x-ui.badge>
+                    <x-ui.badge class="structure-record-status">Rascunho</x-ui.badge>
                 </div>
 
-                <p class="structure-classroom-scope">
+                <p class="structure-record-scope">
                     <x-ui.icon name="building" :size="16" /> {{ $classroom->localUnit->name }} · {{ $classroom->region->name }}
                 </p>
-                <dl class="structure-details structure-classroom-details">
+                <dl class="structure-details structure-record-details">
                     <div><dt>Nível</dt><dd>{{ $classroom->level->code }} · {{ $classroom->level->min_age }}–{{ $classroom->level->max_age }} anos</dd></div>
                     <div><dt>Capacidade proposta</dt><dd>{{ $classroom->capacity }} alunos</dd></div>
-                    <div class="structure-classroom-offering"><dt>Oferta</dt><dd>{{ $classroom->offering->name }} · {{ $classroom->offering->module->name }}</dd></div>
+                    <div class="structure-record-full-detail"><dt>Oferta</dt><dd>{{ $classroom->offering->name }} · {{ $classroom->offering->module->name }}</dd></div>
                     <div><dt>Período proposto</dt><dd>{{ $classroom->offering->starts_on->format('d/m/Y') }} a {{ $classroom->offering->ends_on->format('d/m/Y') }}</dd></div>
                     <div><dt>Edição</dt><dd>{{ $classroom->edition->code }} v{{ $classroom->edition->version }}</dd></div>
                 </dl>
