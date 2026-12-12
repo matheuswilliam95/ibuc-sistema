@@ -1,6 +1,6 @@
 # Responsáveis do núcleo
 
-O quadro integra a F1 e está implementado para avaliação local com dados fictícios. O aceite institucional e a operação com cadastros reais dependem da D01. [Roteiro de implementação](../../IMPLEMENTACAO.md#f1).
+O quadro integra a F1 e está disponível na homologação web desde 12/12/2026. O aceite técnico da revisão `3691702` foi executado com dados fictícios. O aceite institucional e a operação com cadastros reais dependem da D01. [Homologação](https://ibuc.vitrineshow.com/app) · [Registro de execução](../../IMPLEMENTACAO.md#retomada).
 
 ## Avaliar o quadro
 
