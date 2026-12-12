@@ -26,7 +26,7 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Para usar a porta 800
 | Operação | Regra |
 | --- | --- |
 | Autoridade | Direção local designa papéis delegáveis dentro do núcleo. Direção regional designa papéis delegáveis dentro da regional. Emissão e aprovação usam conta verificada e MFA. |
-| Convite nominal | Validade de 48 horas, código do núcleo e uso único no canal local da T08. Reemitir para o mesmo endereço e núcleo substitui o convite aberto. Cancelamento e perda da atribuição emissora impedem o aceite. |
+| Convite nominal | Validade de 48 horas, código do núcleo e uso único no canal local da T08. Reemitir o mesmo convite substitui o link da mesma proposta de função, turma e substituição ou do mesmo integrante no quadro do núcleo. Convites de outras funções coexistem. Cancelamento e perda da atribuição emissora impedem o aceite. |
 | Aceite | Para conta nova, o nome vem do convite. Para conta existente, o destinatário autenticado aceita com seu endereço verificado. O cadastro familiar e as credenciais são preservados. |
 | Aprovação | O aceite gera uma atribuição pendente. A direção autorizada confere destinatário, lotação e período e registra a referência da decisão. |
 | Substituição | O titular deve estar vigente na mesma função e lotação. O término é obrigatório e fica dentro da vigência do titular quando houver término definido. A substituição tem atribuição própria, com coexistência no cenário local. |
@@ -35,3 +35,5 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Para usar a porta 800
 Para repetir os testes, execute `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test -Filter StaffInvitationTest`. Os casos cobrem convite e e-mail, conta nova e existente, MFA, escopo, idempotência, cancelamento e perda de acesso em sessão aberta. O formulário foi conferido em 320 e 390 px, com campos de 16 px e ação principal de 48 px.
 
 A caixa entrega somente mensagens fictícias. A autoridade de nomeação, a escolha sobre coexistência em substituições reais e o canal de e-mail do piloto seguem para decisão institucional. A próxima entrega é a **T13**, com auditoria e ensaio de restauração. [Matriz de acesso e proposta D01](../governanca/matriz-de-acesso.md).
+
+O quadro de responsáveis usa este fluxo para enviar convites individuais nos cadastros em casal e para várias funções da mesma pessoa. A aprovação da composição é feita pelo quadro após a conferência de todos os integrantes. [Responsáveis do núcleo](../organizacao/RESPONSAVEIS-DO-NUCLEO.md#avaliar-o-quadro).

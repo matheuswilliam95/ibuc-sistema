@@ -167,7 +167,13 @@ final class AccessControl
             default => $binding->region->name.' · '.$binding->localUnit->name.' · '.$binding->classroom->name,
         };
 
-        return RoleCatalog::LABELS[$binding->role].' · '.$scopeLabel;
+        $label = RoleCatalog::LABELS[$binding->role];
+        if ($binding->role === 'unit_team') {
+            $responsibility = $binding->responsibilityMember->responsibility;
+            $label = $responsibility->area->label().($responsibility->level ? ' · '.$responsibility->level->name : '');
+        }
+
+        return $label.' · '.$scopeLabel;
     }
 
     public function contexts(User $user): array
@@ -212,8 +218,10 @@ final class AccessControl
     {
         $assignments = AccessAssignment::where('user_id', $account->id);
         if ($account->registrationRequest()->exists()) {
-            $assignments->whereHas('staffInvitation', fn (Builder $invite) => $invite
-                ->whereHas('link', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at')));
+            $assignments->where(fn (Builder $professional) => $professional
+                ->whereHas('staffInvitation', fn (Builder $invite) => $invite
+                    ->whereHas('link', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at')))
+                ->orWhereHas('responsibilityMember', fn (Builder $member) => $member->where('user_id', $account->id)));
         }
 
         return $assignments;

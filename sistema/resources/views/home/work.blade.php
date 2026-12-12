@@ -57,7 +57,12 @@
     <section class="panel structure-record">
         <x-ui.form-header title="Atalhos do cargo" icon="grid" />
         <div class="structure-record-actions">
-            <x-ui.button :href="route('calendar.index', ['region' => $region?->id])" variant="secondary" icon="calendar">Abrir agenda</x-ui.button>
+            @if($canReadWorkCalendar)
+                <x-ui.button :href="route('calendar.index', ['region' => $region?->id])" variant="secondary" icon="calendar">Abrir agenda</x-ui.button>
+            @endif
+            @if($responsibilityUnit)
+                <x-ui.button :href="route('responsibilities.index', ['unit' => $responsibilityUnit->id, 'region' => $region->id])" variant="secondary" icon="users">{{ $binding->role === 'unit_team' ? 'Minhas designações' : 'Responsáveis do núcleo' }}</x-ui.button>
+            @endif
             @if($canFollowUp)
                 <x-ui.button :href="route('calendar.followups.index', ['region' => $region?->id])" variant="secondary" icon="users">Acompanhar faltas</x-ui.button>
             @endif

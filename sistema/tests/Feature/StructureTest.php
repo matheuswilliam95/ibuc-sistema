@@ -178,6 +178,8 @@ class StructureTest extends PostgresTestCase
         $meetingMigration = require database_path('migrations/2026_12_10_000017_create_staff_meeting_records.php');
         $materialsMigration = require database_path('migrations/2026_12_10_000018_create_material_orders.php');
         $attachmentsMigration = require database_path('migrations/2026_12_10_000019_add_group_materials_and_announcement_attachments.php');
+        $responsibilitiesMigration = require database_path('migrations/2026_12_12_000020_create_unit_responsibilities.php');
+        $responsibilitiesMigration->down();
         $attachmentsMigration->down();
         $materialsMigration->down();
         $meetingMigration->down();
@@ -220,6 +222,8 @@ class StructureTest extends PostgresTestCase
         $meetingMigration->up();
         $materialsMigration->up();
         $attachmentsMigration->up();
+        $responsibilitiesMigration->up();
+        $this->assertDatabaseCount('unit_responsibilities', 0);
         $this->assertDatabaseCount('calendar_events', 0);
         $this->assertDatabaseCount('classroom_topics', 0);
         $this->assertDatabaseCount('announcement_versions', 0);
@@ -320,6 +324,53 @@ class StructureTest extends PostgresTestCase
         $this->post($store, $input + ['classroom_unit_id' => $unit->id])->assertRedirect(route('structure.classrooms', $context))
             ->assertSessionHas('status', 'Turma cadastrada com sucesso.');
         $this->assertDatabaseHas('classrooms', ['code' => 'TURMA-NOVA', 'local_unit_id' => $unit->id, 'module_offering_id' => $offering->id]);
+    }
+
+    public function test_offering_form_keeps_the_selected_nucleus_and_returns_to_the_saved_nucleus(): void
+    {
+        $this->signInStructureAdmin();
+        [$region] = $this->scenario();
+        $unit = $region->localUnits()->where('code', 'JARDIM')->firstOrFail();
+        $other = $region->localUnits()->where('code', 'PONTE')->firstOrFail();
+        $offering = $unit->offerings()->firstOrFail();
+        $otherOffering = $other->offerings()->firstOrFail();
+        $list = route('structure.offerings', ['region' => $region->id, 'unit' => $unit->id]);
+        $form = route('structure.create', ['type' => 'offering', 'region' => $region->id, 'back' => 'offerings', 'unit' => $unit->id]);
+
+        $this->get($list)->assertOk()->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('structure-context--featured', false)->assertSee('O que é uma oferta?')->assertSee($form)
+            ->assertSee('id="offering-'.$offering->id.'-name"', false)->assertDontSee('id="offering-'.$otherOffering->id.'-name"', false);
+        $this->get($form)->assertOk()->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('Dados da oferta')->assertSee('Núcleo da oferta')->assertSee('Total de vagas planejadas')
+            ->assertSee('O que é uma oferta?')->assertSee($list)
+            ->assertSee('<option value="'.$unit->id.'" selected>'.$unit->name.'</option>', false);
+
+        $input = ['region_id' => $region->id, 'local_unit_id' => $other->id, 'name' => 'Módulo no próximo período',
+            'code' => 'OFERTA-NOVA', 'curriculum_edition_id' => $offering->curriculum_edition_id,
+            'curriculum_module_id' => $offering->curriculum_module_id, 'pedagogical_rule_id' => $offering->pedagogical_rule_id,
+            'starts_on' => '2027-03-01', 'ends_on' => '2027-05-31', 'capacity' => 40];
+
+        $store = route('structure.store', ['type' => 'offering']);
+        $this->from($form)->post($store, $input)->assertRedirect(route('structure.offerings', ['region' => $region->id, 'unit' => $other->id]))
+            ->assertSessionHas('status', 'Oferta cadastrada em rascunho.');
+        $this->assertDatabaseHas('module_offerings', ['code' => 'OFERTA-NOVA', 'local_unit_id' => $other->id, 'capacity' => 40]);
+        $this->from($form)->post($store, $input)->assertRedirect($form)
+            ->assertSessionHasErrors(['code' => 'Já existe uma oferta com esse código neste núcleo. Informe outro código.']);
+    }
+
+    public function test_new_offering_preselects_the_only_nucleus_and_guides_incomplete_curriculum(): void
+    {
+        $this->signInStructureAdmin();
+        $region = $this->createStructure('region', null, ['name' => 'Regional Exemplo', 'code' => 'EXEMPLO', 'timezone' => 'America/Sao_Paulo']);
+        $unit = $this->createStructure('unit', $region, ['name' => 'Núcleo Jardim', 'code' => 'JARDIM']);
+
+        $list = route('structure.offerings', ['region' => $region->id]);
+        $form = route('structure.create', ['type' => 'offering', 'region' => $region->id, 'back' => 'offerings']);
+        $this->get($list)->assertOk()->assertSee('Nenhuma oferta encontrada')->assertSee($form)
+            ->assertSee(asset('brand/cadastros/offering.webp'));
+        $this->get($form)->assertOk()->assertSee('<option value="'.$unit->id.'" selected>'.$unit->name.'</option>', false)
+            ->assertSee('cadastre um módulo e um regulamento na mesma edição')
+            ->assertSee(route('structure.curriculum', ['region' => $region->id]));
     }
 
     public function test_post_rejects_malformed_ids_instead_of_using_another_scope(): void

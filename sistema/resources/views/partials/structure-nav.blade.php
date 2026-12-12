@@ -35,6 +35,7 @@
         </a>
     @endif
     @if($currentContext?->kind === 'assignment')
+    @if($canViewOrganization)
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],
         'units' => ['structure.units', 'Núcleos', 'building'],
@@ -44,14 +45,23 @@
     ] as $key => [$route, $label, $icon])
     <a href="{{ route($route, ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === $key]) @if($pageKey === $key) aria-current="page" @endif><x-ui.icon :name="$icon" /><span>{{ $label }}</span></a>
     @endforeach
+    @endif
+    @if($responsibilityUnit ?? null)
+        <a href="{{ route('responsibilities.index', ['unit' => $responsibilityUnit->id, 'region' => $region?->id]) }}"
+            @class(['nav-link', 'is-active' => $pageKey === 'responsibilities']) @if($pageKey === 'responsibilities') aria-current="page" @endif>
+            <x-ui.icon name="users" /><span>{{ $canViewOrganization ? 'Responsáveis do núcleo' : 'Minhas designações' }}</span>
+        </a>
+    @endif
     @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'students.view'))
         <a href="{{ route('profiles.students.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'students']) @if($pageKey === 'students') aria-current="page" @endif>
             <x-ui.icon name="user" /><span>Alunos</span>
         </a>
     @endif
-    <a href="{{ route('profiles.collaborators.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'collaborators']) @if($pageKey === 'collaborators') aria-current="page" @endif>
-        <x-ui.icon name="users" /><span>Colaboradores</span>
-    </a>
+    @if($canViewOrganization)
+        <a href="{{ route('profiles.collaborators.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'collaborators']) @if($pageKey === 'collaborators') aria-current="page" @endif>
+            <x-ui.icon name="users" /><span>Colaboradores</span>
+        </a>
+    @endif
     @if($canCreateStructure ?? false)
     <a href="{{ route('structure.create.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'create']) @if($pageKey === 'create') aria-current="page" @endif><x-ui.icon name="text" /><span>Novo cadastro</span></a>
     @endif

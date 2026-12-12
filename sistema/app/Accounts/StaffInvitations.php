@@ -13,6 +13,7 @@ use App\Models\AccountLink;
 use App\Models\Classroom;
 use App\Models\LocalUnit;
 use App\Models\StaffInvitation;
+use App\Models\UnitResponsibilityMember;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,19 +40,19 @@ final class StaffInvitations
     {
         $source = $this->source($actor, $context);
 
-        return StaffInvitation::whereIn('role', RoleCatalog::delegates($source->role))
+        return StaffInvitation::whereIn('role', RoleCatalog::delegates($source->role))->whereNull('unit_responsibility_member_id')
             ->whereHas('link', fn (Builder $link) => $link->whereIn('local_unit_id',
                 $this->access->query($actor, $context, LocalUnit::class)->select('id')));
     }
 
-    public function send(User $actor, AccessContext $context, array $fields): StaffInvitation
+    public function send(User $actor, AccessContext $context, array $fields, ?UnitResponsibilityMember $member = null): StaffInvitation
     {
-        return DB::transaction(function () use ($actor, $context, $fields) {
+        return DB::transaction(function () use ($actor, $context, $fields, $member) {
             $this->assignments->serializeChanges();
             $source = $this->source($actor, $context);
             $unit = $this->access->query($actor, $context, LocalUnit::class)->findOrFail($fields['local_unit_id']);
             abort_if($actor->email === $fields['email'], 403);
-            $placement = $this->placement($source, $unit, $fields['role'], $fields['classroom_id'] ?? null);
+            $placement = $this->placement($source, $unit, $fields['role'], $fields['classroom_id'] ?? null, $member);
             $timezone = $unit->region->timezone;
             $starts = Carbon::parse($fields['starts_at'], $timezone);
             $ends = isset($fields['ends_at']) ? Carbon::parse($fields['ends_at'], $timezone) : null;
@@ -59,21 +60,32 @@ final class StaffInvitations
                 throw ValidationException::withMessages(['ends_at' => 'O término deve estar no futuro e ser posterior ao início.']);
             }
             $replacement = isset($fields['replaces_assignment_id']) ? (int) $fields['replaces_assignment_id'] : null;
-            $fingerprint = hash('sha256', json_encode([$source->id, $fields['name'], $fields['email'], $placement,
-                $starts->toIso8601String(), $ends?->toIso8601String(), $replacement], JSON_THROW_ON_ERROR));
+            $payload = [$source->id, $fields['name'], $fields['email'], $placement,
+                $starts->toIso8601String(), $ends?->toIso8601String(), $replacement];
+            if ($member) {
+                $payload[] = $member->id;
+            }
+            $fingerprint = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
             if ($existing = StaffInvitation::where('request_key', $fields['request_key'])->first()) {
                 abort_unless(hash_equals($existing->request_fingerprint, $fingerprint), 409);
 
                 return $existing;
             }
             $this->checkSubstitution($placement, $replacement, $ends);
-            AccountLink::available()->where('purpose', LinkPurpose::StaffInvitation)
-                ->where('local_unit_id', $unit->id)->where('recipient', $fields['email'])->update(['revoked_at' => now()]);
+            $previous = StaffInvitation::where('unit_responsibility_member_id', $member?->id);
+            if (! $member) {
+                $previous->where('role', $fields['role'])->where('classroom_id', $placement['classroom_id'])
+                    ->where('replaces_assignment_id', $replacement);
+            }
+            AccountLink::available()->where('purpose', LinkPurpose::StaffInvitation)->where('local_unit_id', $unit->id)
+                ->where('recipient', $fields['email'])->whereIn('id', $previous->select('account_link_id'))
+                ->update(['revoked_at' => now()]);
             $link = $this->links->issue(LinkPurpose::StaffInvitation, $fields['email'], ['local_unit_id' => $unit->id, 'issued_by' => $actor->id]);
 
             $invite = StaffInvitation::create(['account_link_id' => $link->id, 'issuer_assignment_id' => $source->id, 'classroom_id' => $placement['classroom_id'],
                 'name' => $fields['name'], 'role' => $fields['role'], 'starts_at' => $starts, 'ends_at' => $ends,
-                'replaces_assignment_id' => $replacement, 'request_key' => $fields['request_key'], 'request_fingerprint' => $fingerprint]);
+                'replaces_assignment_id' => $replacement, 'request_key' => $fields['request_key'], 'request_fingerprint' => $fingerprint,
+                'unit_responsibility_member_id' => $member?->id]);
             AuditTrail::record(AuditAction::StaffInvited, $actor->id, $invite->id, $invite->classroom ?? $unit, $context);
 
             return $invite;
@@ -93,7 +105,8 @@ final class StaffInvitations
             $issuer = User::findOrFail($link->issued_by);
             try {
                 $source = $this->source($issuer, new AccessContext($issuer->id, 'assignment', $invite->issuer_assignment_id));
-                $placement = $this->placement($source, $link->localUnit, $invite->role, $invite->classroom_id);
+                $member = $invite->responsibilityMember;
+                $placement = $this->placement($source, $link->localUnit, $invite->role, $invite->classroom_id, $member);
             } catch (HttpException $exception) {
                 if (! in_array($exception->getStatusCode(), [403, 404], true)) {
                     throw $exception;
@@ -118,9 +131,18 @@ final class StaffInvitations
                 $this->links->issue(LinkPurpose::Verification, $account->email, ['user_id' => $account->id]);
             }
             abort_if($account->id === $link->issued_by, 403);
+            if ($member) {
+                $colleagues = $member->responsibility->members()->where('unit_responsibility_members.id', '<>', $member->id);
+                if ($colleagues->whereHas('user', fn (Builder $user) => $user->where(fn (Builder $identity) => $identity
+                    ->whereKey($account->id)->when($account->person_id, fn (Builder $same) => $same->orWhere('person_id', $account->person_id))))->exists()) {
+                    throw $this->unavailable();
+                }
+                $member->update(['user_id' => $account->id]);
+            }
             $assignment = AccessAssignment::create($placement + [
                 'user_id' => $account->id, 'requested_by' => $link->issued_by, 'starts_at' => $invite->starts_at, 'ends_at' => $invite->ends_at,
                 'is_substitute' => $invite->replaces_assignment_id !== null, 'status' => 'pending', 'reason' => 'Convite nominal de colaborador.',
+                'unit_responsibility_member_id' => $member?->id,
             ]);
             $invite->update(['assignment_id' => $assignment->id]);
             $this->links->consume($link);
@@ -163,10 +185,18 @@ final class StaffInvitations
         }
     }
 
-    private function placement(AccessAssignment $source, LocalUnit $unit, string $role, ?int $classroomId): array
+    private function placement(AccessAssignment $source, LocalUnit $unit, string $role, ?int $classroomId, ?UnitResponsibilityMember $member = null): array
     {
-        abort_unless(in_array($role, RoleCatalog::delegates($source->role), true) && $unit->region_id === $source->region_id
-            && ($source->scope === 'region' || $source->local_unit_id === $unit->id), 403);
+        abort_unless($unit->region_id === $source->region_id && ($source->scope === 'region' || $source->local_unit_id === $unit->id), 403);
+        if ($member) {
+            $responsibility = $member->responsibility;
+            abort_unless($role === 'unit_team' && $responsibility->local_unit_id === $unit->id && $member->user_id === null
+                && $responsibility->approved_at === null && $responsibility->ended_at === null
+                && ($responsibility->ends_at === null || $responsibility->ends_at > now())
+                && $responsibility->area->canManage($source), 403);
+        } else {
+            abort_unless(in_array($role, RoleCatalog::delegates($source->role), true), 403);
+        }
         $scope = RoleCatalog::scopes($role);
         if ($scope === 'classroom' && ! $classroomId) {
             throw ValidationException::withMessages(['classroom_id' => 'Escolha a turma para esta função.']);

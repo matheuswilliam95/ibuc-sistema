@@ -16,6 +16,7 @@ use App\Materials\OrderStatus;
 use App\Models\AccessAssignment;
 use App\Models\GuardianLink;
 use App\Models\User;
+use App\Organization\ResponsibilityAccess;
 use App\Profiles\ProfilePages;
 use App\Representation\FamilyPower;
 use Illuminate\Database\Eloquent\Collection;
@@ -77,9 +78,14 @@ final class CommunityHomeController extends Controller
         $canTrackAcknowledgements = $this->access->permits($actor, $context, AudienceResolver::PUBLISH);
         $canReviewCalendar = $this->calendar->reviewUnit($actor, $context) !== null;
         $canManageOrganization = $this->access->permits($actor, $context, 'organization.manage');
+        $canReadWorkCalendar = $this->access->permits($actor, $context, CalendarAccess::VIEW);
+        $responsibilityUnit = $binding->localUnit;
+        if ($responsibilityUnit && ! app(ResponsibilityAccess::class)->canView($binding, $responsibilityUnit)) {
+            $responsibilityUnit = null;
+        }
 
         return view('home.work', $data + compact('calls', 'deliveries', 'pendingAcknowledgements', 'canFollowUp',
-            'canTrackAcknowledgements', 'canReviewCalendar', 'canManageOrganization'));
+            'canTrackAcknowledgements', 'canReviewCalendar', 'canManageOrganization', 'canReadWorkCalendar', 'responsibilityUnit'));
     }
 
     private function pendingAcknowledgements(User $actor, AccessContext $context): ?Collection

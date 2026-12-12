@@ -14,6 +14,8 @@
         ->permits(auth()->user(), $currentContext, $currentContext->kind === 'family' ? 'orders.view' : 'orders.request');
     $canFulfillOrders = $isStructurePreview && $currentContext && auth()->user()
         && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'orders.fulfill');
+    $canViewOrganization = $isStructurePreview && $currentContext?->kind === 'assignment' && auth()->user()
+        && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'structure.view');
     $pageTitle = $isStructurePreview ? ($structurePageTitle ?? 'Organização') : ($isJourneyPreview ? 'Jornadas da comunidade' : 'Identidade visual');
     $navigation = $isStructurePreview ? 'partials.structure-nav' : ($isJourneyPreview ? 'partials.journey-nav' : 'partials.preview-nav');
 @endphp

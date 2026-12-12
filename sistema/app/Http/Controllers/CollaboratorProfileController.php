@@ -8,6 +8,7 @@ use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
 use App\Models\CollaboratorProfile;
 use App\Models\GuardianLink;
+use App\Organization\ResponsibilityAccess;
 use App\Profiles\ProfilePages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -62,7 +63,7 @@ final class CollaboratorProfileController extends Controller
     {
         abort_unless($context instanceof AccessAssignment, 403);
         $query = AccessAssignment::inEffect()->whereHas('user', fn (Builder $user) => $user->where('is_active', true))
-            ->with(['user:id,name', 'region:id,name,timezone', 'localUnit:id,name', 'classroom:id,name']);
+            ->with(['user:id,name', 'region:id,name,timezone', 'localUnit:id,name,region_id', 'classroom:id,name']);
 
         return match ($context->role) {
             'regional_director' => $query->where('region_id', $context->region_id),
@@ -87,7 +88,13 @@ final class CollaboratorProfileController extends Controller
         if ($request->isMethodSafe()) {
             AuditTrail::record(AuditAction::CollaboratorProfileViewed, $request->user()->id, $member->id, $member, $data['currentContext']);
         }
+        $responsibilities = app(ResponsibilityAccess::class);
+        $unit = $member->localUnit;
+        $designations = $unit && $responsibilities->canView($data['binding'], $unit)
+            ? $responsibilities->visible($data['binding'], $unit)->whereHas('members', fn (Builder $members) => $members->where('user_id', $member->user_id))
+                ->with(['members.user', 'members.invitation', 'level', 'classrooms'])->latest('starts_at')->get()
+            : collect();
 
-        return $data + compact('member', 'profile', 'canEdit');
+        return $data + compact('member', 'profile', 'canEdit', 'designations');
     }
 }

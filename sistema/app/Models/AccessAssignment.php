@@ -13,7 +13,7 @@ class AccessAssignment extends Model
 
     protected $dateFormat = 'Y-m-d H:i:sP';
 
-    protected $fillable = ['user_id', 'role', 'scope', 'region_id', 'local_unit_id', 'classroom_id', 'starts_at', 'ends_at', 'is_substitute', 'status', 'requested_by', 'approved_by', 'approved_at', 'revoked_by', 'revoked_at', 'reason', 'decision_reference', 'request_key', 'request_fingerprint'];
+    protected $fillable = ['user_id', 'role', 'scope', 'region_id', 'local_unit_id', 'classroom_id', 'starts_at', 'ends_at', 'is_substitute', 'status', 'requested_by', 'approved_by', 'approved_at', 'revoked_by', 'revoked_at', 'reason', 'decision_reference', 'request_key', 'request_fingerprint', 'unit_responsibility_member_id'];
 
     protected function casts(): array
     {
@@ -27,7 +27,9 @@ class AccessAssignment extends Model
 
         return $query->where('status', 'active')->whereNull('revoked_at')
             ->where('approved_at', '<=', $instant)->where('starts_at', '<=', $instant)
-            ->where(fn (Builder $period) => $period->whereNull('ends_at')->orWhere('ends_at', '>', $instant));
+            ->where(fn (Builder $period) => $period->whereNull('ends_at')->orWhere('ends_at', '>', $instant))
+            ->where(fn (Builder $scope) => $scope->whereNull('unit_responsibility_member_id')
+                ->orWhereHas('responsibilityMember.responsibility', fn (Builder $responsibility) => $responsibility->inEffect()));
     }
 
     public function user(): BelongsTo
@@ -53,5 +55,10 @@ class AccessAssignment extends Model
     public function staffInvitation(): HasOne
     {
         return $this->hasOne(StaffInvitation::class, 'assignment_id');
+    }
+
+    public function responsibilityMember(): BelongsTo
+    {
+        return $this->belongsTo(UnitResponsibilityMember::class, 'unit_responsibility_member_id');
     }
 }

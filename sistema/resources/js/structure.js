@@ -47,6 +47,52 @@ classroomUnit?.addEventListener('change', filterClassroomOfferings);
 filterClassroomOfferings();
 one('[data-error-summary]')?.focus();
 
+const responsibilityForm = one('[data-responsibility-form]');
+if (responsibilityForm) {
+    const area = one('[data-responsibility-area]', responsibilityForm);
+    const count = one('[name="member_count"]', responsibilityForm);
+    const levelGroup = one('[data-responsibility-level]', responsibilityForm);
+    const level = one('select', levelGroup);
+    const classroomGroup = one('[data-responsibility-classrooms]', responsibilityForm);
+    const classroomRows = all('[data-responsibility-class]', classroomGroup);
+
+    function updatePlacement() {
+        const option = area.selectedOptions[0];
+        const usesLevel = option?.dataset.usesLevel === '1';
+        const usesClasses = option?.dataset.usesClasses === '1';
+        levelGroup.hidden = !usesLevel;
+        level.disabled = !usesLevel;
+        level.required = usesLevel;
+        classroomGroup.hidden = !usesClasses;
+
+        let available = false;
+        classroomRows.forEach((row) => {
+            const visible = usesClasses && (!usesLevel || row.dataset.responsibilityClass === level.value);
+            row.hidden = !visible;
+            one('input', row).disabled = !visible;
+            available ||= visible;
+        });
+        one('[data-responsibility-no-classrooms]', classroomGroup).hidden = available;
+    }
+
+    function updateMembers() {
+        all('[data-responsibility-member]', responsibilityForm).forEach((panel) => {
+            const visible = Number(panel.dataset.responsibilityMember) < Number(count.value);
+            const account = one('[data-member-account]', panel);
+            const invitation = one('[data-member-invitation]', panel);
+            panel.hidden = !visible;
+            one('[data-member-fields]', panel).disabled = !visible;
+            invitation.hidden = Boolean(account.value);
+            all('input', invitation).forEach((field) => { field.disabled = Boolean(account.value); });
+        });
+    }
+
+    [area, level].forEach((field) => field.addEventListener('change', updatePlacement));
+    [count, ...all('[data-member-account]', responsibilityForm)].forEach((field) => field.addEventListener('change', updateMembers));
+    updatePlacement();
+    updateMembers();
+}
+
 const bell = one('[data-announcement-bell]');
 if (bell) {
     const badge = one('[data-announcement-count]', bell);

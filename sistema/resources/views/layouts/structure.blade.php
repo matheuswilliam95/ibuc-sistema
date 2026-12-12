@@ -21,7 +21,7 @@
     @if($errors->any())
     <div class="structure-errors" role="alert" tabindex="-1" data-error-summary>
         <h2>Confira os campos antes de salvar</h2>
-        <ul>@foreach($errors->messages() as $field => $messages)<li><a href="#{{ $field === 'structure' ? 'cadastro' : $field }}">{{ $messages[0] }}</a></li>@endforeach</ul>
+        <ul>@foreach($errors->messages() as $field => $messages)<li><a href="#{{ $field === 'structure' ? 'cadastro' : str_replace('.', '-', $field) }}">{{ $messages[0] }}</a></li>@endforeach</ul>
     </div>
     @endif
 

@@ -22,6 +22,10 @@
                     </div>
                 </div>
                 <div class="structure-record-actions structure-record-footer">
+                    @if(in_array($unit->id, $responsibilityUnitIds, true))
+                        <x-ui.button :href="route('responsibilities.index', ['unit' => $unit->id, 'region' => $region->id])"
+                            :aria-label="'Responsáveis do núcleo '.$unit->name" variant="secondary" size="sm" icon="users">Responsáveis do núcleo</x-ui.button>
+                    @endif
                     <x-ui.button :href="route('structure.classrooms', $unitQuery)" variant="secondary" size="sm" icon="users"
                         :aria-label="'Ver turmas de '.$unit->name">Ver turmas</x-ui.button>
                     <x-ui.button :href="route('structure.offerings', $unitQuery)" variant="ghost" size="sm" icon="calendar"

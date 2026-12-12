@@ -42,6 +42,7 @@ if (EvaluationEnvironment::enabled()) {
     });
     Route::middleware([EnsureStructureDemo::class, EnsureCommunityAccount::class, RequireAccessContext::class])->group(function () {
         require __DIR__.'/profiles.php';
+        require __DIR__.'/responsibilities.php';
         Route::get('/minha-familia', [CommunityHomeController::class, 'family'])->name('home.family');
         Route::get('/meu-trabalho', [CommunityHomeController::class, 'work'])->name('home.work');
         Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');

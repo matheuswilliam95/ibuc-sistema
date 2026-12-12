@@ -12,6 +12,9 @@
             @forelse($messages as $message)
                 <li class="account-message">
                     <h2>{{ $message->purpose->title() }}</h2>
+                    @if($message->staffInvitation)
+                        <p>{{ $message->staffInvitation->placementLabel() }}</p>
+                    @endif
                     @if($message->localUnit)
                         <p>Código do núcleo <strong>{{ $message->localUnit->code }}</strong></p>
                     @endif

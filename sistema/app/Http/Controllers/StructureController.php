@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Actions\Structure\CreateStructureRecord;
+use App\Models\AccessAssignment;
 use App\Models\Classroom;
 use App\Models\CurriculumEdition;
 use App\Models\CurriculumModule;
@@ -13,6 +14,7 @@ use App\Models\LocalUnit;
 use App\Models\ModuleOffering;
 use App\Models\PedagogicalRule;
 use App\Models\Region;
+use App\Organization\ResponsibilityAccess;
 use App\Queries\ClassroomDirectory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -55,9 +57,15 @@ final class StructureController extends Controller
         ]]);
     }
 
-    public function units(Request $request): View
+    public function units(Request $request, ResponsibilityAccess $responsibilities): View
     {
-        return view('structure.units', $this->context($request, 'units'));
+        $data = $this->context($request, 'units');
+        $binding = app(AccessControl::class)->resolve($request->user(), $data['currentContext']);
+        $responsibilityUnitIds = $binding instanceof AccessAssignment
+            ? $data['units']->filter(fn (LocalUnit $unit) => $responsibilities->canView($binding, $unit))->modelKeys()
+            : [];
+
+        return view('structure.units', $data + compact('responsibilityUnitIds'));
     }
 
     public function classrooms(Request $request, ClassroomDirectory $directory): View
@@ -131,10 +139,11 @@ final class StructureController extends Controller
         $status = match ($type) {
             'unit' => 'Núcleo cadastrado em '.$region->name.'.',
             'classroom' => 'Turma cadastrada com sucesso.',
+            'offering' => 'Oferta cadastrada em rascunho.',
             default => 'Cadastro salvo no banco local. A configuração pedagógica permanece em rascunho.',
         };
         $destination = ['region' => $type === 'region' ? $record->id : $region->id];
-        if ($type === 'classroom' && $request->filled('classroom_unit_id')) {
+        if ($type === 'offering' || ($type === 'classroom' && $request->filled('classroom_unit_id'))) {
             $destination['unit'] = $record->local_unit_id;
         }
 

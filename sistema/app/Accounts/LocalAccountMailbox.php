@@ -21,7 +21,8 @@ final class LocalAccountMailbox
     {
         return AccountLink::available()->where('recipient', $recipient)
             ->whereIn('id', DB::table('account_demo_mail')->select('link_id'))
-            ->with('localUnit:id,code')->latest('id')->get();
+            ->with(['localUnit:id,code', 'staffInvitation.classroom:id,name', 'staffInvitation.responsibilityMember.responsibility.level:id,name'])
+            ->latest('id')->get();
     }
 
     public function token(AccountLink $link): string

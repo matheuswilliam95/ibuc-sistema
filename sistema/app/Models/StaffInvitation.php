@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Access\RoleCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,7 +11,7 @@ class StaffInvitation extends Model
     protected $dateFormat = 'Y-m-d H:i:sP';
 
     protected $fillable = ['account_link_id', 'issuer_assignment_id', 'assignment_id', 'replaces_assignment_id', 'classroom_id',
-        'name', 'role', 'starts_at', 'ends_at', 'request_key', 'request_fingerprint'];
+        'name', 'role', 'starts_at', 'ends_at', 'request_key', 'request_fingerprint', 'unit_responsibility_member_id'];
 
     protected function casts(): array
     {
@@ -35,6 +36,21 @@ class StaffInvitation extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    public function responsibilityMember(): BelongsTo
+    {
+        return $this->belongsTo(UnitResponsibilityMember::class, 'unit_responsibility_member_id');
+    }
+
+    public function placementLabel(): string
+    {
+        $responsibility = $this->responsibilityMember?->responsibility;
+        if ($responsibility) {
+            return $responsibility->area->label().($responsibility->level ? ' · '.$responsibility->level->name : '');
+        }
+
+        return RoleCatalog::LABELS[$this->role].($this->classroom ? ' · '.$this->classroom->name : '');
     }
 
     public function statusLabel(): string

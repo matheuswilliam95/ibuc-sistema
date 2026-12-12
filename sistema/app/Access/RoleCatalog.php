@@ -7,7 +7,7 @@ final class RoleCatalog
     public const LABELS = [
         'global_admin' => 'Administração global', 'regional_director' => 'Direção regional',
         'local_director' => 'Direção local', 'coordinator' => 'Coordenação',
-        'teacher' => 'Professor', 'assistant' => 'Auxiliar', 'secretary' => 'Secretaria',
+        'teacher' => 'Professor', 'assistant' => 'Auxiliar', 'secretary' => 'Secretaria', 'unit_team' => 'Equipe do núcleo',
     ];
 
     public static function permissions(string $role): array
@@ -26,6 +26,7 @@ final class RoleCatalog
             'assistant' => [...$view, 'library.view', 'announcements.view', 'topics.view', 'calendar.view', 'students.view', 'attendance.draft', 'orders.request'],
             'coordinator' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'topics.moderate', 'students.view', 'attendance.view', 'followups.manage', 'orders.request'],
             'secretary' => [...$view, 'library.view', 'announcements.view', 'calendar.view', 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update', 'orders.request', 'orders.fulfill'],
+            'unit_team' => ['responsibilities.own'],
             default => [],
         };
     }
@@ -34,7 +35,7 @@ final class RoleCatalog
     {
         return match ($role) {
             'global_admin' => 'global', 'regional_director' => 'region',
-            'local_director', 'secretary' => 'unit',
+            'local_director', 'secretary', 'unit_team' => 'unit',
             'coordinator', 'teacher', 'assistant' => 'classroom',
             default => '',
         };

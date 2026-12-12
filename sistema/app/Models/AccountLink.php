@@ -6,6 +6,7 @@ use App\Accounts\LinkPurpose;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AccountLink extends Model
 {
@@ -31,5 +32,10 @@ class AccountLink extends Model
     public function localUnit(): BelongsTo
     {
         return $this->belongsTo(LocalUnit::class);
+    }
+
+    public function staffInvitation(): HasOne
+    {
+        return $this->hasOne(StaffInvitation::class);
     }
 }

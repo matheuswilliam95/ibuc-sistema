@@ -136,6 +136,17 @@ Todas as linhas exigem as verificações da seção 1. Recursos de fases futuras
 
 A vigência deve usar instante com fuso tratado: início inclusivo e fim exclusivo. Exemplo de substituição fictícia: início `2026-11-17T00:00:00-03:00`, fim `2026-11-25T00:00:00-03:00`. O acesso já estará encerrado no instante do fim.
 
+### Responsáveis do núcleo — complemento da proposta
+
+Cada núcleo tem uma Diretoria e uma Coordenação Pedagógica, com equipes subordinadas. O quadro prevê designações individuais e em casal. Cada integrante exerce as ações autorizadas com conta própria e pode ter outras funções no mesmo núcleo. Os professores aparecem no quadro por nível e atuam nas turmas que lhes forem atribuídas. [Plano de responsáveis do núcleo](../organizacao/RESPONSAVEIS-DO-NUCLEO.md).
+
+| Ação no quadro | Escopo proposto | Condição proposta para a D01 |
+| --- | --- | --- |
+| Nomear responsáveis da Diretoria | Núcleos da própria regional | Direção regional vigente, com conferência individual dos membros, MFA e registro da aprovação. |
+| Gerir designações das equipes locais | Próprio núcleo | Direção local vigente, restrita às funções delegáveis. Nomeações de coordenação e docentes seguem as condições para turmas da seção 5. |
+| Acompanhar os docentes | Lotação pedagógica atribuída | Acesso pela coordenação designada. A indicação ou aprovação docente pela coordenação exige autorização específica. |
+| Consultar a própria designação | Próprio vínculo profissional | Conta autenticada com MFA. As tarefas compartilhadas seguem a regra da atividade, com autoria individual. |
+
 ## 6. Cenário fictício para revisão e testes futuros
 
 | Identificador | Situação |
@@ -196,6 +207,7 @@ Na T07 e nas entregas de cada módulo, levar os casos aos caminhos pertinentes: 
 | Administração nacional | Vários administradores globais, sem leitura nominal automática | Acesso operacional específico só por atribuição independente, justificada e auditada | Em aberto. |
 | Nomeação | Autoridades e limites da seção 5; aprovação institucional distinta do beneficiário para privilégios globais/regionais | Exigir segundo aprovador também para nomeações locais, se houver equipe disponível | Em aberto. |
 | Coordenação | Uma ou mais turmas explicitamente atribuídas | Atribuição para todas as turmas de um núcleo somente se aprovada expressamente | Em aberto. |
+| Responsáveis do núcleo | Quadro com equipes da Diretoria e da Coordenação Pedagógica, pessoas ou casais e autorização individual | Pactuar os leitores do quadro, a composição de referência, a supervisão entre áreas e quais ações partilhadas aceitam um integrante ou exigem assinatura individual | Em aberto. [Plano da F1](../organizacao/RESPONSAVEIS-DO-NUCLEO.md). |
 | Auxiliares | Consulta básica e rascunho; fechamento pelo professor/substituto | Permitir fechamento a auxiliar apenas com ação e designação específicas | Em aberto. |
 | Substituição | Prazo obrigatório e escolha explícita sobre suspensão do titular | Eventual coexistência de titular/substituto deve ficar registrada | Em aberto. |
 | Recuperação e continuidade | Sucessor antes de remover último administrador; recuperação institucional rastreável | Direção define custódia e recuperação com tecnologia em D11 | Em aberto. |

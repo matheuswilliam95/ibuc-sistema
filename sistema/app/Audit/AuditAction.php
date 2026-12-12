@@ -14,6 +14,10 @@ enum AuditAction: string
     case StaffInvited = 'staff.invite';
     case StaffInvitationAccepted = 'staff.accept_invitation';
     case StaffInvitationCancelled = 'staff.cancel_invitation';
+    case ResponsibilityCreated = 'unit_responsibility.create';
+    case ResponsibilityApproved = 'unit_responsibility.approve';
+    case ResponsibilityClassroomsAssigned = 'unit_responsibility.assign_classrooms';
+    case ResponsibilityEnded = 'unit_responsibility.end';
     case Login = 'account.login';
     case ContactVerified = 'account.verify_contact';
     case PasswordReset = 'account.reset_password';

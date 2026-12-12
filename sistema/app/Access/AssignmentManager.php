@@ -22,7 +22,7 @@ final class AssignmentManager
     {
         $source = app(AccessControl::class)->resolve($actor, $context);
         abort_unless($source instanceof AccessAssignment && in_array('assignments.manage', RoleCatalog::permissions($source->role), true), 403);
-        $query = AccessAssignment::whereIn('role', RoleCatalog::delegates($source->role));
+        $query = AccessAssignment::whereIn('role', RoleCatalog::delegates($source->role))->whereNull('unit_responsibility_member_id');
         if ($source->scope !== 'global') {
             $query->where('region_id', $source->region_id);
         }
