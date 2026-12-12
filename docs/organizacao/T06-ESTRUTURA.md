@@ -24,7 +24,7 @@ Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento
 
 Os componentes `x-ui.*`, ícones e gradientes suaves foram reutilizados. O seletor compartilhado agora também aceita erro e o associa ao campo. Os campos mantêm 16 px; rótulos/botões, 14 px; apoio, pelo menos 12 px. No celular há acesso direto a “Novo cadastro”, navegação em janela e uma coluna de conteúdo.
 
-Em **Novo cadastro**, a ilustração fica à esquerda e o título e o resumo ficam à direita, com o botão **Criar novo** abaixo do texto. O ícone de informação, abaixo da ilustração, abre um balão com a função do cadastro e um exemplo fictício. O balão aparece no centro da área visível, em qualquer posição de rolagem. Em telas baixas, o conteúdo rola dentro do balão. O botão **Fechar ajuda** e a tecla Escape devolvem o foco ao ícone. **Criar novo** leva à tela de criação com a regional e os filtros escolhidos.
+Em **Novo cadastro**, a ilustração fica à esquerda e o título e o resumo ficam à direita. O botão **Criar novo** fica alinhado à direita, abaixo do texto. O ícone de informação, no canto superior direito, abre um balão com a função do cadastro e um exemplo fictício. O balão aparece no centro da área visível, em qualquer posição de rolagem. Em telas baixas, o conteúdo rola dentro do balão. O botão **Fechar ajuda** e a tecla Escape devolvem o foco ao ícone. **Criar novo** leva à tela de criação com a regional e os filtros escolhidos.
 
 <details>
 <summary>Prompts e arquivos das ilustrações</summary>

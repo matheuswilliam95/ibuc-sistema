@@ -73,7 +73,13 @@
         @endphp
         <article class="panel structure-registration-choice">
             <div class="structure-registration-content">
-                <h2>{{ $label }}</h2>
+                <div class="structure-registration-title">
+                    <h2>{{ $label }}</h2>
+                    <button type="button" class="icon-button structure-registration-help-trigger" data-open-dialog="{{ $helpId }}"
+                        aria-label="Entender cadastro de {{ mb_strtolower($label) }}" aria-haspopup="dialog" aria-controls="{{ $helpId }}">
+                        <x-ui.icon name="info" :size="22" />
+                    </button>
+                </div>
                 <p>{{ $help['summary'] }}</p>
                 <x-ui.button :href="route('structure.create', ['type' => $type] + $createQuery)" size="sm" icon="plus"
                     class="structure-registration-create" aria-label="Criar novo cadastro de {{ mb_strtolower($label) }}">Criar novo</x-ui.button>
@@ -81,10 +87,6 @@
             <div class="structure-registration-visual">
                 <img class="structure-registration-art" src="{{ $illustrationUrl }}" width="720" height="480"
                     alt="" loading="lazy" decoding="async">
-                <button type="button" class="icon-button structure-registration-help-trigger" data-open-dialog="{{ $helpId }}"
-                    aria-label="Entender cadastro de {{ mb_strtolower($label) }}" aria-haspopup="dialog" aria-controls="{{ $helpId }}">
-                    <x-ui.icon name="info" :size="22" />
-                </button>
             </div>
             <dialog id="{{ $helpId }}" class="structure-registration-help" aria-labelledby="{{ $helpId }}-titulo" aria-describedby="{{ $helpId }}-descricao">
                 <div class="dialog-heading">
