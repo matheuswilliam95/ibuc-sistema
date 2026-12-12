@@ -173,7 +173,9 @@ Use `icon="nome-do-icone"` para escolher outro símbolo da biblioteca e `:icon="
 
 O login reúne o logotipo original, o cabeçalho com o gradiente suave e os campos com ícones da biblioteca. A ação de mostrar a senha fica dentro do campo. Recuperação e convite abrem suas próprias telas. No celular, o formulário aparece primeiro e a ilustração segue abaixo.
 
-A cena de estudo bíblico foi criada com o ImageGen integrado e publicada no formato WebP em `sistema/public/brand/entrada-estudo-biblico.webp`. O prompt usado na geração foi o seguinte.
+A cena de estudo bíblico foi criada com o ImageGen integrado. O navegador seleciona um arquivo AVIF de 480, 768 ou 1122 px e prioriza seu carregamento. Essas versões pesam 24,3, 43,8 e 76,9 kB. O HTML traz uma prévia de 2,5 kB para exibir a cena enquanto chega a imagem nítida. A versão WebP em `sistema/public/brand/entrada-estudo-biblico.webp` atende navegadores sem suporte ao AVIF.
+
+O prompt usado na geração foi o seguinte.
 
 > Asset para a lateral da tela de login de um instituto de ensino bíblico brasileiro. Ilustração editorial digital vertical em proporção aproximada 4:5, com pintura fosca, leve textura de papel e formas orgânicas elegantes. Uma professora e três crianças de diferentes tons de pele aprendem ao redor de uma mesa, olhando com interesse para a Bíblia aberta no centro, com marcador coral e páginas creme de traços discretos. Personagens expressivos, fictícios e estilizados. Luz quente entrando pela janela de uma sala acolhedora, silhuetas suaves de folhas e detalhes simples de sala de estudo. Paleta de verde-floresta #20372C, verde #326748, lima suave #D9EC9A e creme, com toques contidos de coral e azul. Concentre os rostos e o livro no centro e nos dois terços superiores; o último quarto da imagem se dissolve suavemente em verde-floresta escuro e calmo para receber texto HTML depois. Composição cheia, alegre, refinada e apropriada para famílias, sem palavras, sem letras legíveis, sem logotipo, sem marca d'água, sem interface ou texto sobreposto.
 
