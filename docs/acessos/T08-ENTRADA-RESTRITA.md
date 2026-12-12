@@ -35,7 +35,7 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Se a porta 8001 estiv
 | MFA | Qualquer atribuição profissional vigente exige o segundo fator antes da escolha de contexto. Após a ativação, a conta continua exigindo MFA nos próximos acessos. O autenticador usa TOTP de seis dígitos. O sistema mostra oito códigos de recuperação, cada um com um uso. |
 | Pedido pendente | A conta autenticada e com e-mail confirmado pode abrir a situação do próprio pedido. A autorização no servidor bloqueia turmas, listas nominais e administração até que o vínculo aplicável seja conferido. |
 
-As senhas novas exigem pelo menos 15 caracteres e respeitam o limite de 72 bytes do bcrypt usado na avaliação. A validação aceita gerenciadores e frases de senha. O demonstrador usa a guarda de sessão do Laravel, sem sessão lembrada.
+As senhas novas exigem pelo menos 8 caracteres e respeitam o limite de 72 bytes do bcrypt usado na avaliação. A validação aceita gerenciadores e frases de senha. O demonstrador usa a guarda de sessão do Laravel, sem sessão lembrada.
 
 ## Proteções no servidor
 

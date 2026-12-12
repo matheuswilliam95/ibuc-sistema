@@ -97,8 +97,16 @@ class AccountEntryTest extends PostgresTestCase
         $this->get(route('accounts.mailbox', ['email' => self::FAMILY]))->assertOk()->assertSee('Código do núcleo')->assertSee('JARDIM');
         $this->post(route('accounts.mailbox.open'), ['email' => self::FAMILY, 'message' => $invite->id])
             ->assertRedirect(route('accounts.invitation'));
-        $this->get(route('accounts.invitation'))->assertOk()->assertSee('Código carregado')->assertDontSee($this->token(LinkPurpose::Invitation));
-        $password = Str::random(24);
+        $form = $this->get(route('accounts.invitation'))->assertOk()->assertSee('Código carregado')
+            ->assertDontSee($this->token(LinkPurpose::Invitation))->assertSee('Use pelo menos 8 caracteres.');
+        $this->assertSame(2, substr_count($form->getContent(), 'minlength="8"'));
+        $shortPassword = Str::random(7);
+        $this->post(route('accounts.accept'), [
+            'name' => 'Responsável Fictício', 'unit_code' => 'JARDIM',
+            'password' => $shortPassword, 'password_confirmation' => $shortPassword,
+        ])->assertSessionHasErrors('password');
+        $this->assertNull($invite->fresh()->consumed_at);
+        $password = Str::random(8);
         $this->accept($password, ['role' => 'global_admin', 'is_active' => true, 'local_unit_id' => LocalUnit::where('code', 'FAROL')->value('id')]);
         $this->assertGuest();
         $user = User::where('email', self::FAMILY)->firstOrFail();
@@ -266,7 +274,8 @@ class AccountEntryTest extends PostgresTestCase
         $snapshot = html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8');
         $this->post(route('accounts.send-reset'), ['email' => self::OPERATOR])->assertRedirect(route('accounts.forgot'));
         $reset = $this->token(LinkPurpose::PasswordReset, self::OPERATOR);
-        $password = Str::random(24);
+        $this->get(route('accounts.reset'))->assertOk()->assertSee('Use pelo menos 8 caracteres.');
+        $password = Str::random(8);
         $data = ['link_token' => $reset, 'password' => $password, 'password_confirmation' => $password];
         $this->post(route('accounts.reset-password'), $data)->assertRedirect(route('accounts.login'));
         $this->post(route('accounts.reset-password'), $data)->assertSessionHasErrors('link_token');

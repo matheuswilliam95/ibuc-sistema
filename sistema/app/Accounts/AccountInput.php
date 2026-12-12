@@ -7,6 +7,8 @@ use Illuminate\Validation\Rules\Password;
 
 final class AccountInput
 {
+    public const MIN_PASSWORD_LENGTH = 8;
+
     public static function email(mixed $email): string
     {
         return is_string($email) ? strtolower(trim($email)) : '';
@@ -25,7 +27,7 @@ final class AccountInput
     public static function passwordRules(): array
     {
         return [
-            'required', 'string', 'confirmed', Password::min(15),
+            'required', 'string', 'confirmed', Password::min(self::MIN_PASSWORD_LENGTH),
             function (string $attribute, mixed $value, Closure $fail): void {
                 if (is_string($value) && strlen($value) > 72) {
                     $fail('Use uma senha de até 72 bytes.');

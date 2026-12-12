@@ -55,7 +55,7 @@ class StaffInvitationTest extends PostgresTestCase
         $this->assertDatabaseCount('staff_invitations', 1);
         $this->assertDatabaseMissing('users', ['email' => $record->link->recipient]);
         $token = $this->token($record->link);
-        $password = Str::random(26);
+        $password = Str::random(8);
         $this->post(route('access.logout'));
         $this->post(route('accounts.accept'), ['password' => $password, 'password_confirmation' => $password,
             'name' => 'Nome divergente', 'unit_code' => 'JARDIM', 'link_token' => $token])->assertSessionHasErrors('link_token');
