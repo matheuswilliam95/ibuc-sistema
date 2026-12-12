@@ -28,7 +28,7 @@ final class AccountLoginController extends Controller
     public function authenticate(Request $request): RedirectResponse
     {
         $request->merge(['email' => AccountInput::email($request->input('email'))]);
-        $data = $request->validate(['email' => AccountInput::emailRules(), 'password' => ['required', 'string', 'max:72']]);
+        $data = $request->validate(['email' => AccountInput::loginEmailRules(), 'password' => ['required', 'string', 'max:72']]);
         $user = (new Timebox)->call(function () use ($data) {
             $candidate = User::where('email', $data['email'])->whereNull('demo_code')->where('is_active', true)->first();
 

@@ -12,9 +12,14 @@ final class AccountInput
         return is_string($email) ? strtolower(trim($email)) : '';
     }
 
+    public static function loginEmailRules(): array
+    {
+        return ['required', 'string', 'max:254', 'email:rfc'];
+    }
+
     public static function emailRules(): array
     {
-        return ['required', 'string', 'max:254', 'email:rfc', 'ends_with:@example.invalid'];
+        return [...self::loginEmailRules(), 'ends_with:@example.invalid'];
     }
 
     public static function passwordRules(): array

@@ -319,6 +319,18 @@ class AccountEntryTest extends PostgresTestCase
         $this->get(route('accounts.mailbox'))->assertNotFound();
     }
 
+    public function test_a_provisioned_staff_account_can_sign_in_with_an_external_address(): void
+    {
+        $email = 'operador@example.net';
+        $password = $this->passwordForOperator();
+        User::where('email', self::OPERATOR)->update(['email' => $email]);
+
+        $this->login(strtoupper($email), $password, 'accounts.mfa.setup');
+        $this->get(route('access.contexts'))->assertRedirect(route('accounts.mfa.setup'));
+        $this->post(route('accounts.send-reset'), ['email' => $email])->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('account_links', ['recipient' => $email]);
+    }
+
     public function test_login_throttle_groups_email_case_variants(): void
     {
         for ($attempt = 0; $attempt < 5; $attempt++) {
