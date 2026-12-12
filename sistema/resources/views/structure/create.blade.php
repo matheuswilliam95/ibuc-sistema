@@ -2,6 +2,7 @@
 @section('structure-description', match($formType) {
     'region' => 'Informe o nome, o código e o fuso horário.',
     'unit' => 'Cadastre uma igreja ou unidade na regional escolhida.',
+    'classroom' => 'Escolha o núcleo e a oferta para cadastrar a turma.',
     default => 'Escolha os vínculos e preencha os dados do cadastro.',
 })
 @section('structure-actions')
@@ -26,7 +27,8 @@
     @endif
 
     <section class="panel structure-create" id="cadastro" aria-label="Formulário de cadastro">
-        <x-ui.form-header :title="$formType === 'unit' ? 'Dados do núcleo' : $structurePageTitle" eyebrow="CADASTRO" class="structure-create-heading">
+        <x-ui.form-header :title="match($formType) { 'unit' => 'Dados do núcleo', 'classroom' => 'Dados da turma', default => $structurePageTitle }"
+            eyebrow="CADASTRO" class="structure-create-heading">
             <img src="{{ asset('brand/cadastros/'.$formType.'.webp') }}" width="720" height="480" alt="" decoding="async">
         </x-ui.form-header>
         @if(!$region && $formType !== 'region')
@@ -34,7 +36,7 @@
             <x-ui.button :href="route('structure.create', ['type' => 'region'])" icon="building">Nova regional</x-ui.button>
         @else
             @include('structure.form')
-            @unless($formType === 'unit')
+            @unless(in_array($formType, ['unit', 'classroom'], true))
                 <a href="{{ $backUrl }}" class="text-link structure-cancel">Cancelar e voltar</a>
             @endunless
         @endif

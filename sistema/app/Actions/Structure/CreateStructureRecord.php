@@ -69,6 +69,7 @@ final class CreateStructureRecord
                 'capacity' => ['required', 'integer', 'between:1,10000'],
             ],
             'classroom' => $base + [
+                'classroom_unit_id' => ['nullable', 'integer'],
                 'module_offering_id' => ['required', 'integer', $inRegion('module_offerings')],
                 'level_id' => ['required', 'integer', $inEdition('levels')],
                 'capacity' => ['required', 'integer', 'between:1,10000'],
@@ -98,6 +99,10 @@ final class CreateStructureRecord
             $validated['timezone'] = $region->timezone;
         }
         if ($type === 'classroom') {
+            if (isset($validated['classroom_unit_id']) && (int) $validated['classroom_unit_id'] !== $offering->local_unit_id) {
+                throw ValidationException::withMessages(['module_offering_id' => 'Escolha uma oferta do núcleo selecionado.']);
+            }
+            unset($validated['classroom_unit_id']);
             $validated['local_unit_id'] = $offering->local_unit_id;
             $validated['curriculum_edition_id'] = $offering->curriculum_edition_id;
         }
@@ -113,6 +118,9 @@ final class CreateStructureRecord
             $sqlState = $exception->errorInfo[0] ?? '';
             if ($type === 'unit' && $sqlState === '23505' && str_contains($exception->errorInfo[2] ?? '', 'local_units_region_id_code_unique')) {
                 throw ValidationException::withMessages(['code' => 'Já existe um núcleo com esse código nesta regional. Informe outro código.']);
+            }
+            if ($type === 'classroom' && $sqlState === '23505' && str_contains($exception->errorInfo[2] ?? '', 'classrooms_module_offering_id_code_unique')) {
+                throw ValidationException::withMessages(['code' => 'Já existe uma turma com esse código nesta oferta. Informe outro código.']);
             }
 
             $message = match ($sqlState) {

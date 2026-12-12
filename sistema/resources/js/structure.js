@@ -9,22 +9,42 @@ all('a[href^="#"]').forEach((link) => link.addEventListener('click', () => {
 const form = one('[data-structure-form]');
 const edition = form ? one('[data-edition-selector]', form) : null;
 const offering = form ? one('[data-offering-selector]', form) : null;
+const classroomUnit = form ? one('[data-classroom-unit]', form) : null;
+
+function filterOptions(select, key, value) {
+    let hasOptions = false;
+    [...select.options].forEach((option) => {
+        if (!option.value) return;
+        const compatible = option.dataset[key] === value;
+        option.hidden = !compatible;
+        option.disabled = !compatible;
+        if (!compatible && option.selected) select.value = '';
+        hasOptions ||= compatible;
+    });
+    return hasOptions;
+}
+
 function filterEditionOptions() {
     if (!form) return;
     const selected = edition?.value ?? offering?.selectedOptions[0]?.dataset.edition ?? '';
     all('[data-edition-options]', form).forEach((select) => {
-        [...select.options].forEach((option) => {
-            if (!option.value) return;
-            const compatible = option.dataset.edition === selected;
-            option.hidden = !compatible;
-            option.disabled = !compatible;
-            if (!compatible && option.selected) select.value = '';
-        });
+        filterOptions(select, 'edition', selected);
     });
 }
+
+function filterClassroomOfferings() {
+    if (classroomUnit && offering) {
+        const hasOfferings = filterOptions(offering, 'unit', classroomUnit.value);
+        const help = one('[data-no-offerings]', form);
+        if (help) help.hidden = hasOfferings || (!classroomUnit.value && offering.options.length > 1);
+    }
+    filterEditionOptions();
+}
+
 edition?.addEventListener('change', filterEditionOptions);
 offering?.addEventListener('change', filterEditionOptions);
-filterEditionOptions();
+classroomUnit?.addEventListener('change', filterClassroomOfferings);
+filterClassroomOfferings();
 one('[data-error-summary]')?.focus();
 
 const bell = one('[data-announcement-bell]');

@@ -128,11 +128,17 @@ final class StructureController extends Controller
         $request->validate(['region_id' => ['nullable', 'integer']]);
         $region = $request->filled('region_id') ? $this->allowed(Region::class)->findOrFail($request->integer('region_id')) : null;
         $record = $create->handle($request->user(), $this->accessContext(), $type, $region, $request->all());
-        $status = $type === 'unit'
-            ? 'Núcleo cadastrado em '.$region->name.'.'
-            : 'Cadastro salvo no banco local. A configuração pedagógica permanece em rascunho.';
+        $status = match ($type) {
+            'unit' => 'Núcleo cadastrado em '.$region->name.'.',
+            'classroom' => 'Turma cadastrada com sucesso.',
+            default => 'Cadastro salvo no banco local. A configuração pedagógica permanece em rascunho.',
+        };
+        $destination = ['region' => $type === 'region' ? $record->id : $region->id];
+        if ($type === 'classroom' && $request->filled('classroom_unit_id')) {
+            $destination['unit'] = $record->local_unit_id;
+        }
 
-        return redirect()->route(self::PAGES[$this->destination($type)][0], ['region' => $type === 'region' ? $record->id : $region->id])
+        return redirect()->route(self::PAGES[$this->destination($type)][0], $destination)
             ->with('status', $status);
     }
 

@@ -28,16 +28,45 @@
             @endif
         </div>
     @elseif($formType === 'classroom')
+        @php
+            $oldOfferingId = filter_var(old('module_offering_id'), FILTER_VALIDATE_INT);
+            $defaultUnitId = $offerings->firstWhere('id', $oldOfferingId)?->local_unit_id
+                ?? $filters['unit'] ?? ($units->count() === 1 ? $units->first()->id : null);
+            $unitId = filter_var(old('classroom_unit_id', $defaultUnitId), FILTER_VALIDATE_INT);
+            $selectedUnit = $units->firstWhere('id', $unitId);
+            $showOfferingHelp = $offerings->isEmpty() || ($selectedUnit && !$offerings->contains('local_unit_id', $selectedUnit->id));
+        @endphp
+        <div class="structure-context--featured">
+            <x-ui.select name="classroom_unit_id" label="Núcleo da turma" icon="building" :error="$errors->first('classroom_unit_id')" required data-classroom-unit>
+                <option value="">Selecione um núcleo</option>
+                @foreach($units as $item)
+                    <option value="{{ $item->id }}" @selected($selectedUnit?->id === $item->id)>{{ $item->name }}</option>
+                @endforeach
+            </x-ui.select>
+        </div>
         <div class="structure-form-row">
-            <x-ui.select name="module_offering_id" label="Oferta e núcleo" icon="building" :error="$errors->first('module_offering_id')" required data-offering-selector>
+            <x-ui.select name="module_offering_id" label="Oferta" icon="calendar" :error="$errors->first('module_offering_id')" required data-offering-selector>
                 <option value="">Selecione uma oferta</option>
-                @foreach($offerings as $item)<option value="{{ $item->id }}" data-edition="{{ $item->curriculum_edition_id }}" @selected(old('module_offering_id') == $item->id)>{{ $item->localUnit->name }} · {{ $item->name }} · {{ $item->code }} · {{ $item->starts_on->format('d/m/Y') }} · {{ $item->edition->code }} v{{ $item->edition->version }}</option>@endforeach
+                @foreach($offerings as $item)
+                    <option value="{{ $item->id }}" data-unit="{{ $item->local_unit_id }}" data-edition="{{ $item->curriculum_edition_id }}"
+                        @selected($oldOfferingId === $item->id)>{{ $item->name }} · {{ $item->code }} · {{ $item->localUnit->name }} · {{ $item->starts_on->format('d/m/Y') }} · {{ $item->edition->code }} v{{ $item->edition->version }}</option>
+                @endforeach
             </x-ui.select>
             <x-ui.select name="level_id" label="Nível da turma" :error="$errors->first('level_id')" required data-edition-options>
                 <option value="">Selecione um nível da edição</option>
                 @foreach($levels as $item)<option value="{{ $item->id }}" data-edition="{{ $item->curriculum_edition_id }}" @selected(old('level_id') == $item->id)>{{ $item->code }} · {{ $item->min_age }}–{{ $item->max_age }} anos · {{ $item->edition->code }} v{{ $item->edition->version }}</option>@endforeach
             </x-ui.select>
         </div>
-        <p class="structure-form-hint">A turma herda a regional, o núcleo e a edição da oferta escolhida.</p>
+        @if($units->isEmpty())
+            <div class="structure-classroom-form-help">
+                <p class="structure-form-hint">Cadastre um núcleo nesta regional antes de vincular a turma a uma oferta.</p>
+                <x-ui.button :href="route('structure.units', ['region' => $region->id])" variant="secondary" icon="building">Ver núcleos</x-ui.button>
+            </div>
+        @else
+            <div class="structure-classroom-form-help" data-no-offerings @unless($showOfferingHelp) hidden @endunless>
+                <p class="structure-form-hint">Para cadastrar a turma, primeiro cadastre uma oferta no núcleo escolhido.</p>
+                <x-ui.button :href="route('structure.offerings', ['region' => $region->id])" variant="secondary" icon="calendar">Ver ofertas</x-ui.button>
+            </div>
+        @endif
     @endif
 </section>

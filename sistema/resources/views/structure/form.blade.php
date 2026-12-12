@@ -5,8 +5,14 @@
         <x-ui.input name="code" label="Código do núcleo" icon="hash" placeholder="Ex. JARDIM-01" autocapitalize="characters" spellcheck="false"
             hint="Escolha um código único na regional. Comece com uma letra ou número e use letras sem acento, números, hífen ou sublinhado."
             :value="old('code')" :error="$errors->first('code')" maxlength="40" required />
+        @elseif($formType === 'classroom')
+        <x-ui.input name="name" label="Nome da turma" icon="users" placeholder="Ex. Sementes"
+            :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
+        <x-ui.input name="code" label="Código da turma" icon="hash" placeholder="Ex. SEMENTES-N1" autocapitalize="characters" spellcheck="false"
+            hint="Use um código único nesta oferta. Comece com uma letra ou número e use letras sem acento, números, hífen ou sublinhado."
+            :value="old('code')" :error="$errors->first('code')" maxlength="40" required />
         @elseif($formType !== 'rule')
-        <x-ui.input name="name" label="Nome" :icon="match($formType) { 'region' => 'building', 'classroom', 'level' => 'users', default => 'book' }" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
+        <x-ui.input name="name" label="Nome" :icon="match($formType) { 'region' => 'building', 'level' => 'users', default => 'book' }" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
         <x-ui.input name="code" label="Código" :value="old('code')" :error="$errors->first('code')" hint="Identificação curta, com letras sem acentos e números. Ex.: SEMENTES-N1." maxlength="40" icon="hash" required />
         @endif
 
@@ -48,15 +54,12 @@
         <p class="structure-form-hint">Fuso herdado da regional: {{ $region?->timezone }}. As datas não registram início efetivo.</p>
         @endif
 
-        @if($formType === 'classroom')
-        <p class="structure-form-hint">O nome pode se repetir em outra unidade. Cada turma tem identificação própria.</p>
-        @endif
         @if(in_array($formType, ['offering', 'classroom']))
         <x-ui.input name="capacity" label="Capacidade proposta" type="number" min="1" max="10000" :value="old('capacity')" :error="$errors->first('capacity')" required />
         @endif
-        @if($formType === 'unit')
+        @if(in_array($formType, ['unit', 'classroom'], true))
             <div class="structure-record-actions">
-                <x-ui.button type="submit" icon="check">Salvar núcleo</x-ui.button>
+                <x-ui.button type="submit" icon="check" :disabled="$formType === 'classroom' && $offerings->isEmpty()">Salvar {{ mb_strtolower($formLabels[$formType]) }}</x-ui.button>
                 <x-ui.button :href="$backUrl" variant="secondary">Cancelar e voltar</x-ui.button>
             </div>
         @else

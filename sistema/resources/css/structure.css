@@ -15,17 +15,12 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
-.structure-directory h2, .structure-create h2 { font-size: var(--font-size-lg); }
-.structure-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-6); }
-.structure-classrooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.structure-classroom { border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: var(--space-5); overflow-wrap: anywhere; }
+.structure-create h2 { font-size: var(--font-size-lg); }
+.structure-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; }
 .structure-card-heading { display: flex; gap: var(--space-3); justify-content: space-between; align-items: flex-start; }
 .structure-card-heading h3 { font-size: var(--font-size-base); }
 .structure-card-heading p { color: var(--color-muted); font-size: var(--font-size-sm); margin-top: 5px; }
 .structure-location { display: flex; gap: var(--space-2); align-items: center; color: var(--color-muted); font-size: var(--font-size-sm); margin: 9px 0 16px; }
-.structure-classroom dl { display: grid; gap: var(--space-3); margin: 0; }
-.structure-classroom dt { font-size: var(--font-size-caption); color: var(--color-muted); }
-.structure-classroom dd { margin: 2px 0 0; font-size: var(--font-size-sm); }
 .structure-form-hint { color: var(--color-muted); font-size: var(--font-size-sm); margin: 10px 0 18px; overflow-wrap: anywhere; }
 .structure-form fieldset { display: grid; gap: var(--space-4); border: 0; padding: 0; margin: 0; min-width: 0; }
 .structure-form .button { justify-self: start; max-width: 100%; white-space: normal; }
@@ -54,9 +49,9 @@
 .structure-destinations, .structure-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
 .structure-record { display: grid; align-content: start; gap: var(--space-4); overflow-wrap: anywhere; }
 .structure-record h2 { font-size: var(--font-size-lg); }
-.structure-unit-heading { display: flex; align-items: center; gap: var(--space-3); }
-.structure-unit-heading > div { min-width: 0; }
-.structure-unit-icon {
+.structure-record-heading { display: flex; align-items: center; gap: var(--space-3); }
+.structure-record-heading > div { min-width: 0; }
+.structure-record-icon {
     display: grid;
     place-items: center;
     flex: 0 0 48px;
@@ -65,20 +60,33 @@
     background: var(--color-primary-soft);
     color: var(--color-primary);
 }
-.structure-unit-code { color: var(--color-muted); font-size: var(--font-size-sm); }
-.structure-unit-record .structure-record-actions {
+.structure-record-code { color: var(--color-muted); font-size: var(--font-size-sm); }
+.structure-record-footer {
     border-top: 1px solid var(--color-border);
     padding-top: var(--space-3);
     gap: var(--space-2);
 }
-.structure-unit-empty {
+.structure-record-empty {
     grid-column: 1 / -1;
     grid-template-columns: clamp(72px, 22%, 172px) minmax(0, 1fr);
     align-items: center;
 }
-.structure-unit-empty-content { display: grid; justify-items: start; gap: var(--space-2); }
-.structure-unit-empty-content p { max-width: 48ch; color: var(--color-muted); }
-.structure-unit-empty .button, .structure-unit-record .button { max-width: 100%; white-space: normal; text-align: center; }
+.structure-record-empty-content { display: grid; justify-items: start; gap: var(--space-2); }
+.structure-record-empty-content p { max-width: 48ch; color: var(--color-muted); }
+.structure-record-empty .button, .structure-record-footer .button { max-width: 100%; white-space: normal; text-align: center; }
+.structure-classroom-status { margin-inline-start: auto; align-self: start; }
+.structure-classroom-scope {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 650;
+}
+.structure-classroom-scope .icon { flex-shrink: 0; }
+.structure-classroom-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.structure-classroom-offering { grid-column: 1 / -1; }
+.structure-classroom-form-help { display: grid; justify-items: start; gap: var(--space-2); }
 .structure-registration-choice {
     position: relative;
     display: grid;
@@ -233,11 +241,10 @@
 @media (max-width: 650px) {
     .structure-heading, .structure-section-heading, .structure-context-form { flex-direction: column; align-items: stretch; }
     .structure-heading > .badge { align-self: flex-start; }
-    .structure-search, .structure-form-row, .structure-classrooms, .structure-destinations, .structure-records { grid-template-columns: minmax(0, 1fr); }
+    .structure-search, .structure-form-row, .structure-destinations, .structure-records { grid-template-columns: minmax(0, 1fr); }
     .structure-registration-choice { gap: var(--space-3); padding: var(--space-3); }
     .structure-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .structure-card-heading { flex-wrap: wrap; }
     .access-context-bar, .access-person { flex-direction: column; align-items: stretch; }
-    .structure-classroom { padding: var(--space-4); }
     .structure-context-form .button, .structure-search .button, .structure-form .button { width: 100%; }
 }

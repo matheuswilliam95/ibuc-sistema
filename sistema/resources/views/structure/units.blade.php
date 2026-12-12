@@ -13,15 +13,15 @@
     <section class="structure-records" aria-label="Núcleos da regional">
         @forelse($units as $unit)
             @php($unitQuery = ['region' => $region->id, 'unit' => $unit->id])
-            <article class="panel structure-record structure-unit-record" aria-labelledby="unit-{{ $unit->id }}-name">
-                <div class="structure-unit-heading">
-                    <span class="structure-unit-icon"><x-ui.icon name="building" :size="24" /></span>
+            <article class="panel structure-record" aria-labelledby="unit-{{ $unit->id }}-name">
+                <div class="structure-record-heading">
+                    <span class="structure-record-icon"><x-ui.icon name="building" :size="24" /></span>
                     <div>
                         <h2 id="unit-{{ $unit->id }}-name">{{ $unit->name }}</h2>
-                        <p class="structure-unit-code"><span class="sr-only">Código do núcleo </span>{{ $unit->code }}</p>
+                        <p class="structure-record-code"><span class="sr-only">Código do núcleo </span>{{ $unit->code }}</p>
                     </div>
                 </div>
-                <div class="structure-record-actions">
+                <div class="structure-record-actions structure-record-footer">
                     <x-ui.button :href="route('structure.classrooms', $unitQuery)" variant="secondary" size="sm" icon="users"
                         :aria-label="'Ver turmas de '.$unit->name">Ver turmas</x-ui.button>
                     <x-ui.button :href="route('structure.offerings', $unitQuery)" variant="ghost" size="sm" icon="calendar"
@@ -29,9 +29,9 @@
                 </div>
             </article>
         @empty
-            <div class="panel structure-record structure-unit-empty">
+            <div class="panel structure-record structure-record-empty">
                 <img class="structure-registration-art" src="{{ asset('brand/cadastros/unit.webp') }}" width="720" height="480" alt="" decoding="async">
-                <div class="structure-unit-empty-content">
+                <div class="structure-record-empty-content">
                     @if($region)
                         <h2>Nenhum núcleo cadastrado</h2>
                         <p>O núcleo é a igreja ou unidade que reúne as turmas do IBUC nesta regional.</p>

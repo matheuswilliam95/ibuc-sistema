@@ -22,7 +22,7 @@ Os links mantêm a regional selecionada. O menu destaca a seção atual; “Nova
 
 Em **Núcleos**, o seletor em verde-lima identifica a regional. Cada cartão mostra o nome e o código do núcleo, com atalhos para suas turmas e ofertas. Quando a regional está sem núcleos, a ilustração apresenta o cadastro e a ação **Novo núcleo** aparece para quem tem permissão. O formulário explica como preencher nome e código, sinaliza duplicidade no próprio campo e retorna à lista da regional ao salvar ou cancelar.
 
-Na tela Turmas, o cartão identifica regional, núcleo, nível, edição, oferta, período previsto e capacidade proposta. Sementes em Aurora/Jardim e Horizonte/Farol têm IDs diferentes; a consulta de uma regional não traz a turma da outra.
+Em **Turmas**, os seletores da regional e do núcleo ficam em destaque. Os cartões usam o padrão de **Núcleos** e identificam regional, núcleo, nível, edição, oferta, período e capacidade. A busca continua limitada à regional autorizada. Em **Nova turma**, o núcleo escolhido na lista vem selecionado e filtra as ofertas. O cadastro também orienta o caminho quando ainda falta uma oferta. Salvar mantém a regional e o núcleo na listagem, e cancelar retorna aos filtros de origem.
 
 Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento, oferta e turma. Eles enviam ao Laravel, validam no servidor e persistem no PostgreSQL. Recarregar a página preserva os registros. As prévias `/identidade-visual` e `/jornadas` continuam usando seus próprios exemplos; a T06 não converte ciência, chamada ou entrega da T04 em operações reais.
 

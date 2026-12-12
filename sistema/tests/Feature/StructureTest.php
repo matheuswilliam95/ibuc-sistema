@@ -286,8 +286,40 @@ class StructureTest extends PostgresTestCase
         $input['level_id'] = Level::forRegion($aurora->id)->first()->id;
         $this->post('/estrutura/classroom', $input)->assertRedirect(route('structure.classrooms', ['region' => $aurora->id]));
         $this->assertDatabaseHas('classrooms', ['code' => 'HTTP-01', 'region_id' => $aurora->id, 'local_unit_id' => $offering->local_unit_id, 'status' => 'draft']);
-        $this->post('/estrutura/classroom', $input)->assertSessionHasErrors('structure');
+        $this->post('/estrutura/classroom', $input)->assertSessionHasErrors([
+            'code' => 'Já existe uma turma com esse código nesta oferta. Informe outro código.',
+        ]);
         $this->assertSame(1, Classroom::where('code', 'HTTP-01')->count());
+    }
+
+    public function test_classroom_registration_keeps_the_selected_unit_and_validates_its_offering(): void
+    {
+        $this->signInStructureAdmin();
+        [$region] = $this->scenario();
+        $unit = $region->localUnits()->where('code', 'JARDIM')->firstOrFail();
+        $other = $region->localUnits()->where('code', 'PONTE')->firstOrFail();
+        $offering = $unit->offerings()->firstOrFail();
+        $context = ['region' => $region->id, 'unit' => $unit->id];
+        $filters = $context + ['q' => 'Sementes'];
+        $form = route('structure.create', ['type' => 'classroom', 'region' => $region->id, 'back' => 'classrooms'] + $filters);
+
+        $this->get(route('structure.classrooms', $filters))->assertOk()->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('structure-context--featured', false)->assertSee('id="unit"', false)->assertSee($form);
+        $this->get($form)->assertOk()->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('Dados da turma')->assertSee('Núcleo da turma')->assertSee('Nome da turma')->assertSee('Código da turma')
+            ->assertSee('<option value="'.$unit->id.'" selected>'.$unit->name.'</option>', false)
+            ->assertSee('data-unit="'.$unit->id.'" data-edition="'.$offering->curriculum_edition_id.'"', false)
+            ->assertSee(route('structure.classrooms', $filters));
+
+        $input = ['region_id' => $region->id, 'name' => 'Turma de exemplo', 'code' => 'TURMA-NOVA', 'module_offering_id' => $offering->id,
+            'level_id' => Level::where('curriculum_edition_id', $offering->curriculum_edition_id)->firstOrFail()->id, 'capacity' => 20];
+        $store = route('structure.store', ['type' => 'classroom']);
+        $this->from($form)->post($store, $input + ['classroom_unit_id' => $other->id])->assertRedirect($form)
+            ->assertSessionHasErrors(['module_offering_id' => 'Escolha uma oferta do núcleo selecionado.']);
+        $this->assertDatabaseMissing('classrooms', ['code' => 'TURMA-NOVA']);
+        $this->post($store, $input + ['classroom_unit_id' => $unit->id])->assertRedirect(route('structure.classrooms', $context))
+            ->assertSessionHas('status', 'Turma cadastrada com sucesso.');
+        $this->assertDatabaseHas('classrooms', ['code' => 'TURMA-NOVA', 'local_unit_id' => $unit->id, 'module_offering_id' => $offering->id]);
     }
 
     public function test_post_rejects_malformed_ids_instead_of_using_another_scope(): void
