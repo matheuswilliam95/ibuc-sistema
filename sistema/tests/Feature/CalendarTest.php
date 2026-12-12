@@ -121,17 +121,28 @@ class CalendarTest extends PostgresTestCase
         $regional = $this->publish('renata', 'region:'.$classroom->region_id, ['title' => 'Encontro de origem regional']);
         $unit = $this->publish('dora', 'unit:'.$classroom->local_unit_id, ['title' => 'Encontro de origem no núcleo']);
         $class = $this->publish('ana', 'classroom:'.$classroom->id, ['title' => 'Encontro de origem na turma']);
+        $neighbor = $this->publish('renata', 'classroom:'.$this->bridge()->id, ['title' => 'Encontro do núcleo vizinho']);
 
-        $this->assertDatabaseCount('calendar_events', 4);
+        $this->assertDatabaseCount('calendar_events', 5);
         $this->staff('renata');
         $this->get(route('calendar.index'))->assertOk()->assertSee($global->title)->assertSee($regional->title)
-            ->assertDontSee($unit->title)->assertDontSee($class->title);
+            ->assertSee($unit->title)->assertSee($class->title)->assertSee($neighbor->title);
+        $this->get(route('calendar.index', ['calendar' => $unit->scope_key, 'day' => '2026-12-15', 'view' => 'yearly']))
+            ->assertOk()->assertSee($class->title)->assertDontSee($neighbor->title);
+        $this->get($this->eventUrl($neighbor, ['calendar' => $unit->scope_key]))->assertNotFound();
         $regular = $this->get(route('calendar.index', ['calendar' => $class->scope_key]))->assertOk()
             ->assertSee($global->title)->assertSee($regional->title)->assertSee($unit->title)->assertSee($class->title);
         $this->assertEqualsCanonicalizing([$global->id, $regional->id, $unit->id, $class->id], $regular->viewData('events')->flatten(1)->pluck('event_id')->all());
 
+        $this->staff('fabio');
+        $this->get(route('calendar.index', ['day' => '2026-12-15']))->assertOk()->assertSee($regional->title)
+            ->assertSee($unit->title)->assertSee($class->title)->assertSee($neighbor->title);
+        $this->get($this->eventUrl($class, ['calendar' => 'global']))->assertOk()->assertSee($class->title);
+        $this->get(route('calendar.publications.show', $class->public_id))->assertNotFound();
+
         $this->family('lia');
-        $this->get(route('calendar.index'))->assertOk()->assertSee($class->title)->assertSee($global->title);
+        $this->get(route('calendar.index', ['day' => '2026-12-15']))->assertOk()->assertSee($class->title)->assertSee($global->title)
+            ->assertDontSee($neighbor->title)->assertDontSee('Novo evento nesta data');
         $this->get($this->eventUrl($global))->assertOk()->assertSee('Obrigatório')->assertSee('Agenda global');
         $this->family('lucas');
         $this->get(route('calendar.index'))->assertOk()->assertSee($global->title)->assertSee($regional->title)->assertDontSee($unit->title)->assertDontSee($class->title);
@@ -141,9 +152,9 @@ class CalendarTest extends PostgresTestCase
         $director = $this->assignment('renata')->replicate();
         $director->forceFill(['region_id' => $otherRegion->id])->save();
         $this->enter($director->user, 'assignment', $director->id);
-        $this->get(route('calendar.index'))->assertOk()->assertSee($global->title)->assertDontSee($regional->title);
+        $this->get(route('calendar.index'))->assertOk()->assertSee($global->title)->assertDontSee($regional->title)->assertDontSee($class->title);
         $this->get($this->eventUrl($regional))->assertNotFound();
-        $this->assertDatabaseCount('calendar_events', 4);
+        $this->assertDatabaseCount('calendar_events', 5);
     }
 
     public function test_agenda_permissions_bound_origins_and_preserve_filters_between_screens(): void
@@ -168,6 +179,45 @@ class CalendarTest extends PostgresTestCase
         $this->assertDatabaseCount('calendar_events', 0);
     }
 
+    public function test_period_modes_and_selected_day_cover_year_boundaries_and_keep_the_create_flow(): void
+    {
+        $event = $this->publish('renata', 'region:'.$this->garden()->region_id, ['title' => 'Encontro da virada',
+            'starts_at' => '2026-12-31T23:00', 'ends_at' => '2027-01-02T00:00']);
+        $this->staff('fabio');
+        $filters = ['month' => '2026-12', 'calendar' => 'global'];
+        $monthly = $this->get(route('calendar.index', $filters))->assertOk()->assertSee($event->title)
+            ->assertSee('id="agenda-mes-2026-12"', false)->assertDontSee('id="agenda-mes-2027-01"', false);
+        $this->assertCount(1, $monthly->viewData('period')->months());
+
+        $quarterFilters = $filters + ['view' => 'quarterly'];
+        $quarter = $this->get(route('calendar.index', $quarterFilters))->assertOk()
+            ->assertSeeInOrder(['id="agenda-mes-2026-11"', 'id="agenda-mes-2026-12"', 'id="agenda-mes-2027-01"'], false)
+            ->assertSee('id="agenda-data-2026-11-30"', false);
+        $this->assertCount(3, $quarter->viewData('period')->months());
+        $this->assertSame(1, $quarter->viewData('dayCounts')['2026-12-31']);
+        $this->assertSame(1, $quarter->viewData('dayCounts')['2027-01-01']);
+        $this->assertSame(0, $quarter->viewData('dayCounts')['2027-01-02']);
+
+        $year = $this->get(route('calendar.index', $filters + ['view' => 'yearly']))->assertOk()
+            ->assertSee('id="agenda-mes-2026-01"', false)->assertSee('id="agenda-mes-2026-12"', false)
+            ->assertDontSee('id="agenda-mes-2027-01"', false);
+        $this->assertCount(12, $year->viewData('period')->months());
+
+        $occupied = $quarterFilters + ['day' => '2027-01-01'];
+        $this->get(route('calendar.index', $occupied))->assertOk()->assertSee($event->title)->assertSee('Novo evento nesta data');
+        $this->get($this->eventUrl($event, $occupied))->assertOk()->assertSee(route('calendar.index', $occupied).'#agenda-dia');
+
+        $empty = $quarterFilters + ['day' => '2026-11-30'];
+        $this->get(route('calendar.index', $empty))->assertOk()->assertSee('Nenhum evento nesta data.')->assertDontSee($event->title)
+            ->assertSee(route('calendar.create', $empty));
+        $this->get(route('calendar.create', $empty))->assertOk()->assertSee(route('calendar.index', $empty).'#agenda-dia')
+            ->assertSeeInOrder(['name="starts_at"', 'value="2026-11-30T09:00"', 'name="ends_at"', 'value="2026-11-30T10:00"'], false);
+        $fields = $this->fields('global', ['starts_at' => '2026-11-30T09:00', 'ends_at' => '2026-11-30T10:00']);
+        $this->post(route('calendar.store', $empty), $fields)
+            ->assertRedirect(route('calendar.publications.show', ['event' => $fields['request_key']] + $empty));
+        $this->get(route('calendar.index', $empty))->assertOk()->assertSee($fields['title']);
+    }
+
     public function test_direct_links_respect_audience_and_current_family_membership(): void
     {
         $classroom = $this->garden();
@@ -178,6 +228,10 @@ class CalendarTest extends PostgresTestCase
         $this->get($this->eventUrl($staffOnly))->assertOk()->assertSee($staffOnly->title);
         $this->get($this->eventUrl($forFamilies))->assertNotFound();
         $this->get(route('calendar.index'))->assertOk()->assertSee($staffOnly->title)->assertDontSee($forFamilies->title);
+        $this->staff('fabio');
+        $this->get(route('calendar.index', ['day' => '2026-12-15', 'view' => 'yearly']))->assertOk()
+            ->assertSee($staffOnly->title)->assertDontSee($forFamilies->title);
+        $this->get($this->eventUrl($forFamilies))->assertNotFound();
         $link = $this->family('lia');
         $this->get($this->eventUrl($staffOnly))->assertNotFound();
         $this->get($this->eventUrl($forFamilies))->assertOk();
@@ -229,6 +283,8 @@ class CalendarTest extends PostgresTestCase
         $this->post(route('calendar.store'), $this->fields('global', ['timezone' => 'America/New_York',
             'starts_at' => '2026-11-01T01:30', 'ends_at' => '2026-11-01T04:00']))->assertSessionHasErrors('starts_at');
         $this->getJson(route('calendar.index', ['month' => '2026-13']))->assertUnprocessable()->assertJsonValidationErrors('month');
+        $this->getJson(route('calendar.index', ['view' => 'week', 'day' => '2026-02-30']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['view', 'day']);
         $this->assertDatabaseCount('calendar_events', 0);
     }
 
@@ -272,6 +328,9 @@ class CalendarTest extends PostgresTestCase
         $this->get($this->eventUrl($event))->assertNotFound();
         $this->post($this->reviewUrl($event), ['decision' => 'approve'])->assertForbidden();
 
+        $this->staff('fabio');
+        $this->get(route('calendar.index', ['day' => '2026-12-15']))->assertOk()->assertDontSee($event->title);
+        $this->get($this->eventUrl($event))->assertNotFound();
         $this->staff('renata');
         $this->get($this->reviewUrl($event, false))->assertForbidden();
         $this->staff('dora');

@@ -42,7 +42,7 @@
         </section>
     @endforeach
     <div class="structure-create-page account-actions">
-        <x-ui.button :href="route('calendar.index', $filters)" variant="secondary" icon="arrow-left">Voltar à agenda</x-ui.button>
+        <x-ui.button :href="route('calendar.index', $filters).(isset($filters['day']) ? '#agenda-dia' : '')" variant="secondary" icon="arrow-left">Voltar à agenda</x-ui.button>
         @if($canViewAttendance)
             <x-ui.button :href="route('calendar.attendance.index', ['event' => $item->public_id, 'occurrence' => $date->public_id] + $filters)"
                 variant="secondary" icon="list">Chamadas por turma</x-ui.button>

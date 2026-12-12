@@ -2,6 +2,10 @@
 @section('structure-description', 'Escolha a agenda de origem, o público e o horário do evento.')
 
 @section('structure-content')
+    @php
+        $startsAt = old('starts_at', $fields['starts_at'] ?? '');
+        $endsAt = old('ends_at', $fields['ends_at'] ?? '');
+    @endphp
     <form class="panel structure-create-page structure-form" method="POST" action="{{ route('calendar.store', $filters) }}">
         @csrf
         <input type="hidden" name="request_key" value="{{ old('request_key', (string) \Illuminate\Support\Str::uuid()) }}">
@@ -27,9 +31,9 @@
                 @foreach($zones as $zone)<option value="{{ $zone }}" @selected(old('timezone', $fields['timezone']) === $zone)>{{ str_replace('_', ' ', $zone) }}</option>@endforeach
             </x-ui.select>
             <div class="structure-form-row">
-                <x-ui.input name="starts_at" type="datetime-local" label="Início" icon="calendar" :value="is_string(old('starts_at')) ? old('starts_at') : ''"
+                <x-ui.input name="starts_at" type="datetime-local" label="Início" icon="calendar" :value="is_string($startsAt) ? $startsAt : ''"
                     :error="$errors->first('starts_at')" required />
-                <x-ui.input name="ends_at" type="datetime-local" label="Fim" icon="clock" :value="is_string(old('ends_at')) ? old('ends_at') : ''"
+                <x-ui.input name="ends_at" type="datetime-local" label="Fim" icon="clock" :value="is_string($endsAt) ? $endsAt : ''"
                     :error="$errors->first('ends_at')" required />
             </div>
             <div class="structure-form-row">
@@ -49,7 +53,7 @@
             <p class="field__message">Quando o núcleo exige aprovação pastoral, o evento aparece na agenda após a aprovação.</p>
             <div class="account-actions">
                 <x-ui.button type="submit" icon="check">Enviar evento</x-ui.button>
-                <x-ui.button :href="route('calendar.index', $filters)" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
+                <x-ui.button :href="route('calendar.index', $filters).(isset($filters['day']) ? '#agenda-dia' : '')" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
             </div>
         </fieldset>
     </form>

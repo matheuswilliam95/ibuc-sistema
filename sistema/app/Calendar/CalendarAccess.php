@@ -61,18 +61,29 @@ final class CalendarAccess
         return $scopes;
     }
 
-    public function events(AccessContext $context, array $scopes): Builder
+    public function events(AccessContext $context, array $scopes, ?CalendarScope $descendantsOf = null): Builder
     {
         $keys = array_unique(array_merge(...array_map(fn (CalendarScope $scope) => $scope->ancestors(), array_values($scopes))));
         $audience = $context->kind === 'family' ? Audience::Families : Audience::Staff;
+        $events = CalendarEvent::published()->whereIn('audience', [Audience::Community->value, $audience->value]);
 
-        return CalendarEvent::published()->whereIn('scope_key', $keys)
-            ->whereIn('audience', [Audience::Community->value, $audience->value]);
+        if ($context->kind !== 'assignment' || $descendantsOf === null || $descendantsOf->classroomId !== null) {
+            return $events->whereIn('scope_key', $keys);
+        }
+
+        return $events->where(function (Builder $origins) use ($keys, $descendantsOf): void {
+            $origins->whereIn('scope_key', $keys);
+            match (true) {
+                $descendantsOf->unitId !== null => $origins->orWhere('local_unit_id', $descendantsOf->unitId),
+                $descendantsOf->regionId !== null => $origins->orWhere('region_id', $descendantsOf->regionId),
+                default => $origins->orWhereNotNull('region_id'),
+            };
+        });
     }
 
-    public function occurrences(AccessContext $context, array $scopes): Builder
+    public function occurrences(AccessContext $context, array $scopes, ?CalendarScope $descendantsOf = null): Builder
     {
-        return CalendarOccurrence::whereIn('event_id', $this->events($context, $scopes)->select('id'));
+        return CalendarOccurrence::whereIn('event_id', $this->events($context, $scopes, $descendantsOf)->select('id'));
     }
 
     public function authoredEvents(User $actor, AccessContext $context): Builder

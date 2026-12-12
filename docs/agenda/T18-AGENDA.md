@@ -1,14 +1,22 @@
 # T18 — Agenda hierárquica
 
-O menu **Agenda** abre a visão mensal do contexto ativo. Selecione uma agenda e um mês para consultar eventos. O calendário marca os dias com eventos e leva à lista com título, público, participação e horário. Cadastro, detalhe, publicações, orientações e aprovação têm telas próprias.
+O menu **Agenda** abre na visão mensal do contexto ativo. O calendário mostra a quantidade de eventos por dia e oferece três visualizações.
+
+- **Mensal** mostra o mês de referência e a lista de seus eventos.
+- **Trimestral** mostra o mês anterior, o de referência e o seguinte. As setas deslocam a referência um mês por vez.
+- **Anual** mostra os doze meses do ano. O título de cada mês leva à visão mensal correspondente.
+
+Abra **Filtros** para mudar a agenda ou o mês de referência. Selecione um dia em qualquer visualização para abrir seus eventos, com agenda de origem, horário, público e participação. **Novo evento nesta data** aparece para quem tem permissão de publicar e abre o formulário com o dia preenchido. Cancelar o formulário ou voltar do detalhe mantém a agenda, a visualização e o dia consultado. Cadastro, detalhe, publicações, orientações e aprovação têm telas próprias.
 
 ## Origem e público
 
 Um evento tem uma única origem. A agenda global é herdada pelas regionais, núcleos e turmas. A agenda regional é herdada pelos núcleos e turmas daquela regional. A agenda do núcleo é herdada por suas turmas. A agenda da turma atende seu próprio grupo. As consultas usam o mesmo identificador de evento em todos os escopos que o recebem.
 
+A consulta de uma agenda superior reúne os eventos publicados de seus níveis subordinados compatíveis com o público do contexto da equipe. A família consulta as turmas vigentes do dependente e os eventos herdados por elas. As autorizações de publicação, inscrição e chamada continuam vinculadas ao contexto e às atribuições da pessoa.
+
 | Contexto de demonstração | Ações |
 |---|---|
-| Administração global | Publicar e consultar a agenda global |
+| Administração global | Publicar na agenda global e consultar os eventos publicados da hierarquia destinados à comunidade ou aos colaboradores |
 | Direção regional | Escolher agendas da regional e de seus grupos, publicar nesse escopo e configurar o fluxo pastoral por núcleo |
 | Direção local | Consultar e publicar no núcleo e nas suas turmas, acrescentar orientações locais e aprovar quando designada |
 | Coordenação e professor | Consultar e publicar na turma atribuída |

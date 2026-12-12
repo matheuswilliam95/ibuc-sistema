@@ -70,8 +70,13 @@ class CalendarOccurrence extends Model
 
     public function scopeInMonth(Builder $query, CarbonImmutable $month): Builder
     {
-        return $query->where('starts_at', '<', $month->addMonth()->toIso8601String())
-            ->where('ends_at', '>', $month->toIso8601String());
+        return $this->scopeOverlapping($query, $month, $month->addMonth()->startOfMonth());
+    }
+
+    public function scopeOverlapping(Builder $query, CarbonImmutable $start, CarbonImmutable $end): Builder
+    {
+        return $query->where('starts_at', '<', $end->toIso8601String())
+            ->where('ends_at', '>', $start->toIso8601String());
     }
 
     public function isCancelled(): bool
