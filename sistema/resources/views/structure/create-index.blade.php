@@ -1,4 +1,4 @@
-@extends('layouts.structure')
+@extends('layouts.structure', ['focusRegionalSelection' => true])
 @section('structure-description', 'Escolha um cadastro ou toque no ícone de informação para entender quando usar cada opção.')
 @section('structure-content')
 @php

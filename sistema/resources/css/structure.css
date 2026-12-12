@@ -6,6 +6,15 @@
 .structure-eyebrow { font-size: var(--font-size-caption); letter-spacing: 1.2px; font-weight: 750; color: var(--color-primary); }
 .structure-context-form { display: flex; align-items: flex-end; gap: var(--space-4); }
 .structure-context-form .field { flex: 1; max-width: 620px; }
+.structure-context--featured .select {
+    background: var(--color-highlight);
+    border-color: var(--color-primary);
+    font-weight: 750;
+}
+.structure-context--featured .select:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
 .structure-directory h2, .structure-create h2 { font-size: var(--font-size-lg); }
 .structure-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-6); }
 .structure-classrooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }

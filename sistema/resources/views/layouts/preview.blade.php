@@ -46,7 +46,9 @@
                 <strong>Perto, em qualquer tela.</strong>
                 <p>Uma experiência para o celular e o computador.</p>
             </div>
+            @unless($hidePreviewProfile ?? false)
             <div class="preview-profile"><span class="avatar">I</span><div><strong data-preview-person>{{ $isStructurePreview ? (auth()->user()?->name ?? 'Equipe IBUC') : ($isJourneyPreview ? 'Bruno Exemplo' : 'Equipe IBUC') }}</strong><small data-preview-role>{{ $isStructurePreview ? ($contextLabel ?? 'Avaliação local de acessos') : ($isJourneyPreview ? 'Responsável · demonstração' : 'Avaliação de interface') }}</small></div><x-ui.icon name="sparkles" :size="17" /></div>
+            @endunless
         </div>
     </aside>
 

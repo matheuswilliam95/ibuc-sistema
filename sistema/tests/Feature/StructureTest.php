@@ -327,7 +327,12 @@ class StructureTest extends PostgresTestCase
         $this->signInStructureAdmin();
         [$region] = $this->scenario();
         $filters = ['region' => $region->id, 'back' => 'classrooms', 'unit' => $region->localUnits()->firstOrFail()->id, 'q' => 'Sementes'];
-        $page = $this->get(route('structure.create.index', $filters))->assertOk()->assertDontSee('Abrir formulário');
+        $page = $this->get(route('structure.create.index', $filters))->assertOk()
+            ->assertSee('structure-context--featured', false)
+            ->assertDontSee('Ambiente local de demonstração')
+            ->assertDontSee('Contexto ativo')
+            ->assertDontSee('data-preview-person', false)
+            ->assertDontSee('Abrir formulário');
         $this->assertSame(count(CreateStructureRecord::TYPES), substr_count(strip_tags($page->getContent()), 'Criar novo'));
 
         foreach (CreateStructureRecord::TYPES as $type) {
