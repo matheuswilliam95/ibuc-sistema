@@ -19,13 +19,26 @@
         </div>
     @endif
 
-    @if(in_array($formType, ['level', 'module', 'rule', 'offering'], true))
-        <x-ui.select name="curriculum_edition_id" label="Edição do currículo" icon="book" :error="$errors->first('curriculum_edition_id')" required data-edition-selector>
-            <option value="">Selecione uma edição</option>
-            @foreach($formType === 'offering' ? $offeringEditions : $editions as $item)
-                <option value="{{ $item->id }}" @selected(old('curriculum_edition_id') == $item->id)>{{ $item->name }} · v{{ $item->version }}</option>
-            @endforeach
-        </x-ui.select>
+    @if($isEditionChild || $formType === 'offering')
+        @php
+            $editionId = filter_var(old('curriculum_edition_id', $selectedEdition?->id), FILTER_VALIDATE_INT);
+        @endphp
+        <div @class(['structure-context--featured' => $isEditionChild])>
+            <x-ui.select name="curriculum_edition_id" label="Edição do currículo" icon="book" :error="$errors->first('curriculum_edition_id')" required data-edition-selector>
+                <option value="">Selecione uma edição</option>
+                @foreach($formType === 'offering' ? $offeringEditions : $editions as $item)
+                    <option value="{{ $item->id }}" @selected($editionId === $item->id)>{{ $item->name }} · v{{ $item->version }}</option>
+                @endforeach
+            </x-ui.select>
+        </div>
+        @if($isEditionChild && $editions->isEmpty())
+            <div class="structure-form-help">
+                <p class="structure-form-hint">Cadastre uma edição nesta regional para vincular {{ match($formType) { 'level' => 'o nível', 'module' => 'o módulo', 'rule' => 'o regulamento' } }}.</p>
+                @can('create', [\App\Models\Region::class, $currentContext, 'edition', $region])
+                    <x-ui.button :href="route('structure.create', ['type' => 'edition', 'region' => $region->id, 'back' => 'curriculum'])" variant="secondary" icon="book">Nova edição</x-ui.button>
+                @endcan
+            </div>
+        @endif
         @if($formType === 'offering')
             <div class="structure-form-row">
                 <x-ui.select name="curriculum_module_id" label="Módulo" icon="book" :error="$errors->first('curriculum_module_id')" required data-edition-options>

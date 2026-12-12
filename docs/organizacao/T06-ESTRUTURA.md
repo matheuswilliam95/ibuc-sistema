@@ -26,6 +26,8 @@ Em **Turmas**, os seletores da regional e do núcleo ficam em destaque. Os cart�
 
 Em **Ofertas**, cada cartão mostra o módulo planejado, o núcleo, o período previsto e o total de vagas para as turmas. **Nova oferta** mantém em destaque a regional e o núcleo escolhido na lista. Para criar uma oferta, a edição do currículo precisa ter um módulo e um regulamento cadastrados. Após salvar o rascunho, use a oferta para vincular as turmas do período.
 
+Em **Currículo**, a regional fica em destaque e cada edição em rascunho reúne suas faixas etárias, módulos com a quantidade de lições e versões do regulamento. Os atalhos **Novo nível**, **Novo módulo** e **Novo regulamento** abrem formulários separados com a edição selecionada. Ao cancelar, o formulário volta ao cartão da edição. A lista vazia orienta o cadastro da primeira edição.
+
 Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento, oferta e turma. Eles enviam ao Laravel, validam no servidor e persistem no PostgreSQL. Recarregar a página preserva os registros. As prévias `/identidade-visual` e `/jornadas` continuam usando seus próprios exemplos; a T06 não converte ciência, chamada ou entrega da T04 em operações reais.
 
 Os componentes `x-ui.*`, ícones e gradientes suaves foram reutilizados. O seletor compartilhado agora também aceita erro e o associa ao campo. Os campos mantêm 16 px; rótulos/botões, 14 px; apoio, pelo menos 12 px. No celular há acesso direto a “Novo cadastro”, navegação em janela e uma coluna de conteúdo.

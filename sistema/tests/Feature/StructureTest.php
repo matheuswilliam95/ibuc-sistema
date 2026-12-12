@@ -373,6 +373,49 @@ class StructureTest extends PostgresTestCase
             ->assertSee(route('structure.curriculum', ['region' => $region->id]));
     }
 
+    public function test_curriculum_links_to_separate_forms_with_the_edition_selected(): void
+    {
+        $this->signInStructureAdmin();
+        [$region, $otherRegion] = $this->scenario();
+        $edition = $region->editions()->firstOrFail();
+        $otherEdition = $otherRegion->editions()->firstOrFail();
+        $curriculum = route('structure.curriculum', ['region' => $region->id]);
+        $query = ['region' => $region->id, 'back' => 'curriculum', 'edition' => $edition->id];
+
+        $page = $this->get($curriculum)->assertOk()->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('structure-context--featured', false)->assertSee('Como o currículo é organizado?')
+            ->assertSee($edition->name)->assertSee('Módulo de demonstração')->assertSee('12 lições')
+            ->assertSee('id="edicao-'.$edition->id.'"', false)->assertDontSee('id="edicao-'.$otherEdition->id.'"', false)
+            ->assertDontSee('data-structure-form', false);
+
+        foreach (['level' => 'Dados do nível', 'module' => 'Dados do módulo', 'rule' => 'Dados do regulamento'] as $type => $title) {
+            $form = route('structure.create', ['type' => $type] + $query);
+            $page->assertSee($form);
+            $this->get($form)->assertOk()->assertSee($title)
+                ->assertSee('<option value="'.$edition->id.'" selected>'.$edition->name.' · v'.$edition->version.'</option>', false)
+                ->assertSee($curriculum.'#edicao-'.$edition->id);
+        }
+
+        $this->get(route('structure.create', ['type' => 'module', 'edition' => $otherEdition->id] + $query))->assertNotFound();
+        $this->post(route('structure.store', ['type' => 'module']), [
+            'region_id' => $region->id, 'curriculum_edition_id' => $edition->id, 'name' => 'Histórias de Jesus',
+            'code' => 'MOD-02', 'position' => 2, 'lesson_count' => 1,
+        ])->assertRedirect($curriculum)->assertSessionHas('status', 'Módulo cadastrado com sucesso.');
+        $this->get($curriculum)->assertOk()->assertSee('Histórias de Jesus')->assertSee('1 lição');
+    }
+
+    public function test_empty_curriculum_guides_creation_of_the_first_edition(): void
+    {
+        $this->signInStructureAdmin();
+        $region = $this->createStructure('region', null, ['name' => 'Regional Exemplo', 'code' => 'EXEMPLO', 'timezone' => 'America/Sao_Paulo']);
+        $form = route('structure.create', ['type' => 'edition', 'region' => $region->id, 'back' => 'curriculum']);
+
+        $this->get(route('structure.curriculum', ['region' => $region->id]))->assertOk()
+            ->assertSee('O currículo começa com uma edição')->assertSee(asset('brand/cadastros/edition.webp'))
+            ->assertSee($form)->assertDontSee('Novo nível');
+        $this->get($form)->assertOk()->assertSee('Dados da edição')->assertDontSee('Ambiente local de demonstração');
+    }
+
     public function test_post_rejects_malformed_ids_instead_of_using_another_scope(): void
     {
         $this->signInStructureAdmin();

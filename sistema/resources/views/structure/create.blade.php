@@ -4,7 +4,10 @@
     'unit' => 'Cadastre uma igreja ou unidade na regional escolhida.',
     'classroom' => 'Escolha o núcleo e a oferta para cadastrar a turma.',
     'offering' => 'Planeje a realização de um módulo do IBUC em um núcleo.',
-    default => 'Escolha os vínculos e preencha os dados do cadastro.',
+    'edition' => 'Crie uma versão do currículo para reunir níveis, módulos e regulamentos.',
+    'level' => 'Defina uma faixa etária para uma edição do currículo.',
+    'module' => 'Agrupe as lições de uma etapa do currículo.',
+    'rule' => 'Prepare uma versão do regulamento pedagógico da edição.',
 })
 @section('structure-actions')
 <x-ui.button :href="$backUrl" variant="secondary" icon="arrow-left">Voltar</x-ui.button>
@@ -36,7 +39,11 @@
     @endif
 
     <section class="panel structure-create" id="cadastro" aria-label="Formulário de cadastro">
-        <x-ui.form-header :title="match($formType) { 'unit' => 'Dados do núcleo', 'classroom' => 'Dados da turma', 'offering' => 'Dados da oferta', default => $structurePageTitle }"
+        <x-ui.form-header :title="match($formType) {
+                'unit' => 'Dados do núcleo', 'classroom' => 'Dados da turma', 'offering' => 'Dados da oferta',
+                'edition' => 'Dados da edição', 'level' => 'Dados do nível', 'module' => 'Dados do módulo', 'rule' => 'Dados do regulamento',
+                default => $structurePageTitle,
+            }"
             eyebrow="CADASTRO" class="structure-create-heading">
             <img src="{{ asset('brand/cadastros/'.$formType.'.webp') }}" width="720" height="480" alt="" decoding="async">
         </x-ui.form-header>
@@ -45,9 +52,9 @@
             <x-ui.button :href="route('structure.create', ['type' => 'region'])" icon="building">Nova regional</x-ui.button>
         @else
             @include('structure.form')
-            @unless(in_array($formType, ['unit', 'classroom', 'offering'], true))
+            @if($formType === 'region')
                 <a href="{{ $backUrl }}" class="text-link structure-cancel">Cancelar e voltar</a>
-            @endunless
+            @endif
         @endif
     </section>
 </form>

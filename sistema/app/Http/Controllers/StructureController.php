@@ -36,6 +36,8 @@ final class StructureController extends Controller
 
     private const FORM_LABELS = ['region' => 'Regional', 'unit' => 'Núcleo', 'edition' => 'Edição', 'level' => 'Nível', 'module' => 'Módulo', 'rule' => 'Regulamento', 'offering' => 'Oferta', 'classroom' => 'Turma'];
 
+    private const EDITION_CHILDREN = ['level', 'module', 'rule'];
+
     public function index(Request $request): View|RedirectResponse
     {
         $data = $this->context($request, 'organization');
@@ -94,7 +96,11 @@ final class StructureController extends Controller
 
         return view('structure.curriculum', $data + [
             'editions' => $data['region'] ? $this->allowed(CurriculumEdition::class)->where('region_id', $data['region']->id)
-                ->with(['levels' => fn ($q) => $q->orderBy('position'), 'modules' => fn ($q) => $q->orderBy('position'), 'rules'])
+                ->with([
+                    'levels' => fn ($q) => $q->orderBy('position'),
+                    'modules' => fn ($q) => $q->orderBy('position'),
+                    'rules' => fn ($q) => $q->orderBy('version'),
+                ])
                 ->orderBy('id')->get() : collect(),
         ]);
     }
@@ -118,12 +124,25 @@ final class StructureController extends Controller
         Gate::forUser($request->user())->authorize('create', [Region::class, $this->accessContext(), $type, $data['region']]);
         $back = $request->validate(['back' => ['nullable', Rule::in(array_keys(self::PAGES))]])['back'] ?? $this->destination($type);
         $titles = ['region' => 'Nova regional', 'unit' => 'Novo núcleo', 'edition' => 'Nova edição', 'level' => 'Novo nível', 'module' => 'Novo módulo', 'rule' => 'Novo regulamento', 'offering' => 'Nova oferta', 'classroom' => 'Nova turma'];
+        $isEditionChild = in_array($type, self::EDITION_CHILDREN, true);
+        $editions = $regionId && ($isEditionChild || $type === 'offering')
+            ? $this->allowed(CurriculumEdition::class)->where('region_id', $regionId)->orderBy('id')->get()
+            : collect();
+        $backUrl = route(self::PAGES[$back][0], ['region' => $regionId] + array_intersect_key($data['filters'], array_flip(['unit', 'q'])));
+        $selectedEdition = null;
+        if ($isEditionChild && $request->filled('edition')) {
+            $editionId = $request->validate(['edition' => ['required', 'integer']])['edition'];
+            $selectedEdition = $editions->firstWhere('id', (int) $editionId);
+            abort_unless($selectedEdition, 404);
+            if ($back === 'curriculum') {
+                $backUrl .= '#edicao-'.$selectedEdition->id;
+            }
+        }
 
         return view('structure.create', array_replace($data, [
             'structurePageTitle' => $titles[$type], 'contextRoute' => 'structure.create', 'contextParameters' => ['type' => $type],
             'formType' => $type, 'formLabels' => self::FORM_LABELS, 'backPage' => $back,
-            'backUrl' => route(self::PAGES[$back][0], ['region' => $regionId] + array_intersect_key($data['filters'], array_flip(['unit', 'q']))),
-            'editions' => $regionId && in_array($type, ['level', 'module', 'rule', 'offering'], true) ? $this->allowed(CurriculumEdition::class)->where('region_id', $regionId)->orderBy('id')->get() : collect(),
+            'backUrl' => $backUrl, 'editions' => $editions, 'selectedEdition' => $selectedEdition, 'isEditionChild' => $isEditionChild,
             'modules' => $regionId && $type === 'offering' ? $this->allowed(CurriculumModule::class)->where('region_id', $regionId)->with('edition')->orderBy('position')->get() : collect(),
             'rules' => $regionId && $type === 'offering' ? $this->allowed(PedagogicalRule::class)->where('region_id', $regionId)->with('edition')->orderBy('version')->get() : collect(),
             'levels' => $regionId && $type === 'classroom' ? $this->allowed(Level::class)->where('region_id', $regionId)->with('edition')->orderBy('position')->get() : collect(),
@@ -140,6 +159,10 @@ final class StructureController extends Controller
             'unit' => 'Núcleo cadastrado em '.$region->name.'.',
             'classroom' => 'Turma cadastrada com sucesso.',
             'offering' => 'Oferta cadastrada em rascunho.',
+            'edition' => 'Edição cadastrada em rascunho.',
+            'level' => 'Nível cadastrado com sucesso.',
+            'module' => 'Módulo cadastrado com sucesso.',
+            'rule' => 'Regulamento cadastrado em rascunho.',
             default => 'Cadastro salvo no banco local. A configuração pedagógica permanece em rascunho.',
         };
         $destination = ['region' => $type === 'region' ? $record->id : $region->id];

@@ -65,12 +65,12 @@
             :hint="$formType === 'offering' ? 'Some as vagas que serão distribuídas entre as turmas da oferta.' : null"
             :value="old('capacity')" :error="$errors->first('capacity')" required />
         @endif
-        @if(in_array($formType, ['unit', 'classroom', 'offering'], true))
+        @if($formType !== 'region')
             @php
                 $canSave = match($formType) {
                     'classroom' => $offerings->isNotEmpty(),
                     'offering' => $units->isNotEmpty() && $offeringEditions->isNotEmpty(),
-                    default => true,
+                    default => !$isEditionChild || $editions->isNotEmpty(),
                 };
             @endphp
             <div class="structure-record-actions">
