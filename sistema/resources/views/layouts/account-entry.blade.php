@@ -4,6 +4,7 @@
     $illustration = asset('brand/entrada-estudo-biblico');
     $illustrationSrcset = "{$illustration}-480.avif 480w, {$illustration}-768.avif 768w, {$illustration}-1122.avif 1122w";
     $illustrationSizes = '(max-width: 486px) calc(100vw - 32px), (max-width: 800px) 454px, 640px';
+    $illustrationPreview = base64_encode(file_get_contents(resource_path('images/entrada-estudo-biblico-previa.webp')));
 @endphp
 
 @push('account-head')
@@ -34,6 +35,7 @@
         </div>
 
         <aside class="login-story">
+            <img class="login-story-preview" src="data:image/webp;base64,{{ $illustrationPreview }}" width="112" height="140" alt="">
             <picture>
                 <source type="image/avif" srcset="{{ $illustrationSrcset }}" sizes="{{ $illustrationSizes }}">
                 <img src="{{ $illustration }}.webp?v=2" width="1122" height="1402" alt="" decoding="async" fetchpriority="high">
