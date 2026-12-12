@@ -329,6 +329,7 @@ class StructureTest extends PostgresTestCase
         $filters = ['region' => $region->id, 'back' => 'classrooms', 'unit' => $region->localUnits()->firstOrFail()->id, 'q' => 'Sementes'];
         $page = $this->get(route('structure.create.index', $filters))->assertOk()
             ->assertSee('structure-context--featured', false)
+            ->assertDontSee('class="structure-page structure-create-page"', false)
             ->assertDontSee('Ambiente local de demonstração')
             ->assertDontSee('Contexto ativo')
             ->assertDontSee('data-preview-person', false)
@@ -346,6 +347,7 @@ class StructureTest extends PostgresTestCase
             $this->assertFileExists(public_path($illustration));
 
             $this->get($formUrl)->assertOk()
+                ->assertSee('class="structure-page structure-create-page"', false)
                 ->assertSee('structure-context--featured', false)
                 ->assertSee('structure-create-heading', false)
                 ->assertSee('<img src="'.asset($illustration).'" width="720" height="480"', false)

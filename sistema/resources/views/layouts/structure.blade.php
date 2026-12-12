@@ -1,7 +1,7 @@
 @extends('layouts.preview', ['isStructurePreview' => true, 'hidePreviewProfile' => $focusRegionalSelection ?? false])
 
 @section('content')
-<div class="structure-page">
+<div @class(['structure-page', 'structure-create-page' => $isStructureForm ?? false])>
     <header class="structure-heading">
         <div><span class="structure-eyebrow">NOSSA COMUNIDADE</span><h1>{{ $structurePageTitle }}</h1><p>@yield('structure-description')</p></div>
         <div class="structure-heading-actions">@yield('structure-actions')</div>
