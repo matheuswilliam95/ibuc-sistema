@@ -4,7 +4,6 @@
 @php
     $registrationHelp = [
         'region' => [
-            'icon' => 'pin',
             'summary' => 'Organize os núcleos de uma área.',
             'title' => 'O que é uma regional?',
             'description' => 'A regional coordena os núcleos de uma área e tem administração, agenda e fuso horário próprios.',
@@ -12,7 +11,6 @@
             'alt' => 'Mapa com três igrejas ligadas por caminhos dentro do mesmo limite regional.',
         ],
         'unit' => [
-            'icon' => 'building',
             'summary' => 'Cadastre uma igreja ou unidade local.',
             'title' => 'O que é um núcleo?',
             'description' => 'É a igreja ou unidade em que as atividades acontecem. O núcleo pertence à regional selecionada e pode reunir várias turmas.',
@@ -20,7 +18,6 @@
             'alt' => 'Uma igreja conectada a três espaços de aula.',
         ],
         'edition' => [
-            'icon' => 'book',
             'summary' => 'Prepare uma versão do currículo.',
             'title' => 'O que é uma edição?',
             'description' => 'A edição reúne os níveis, os módulos e os regulamentos de uma versão do currículo. Uma nova edição começa em rascunho.',
@@ -28,7 +25,6 @@
             'alt' => 'Fichário com divisórias para organizar o currículo, ao lado de uma edição anterior.',
         ],
         'level' => [
-            'icon' => 'list',
             'summary' => 'Defina uma faixa etária do currículo.',
             'title' => 'O que é um nível?',
             'description' => 'O nível indica a faixa de idade a que um grupo de turmas se destina. Ao cadastrar, informe a ordem na edição e as idades mínima e máxima.',
@@ -36,7 +32,6 @@
             'alt' => 'Livros em quatro degraus representam as etapas do currículo.',
         ],
         'module' => [
-            'icon' => 'book',
             'summary' => 'Agrupe lições em uma etapa de estudo.',
             'title' => 'O que é um módulo?',
             'description' => 'É um bloco de lições de uma edição. O cadastro indica sua posição na sequência de estudos e quantas lições ele reúne.',
@@ -44,7 +39,6 @@
             'alt' => 'Caderno aberto acompanhado por três cartões de lições em sequência.',
         ],
         'rule' => [
-            'icon' => 'text',
             'summary' => 'Prepare uma versão das regras pedagógicas.',
             'title' => 'O que é um regulamento?',
             'description' => 'É a versão das regras de uma edição, como a data de referência da idade e a passagem entre níveis. O cadastro abre um rascunho para revisão.',
@@ -52,7 +46,6 @@
             'alt' => 'Documento de regras com itens para conferência e um marcador de data.',
         ],
         'offering' => [
-            'icon' => 'calendar',
             'summary' => 'Planeje um módulo em um núcleo.',
             'title' => 'O que é uma oferta?',
             'description' => 'A oferta define onde e quando um módulo será ministrado. Escolha o núcleo, o módulo, o regulamento da mesma edição, o período previsto e a capacidade total.',
@@ -60,7 +53,6 @@
             'alt' => 'Livro de estudo, calendário com um período destacado e igreja onde ocorrerão as aulas.',
         ],
         'classroom' => [
-            'icon' => 'users',
             'summary' => 'Crie um grupo de alunos de um nível.',
             'title' => 'O que é uma turma?',
             'description' => 'A turma reúne alunos de um nível dentro de uma oferta. Ela tem capacidade própria e usa o núcleo e a edição da oferta escolhida.',
@@ -77,13 +69,15 @@
         @php
             $help = $registrationHelp[$type];
             $helpId = 'cadastro-ajuda-'.$type;
+            $illustrationUrl = asset('brand/cadastros/'.$type.'.webp');
         @endphp
         <article class="structure-registration-choice">
             <a class="panel structure-destination" href="{{ route('structure.create', ['type' => $type] + $createQuery) }}">
-                <span class="structure-destination-icon"><x-ui.icon :name="$help['icon']" :size="24" /></span>
                 <h2>{{ $label }}</h2>
                 <p>{{ $help['summary'] }}</p>
-                <span class="text-link">Abrir formulário <x-ui.icon name="arrow-right" :size="17" /></span>
+                <img class="structure-registration-art" src="{{ $illustrationUrl }}" width="720" height="480"
+                    alt="" loading="lazy" decoding="async">
+                <span class="text-link"><x-ui.icon name="plus" :size="17" /> Criar novo</span>
             </a>
             <button type="button" class="icon-button structure-registration-help-trigger" data-open-dialog="{{ $helpId }}"
                 aria-label="Entender cadastro de {{ mb_strtolower($label) }}" aria-haspopup="dialog" aria-controls="{{ $helpId }}">
@@ -96,7 +90,7 @@
                         <x-ui.icon name="close" />
                     </button>
                 </div>
-                <img src="{{ asset('brand/cadastros/'.$type.'.webp') }}" width="720" height="480"
+                <img src="{{ $illustrationUrl }}" width="720" height="480"
                     alt="{{ $help['alt'] }}" loading="lazy" decoding="async">
                 <p id="{{ $helpId }}-descricao">{{ $help['description'] }}</p>
                 <p class="structure-registration-example"><strong>Exemplo</strong> {{ $help['example'] }}</p>

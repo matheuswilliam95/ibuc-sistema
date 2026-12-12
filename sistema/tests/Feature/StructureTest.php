@@ -327,14 +327,15 @@ class StructureTest extends PostgresTestCase
         $this->signInStructureAdmin();
         [$region] = $this->scenario();
         $filters = ['region' => $region->id, 'back' => 'classrooms', 'unit' => $region->localUnits()->firstOrFail()->id, 'q' => 'Sementes'];
-        $page = $this->get(route('structure.create.index', $filters))->assertOk();
+        $page = $this->get(route('structure.create.index', $filters))->assertOk()->assertDontSee('Abrir formulário');
+        $this->assertSame(count(CreateStructureRecord::TYPES), substr_count($page->getContent(), 'Criar novo'));
 
         foreach (CreateStructureRecord::TYPES as $type) {
             $helpId = 'cadastro-ajuda-'.$type;
             $illustration = 'brand/cadastros/'.$type.'.webp';
             $page->assertSee('data-open-dialog="'.$helpId.'"', false)
                 ->assertSee('id="'.$helpId.'" class="structure-registration-help"', false)
-                ->assertSee(asset($illustration))
+                ->assertSee('class="structure-registration-art" src="'.asset($illustration).'"', false)
                 ->assertSee(route('structure.create', ['type' => $type] + $filters));
             $this->assertFileExists(public_path($illustration));
         }
