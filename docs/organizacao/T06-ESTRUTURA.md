@@ -13,7 +13,7 @@ Em [Organização](http://127.0.0.1:8001/estrutura), escolha a regional e a áre
 | Turmas | `/estrutura/turmas` | Busca por nome e filtro por núcleo, sem formulário de criação |
 | Ofertas | `/estrutura/ofertas` | Módulo, edição, regulamento, período e capacidade propostos |
 | Currículo | `/estrutura/curriculo` | Edições, níveis, faixas, módulos e regulamentos em rascunho |
-| Novo cadastro | `/estrutura/novo-cadastro` | Escolha do tipo, sem exibir formulários ou listas de registros |
+| Novo cadastro | `/estrutura/novo-cadastro` | Escolha do tipo com ajuda ilustrada e link para o formulário |
 | Formulário escolhido | `/estrutura/novo-cadastro/{type}` | Uma tela exclusiva para cada um dos oito tipos |
 
 Os links mantêm a regional selecionada. O menu destaca a seção atual; “Nova turma” abre somente seu formulário. Cancelar retorna aos filtros de origem; salvar leva à listagem da área correspondente. Links antigos com `?form=...`, busca ou núcleo são encaminhados para a nova página adequada.
@@ -23,6 +23,28 @@ Na tela Turmas, o cartão identifica regional, núcleo, nível, edição, oferta
 Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento, oferta e turma. Eles enviam ao Laravel, validam no servidor e persistem no PostgreSQL. Recarregar a página preserva os registros. As prévias `/identidade-visual` e `/jornadas` continuam usando seus próprios exemplos; a T06 não converte ciência, chamada ou entrega da T04 em operações reais.
 
 Os componentes `x-ui.*`, ícones e gradientes suaves foram reutilizados. O seletor compartilhado agora também aceita erro e o associa ao campo. Os campos mantêm 16 px; rótulos/botões, 14 px; apoio, pelo menos 12 px. No celular há acesso direto a “Novo cadastro”, navegação em janela e uma coluna de conteúdo.
+
+Em **Novo cadastro**, o ícone de informação de cada cartão abre um balão com a função do cadastro e um exemplo fictício. O botão **Fechar ajuda** e a tecla Escape devolvem o foco ao ícone. **Abrir formulário** leva à tela de criação com a regional e os filtros escolhidos.
+
+<details>
+<summary>Prompts e arquivos das ilustrações</summary>
+
+As oito imagens do ImageGen integrado foram preparadas em WebP de 720 × 480 em [public/brand/cadastros](../../sistema/public/brand/cadastros/). Cada geração combinou o prompt comum e o tema da tabela.
+
+> Create a single landscape 3:2 editorial illustration for a small contextual help balloon in an IBUC (Instituto Bíblico Único Caminho) web application. Consistent style for an eight-image educational series: refined matte gouache and cut-paper shapes, hand-drawn detail kept sparse and legible at a thumbnail, gentle depth, ivory background #F7F8F5, forest green #326748, soft sage, lime #D9EC9A and small muted coral and slate blue accents. Use a clean centered horizontal composition with a little breathing room on all edges. The idea should be understandable in one glance at 320px wide. An illustration only, no interface chrome, no typography, no labels, no letters, no numbers, no watermark, no logo. No text is to appear anywhere.
+
+| Arquivo | Tema enviado |
+|---|---|
+| `region.webp` | Visualize a fictitious organizational regional hub, using an overhead folded map with one large soft green outlined territory and three distinct small illustrated church buildings at separate points INSIDE the territory. Each church stands for a local branch (núcleo). A curved dotted path or gentle lines unite the three, so their shared regional boundary is obvious. A soft coral location marker on one of them helps read the map. Avoid any real geographic outline or administrative names. |
+| `unit.webp` | Visualize one local branch (núcleo) serving multiple classrooms. Center a welcoming modest Brazilian neighborhood church with a green roof, a small cross and a clear front entrance. Immediately beside it, three small coherent classroom spaces/furnished lesson tables loosely arranged as little cutaway vignettes, clearly linked to the same building by clean subtle paths. One building is the dominant landmark. No map and no text. |
+| `edition.webp` | Visualize an edition of a curriculum as a specific version. An upright forest-green ring binder with a subtle book motif, open to reveal three broad color-coded divider tabs and different sets of lesson pages. A smaller closed muted earlier binder rests behind, suggesting previous and current editions. Keep bold simple organized shapes, not dense sheets or mock text. |
+| `level.webp` | Visualize a level in a child and teen educational curriculum. Show a row of four low stepped platforms increasing from left to right, each clearly holding a differently colored study book, the second platform subtly singled out with a sage halo. The books become progressively more advanced through form, from a picture-book to a thicker open study Bible. Use easily readable shapes and no badges, numerals or text. |
+| `module.webp` | Visualize a module as one ordered study block in a larger curriculum. A featured open green study workbook with a small ribbon at the center, and a simple progression of three large light-colored illustrated lesson cards laid out alongside it in sequence with subtle connecting dots. Emphasize that these pages are a single coherent course segment. Do not depict a schedule or a calendar. Keep pages free of text and marks resembling words. |
+| `rule.webp` | Visualize a written version of pedagogical rules. Center a broad cream document on a dark sage clipboard with three simple clearly legible large checkmarks and softly stylized horizontal lines that must not form text; a small date marker and a distinct verification seal next to it. Focus on approval and criteria without badges or legal imagery. No letters or numbers. |
+| `offering.webp` | Visualize a module offered in a real period at a local branch. Place a dark green study book next to an upright desk calendar with a visible unlettered date grid and a soft coral highlighted range of several consecutive slots. A small church above or beside the calendar anchors the offering in a particular place. Three items together tell the story: content, dates, location. No numbers or text anywhere. |
+| `classroom.webp` | Visualize an IBUC class from inside a welcoming church classroom. A friendly adult teacher and four diverse fictional children around one low lesson table with an open Bible in the center, in an uncluttered room with soft warm light. Calm, age-appropriate school setting, stylized gouache illustration with well-defined silhouettes and readable faces, focus on this one group together. No text. |
+
+</details>
 
 Capturas atuais: [listagem de turmas no computador](telas-separadas-turmas-desktop.jpg) e [formulário no celular](telas-separadas-cadastro-mobile.jpg). As capturas iniciais de [computador](estrutura-desktop.jpg) e [celular](estrutura-mobile.jpg) preservam a proposta anterior à separação. Os cadastros “Turma de avaliação visual” e “Turma de navegação” são fictícios e foram incluídos no banco de demonstração para conferir envio, persistência e retorno à lista; não são adicionados pelo seeder.
 

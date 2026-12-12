@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Structure\CreateStructureRecord;
 use App\Models\Classroom;
 use App\Models\CurriculumEdition;
 use App\Models\Level;
@@ -319,6 +320,24 @@ class StructureTest extends PostgresTestCase
             ->assertSee(route('structure.classrooms', $query))
             ->assertSee(route('structure.units', ['region' => $region->id]));
         $this->getJson(route('structure.create', ['type' => 'classroom', 'region' => $region->id, 'back' => 'https://example.com']))->assertUnprocessable();
+    }
+
+    public function test_registration_help_and_form_links_are_available_for_each_record_type(): void
+    {
+        $this->signInStructureAdmin();
+        [$region] = $this->scenario();
+        $filters = ['region' => $region->id, 'back' => 'classrooms', 'unit' => $region->localUnits()->firstOrFail()->id, 'q' => 'Sementes'];
+        $page = $this->get(route('structure.create.index', $filters))->assertOk();
+
+        foreach (CreateStructureRecord::TYPES as $type) {
+            $helpId = 'cadastro-ajuda-'.$type;
+            $illustration = 'brand/cadastros/'.$type.'.webp';
+            $page->assertSee('data-open-dialog="'.$helpId.'"', false)
+                ->assertSee('id="'.$helpId.'" class="structure-registration-help"', false)
+                ->assertSee(asset($illustration))
+                ->assertSee(route('structure.create', ['type' => $type] + $filters));
+            $this->assertFileExists(public_path($illustration));
+        }
     }
 
     public function test_bookmarks_from_combined_screen_redirect_to_the_corresponding_page(): void
