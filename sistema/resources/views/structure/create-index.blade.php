@@ -78,7 +78,7 @@
             $help = $registrationHelp[$type];
             $helpId = 'cadastro-ajuda-'.$type;
         @endphp
-        <article class="structure-registration-choice" style="--registration-help-anchor: --{{ $helpId }}">
+        <article class="structure-registration-choice">
             <a class="panel structure-destination" href="{{ route('structure.create', ['type' => $type] + $createQuery) }}">
                 <span class="structure-destination-icon"><x-ui.icon :name="$help['icon']" :size="24" /></span>
                 <h2>{{ $label }}</h2>

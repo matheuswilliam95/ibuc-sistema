@@ -61,8 +61,14 @@
     background: var(--color-surface);
 }
 .structure-registration-help {
+    position: fixed;
+    inset: 0;
+    margin: auto;
     width: min(410px, calc(100vw - var(--space-8)));
+    height: fit-content;
     padding: var(--space-5);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     overflow-wrap: anywhere;
 }
 .structure-registration-help img {
@@ -84,27 +90,6 @@
     font-size: var(--font-size-sm);
 }
 .structure-registration-example strong { display: block; color: var(--color-ink); }
-
-@supports (position-area: bottom span-left) and (position-try-fallbacks: flip-block) {
-    @media (min-width: 960px) {
-        .structure-registration-help-trigger { anchor-name: var(--registration-help-anchor); }
-        .structure-registration-help {
-            position-anchor: var(--registration-help-anchor);
-            position-area: bottom span-left;
-            position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --registration-help-center;
-            inset: auto;
-            margin: var(--space-2) 0;
-            justify-self: end;
-        }
-    }
-}
-
-@position-try --registration-help-center {
-    position-area: none;
-    inset: 0;
-    margin: auto;
-    justify-self: normal;
-}
 
 .structure-record-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .structure-details { display: grid; gap: var(--space-3); margin: 0; }
