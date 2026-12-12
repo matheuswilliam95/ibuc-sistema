@@ -66,41 +66,12 @@
 <section class="structure-destinations" aria-label="Tipos de cadastro">
     @foreach($formLabels as $type => $label)
         @continue(!$region && $type !== 'region')
-        @php
-            $help = $registrationHelp[$type];
-            $helpId = 'cadastro-ajuda-'.$type;
-            $illustrationUrl = asset('brand/cadastros/'.$type.'.webp');
-        @endphp
-        <article class="panel structure-registration-choice">
-            <div class="structure-registration-content">
-                <div class="structure-registration-title">
-                    <h2>{{ $label }}</h2>
-                    <button type="button" class="icon-button structure-registration-help-trigger" data-open-dialog="{{ $helpId }}"
-                        aria-label="Entender cadastro de {{ mb_strtolower($label) }}" aria-haspopup="dialog" aria-controls="{{ $helpId }}">
-                        <x-ui.icon name="info" :size="22" />
-                    </button>
-                </div>
-                <p>{{ $help['summary'] }}</p>
-                <x-ui.button :href="route('structure.create', ['type' => $type] + $createQuery)" size="sm" icon="plus"
-                    class="structure-registration-create" aria-label="Criar novo cadastro de {{ mb_strtolower($label) }}">Criar novo</x-ui.button>
-            </div>
-            <div class="structure-registration-visual">
-                <img class="structure-registration-art" src="{{ $illustrationUrl }}" width="720" height="480"
-                    alt="" loading="lazy" decoding="async">
-            </div>
-            <dialog id="{{ $helpId }}" class="structure-registration-help" aria-labelledby="{{ $helpId }}-titulo" aria-describedby="{{ $helpId }}-descricao">
-                <div class="dialog-heading">
-                    <h2 id="{{ $helpId }}-titulo">{{ $help['title'] }}</h2>
-                    <button type="button" class="icon-button" data-close-dialog aria-label="Fechar ajuda" autofocus>
-                        <x-ui.icon name="close" />
-                    </button>
-                </div>
-                <img src="{{ $illustrationUrl }}" width="720" height="480"
-                    alt="{{ $help['alt'] }}" loading="lazy" decoding="async">
-                <p id="{{ $helpId }}-descricao">{{ $help['description'] }}</p>
-                <p class="structure-registration-example"><strong>Exemplo</strong> {{ $help['example'] }}</p>
-            </dialog>
-        </article>
+        <x-structure.destination-card
+            :title="$label" :illustration="$type" :summary="$registrationHelp[$type]['summary']"
+            :href="route('structure.create', ['type' => $type] + $createQuery)" action="Criar novo" action-icon="plus"
+            :action-label="'Criar novo cadastro de '.mb_strtolower($label)"
+            :help-id="'cadastro-ajuda-'.$type" :help="$registrationHelp[$type] + ['label' => 'Entender cadastro de '.mb_strtolower($label)]"
+        />
     @endforeach
 </section>
 @endsection

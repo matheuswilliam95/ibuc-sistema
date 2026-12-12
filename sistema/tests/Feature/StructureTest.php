@@ -301,7 +301,32 @@ class StructureTest extends PostgresTestCase
     {
         $this->signInStructureAdmin();
         [$region] = $this->scenario();
-        foreach (['/estrutura', '/estrutura/nucleos', '/estrutura/turmas', '/estrutura/ofertas', '/estrutura/curriculo', '/estrutura/novo-cadastro'] as $path) {
+        $regionQuery = ['region' => $region->id];
+        $overview = $this->get(route('structure.index', $regionQuery))->assertOk()
+            ->assertDontSee('data-structure-form', false)
+            ->assertSee('structure-context--featured', false)
+            ->assertDontSee('Ambiente local de demonstração')
+            ->assertDontSee('data-preview-person', false)
+            ->assertSee('2 núcleos')
+            ->assertSee('1 edição');
+
+        foreach ([
+            'units' => ['structure.units', 'unit'],
+            'classrooms' => ['structure.classrooms', 'classroom'],
+            'offerings' => ['structure.offerings', 'offering'],
+            'curriculum' => ['structure.curriculum', 'edition'],
+            'create' => ['structure.create.index', 'rule'],
+        ] as $key => [$destination, $illustration]) {
+            $helpId = 'organizacao-ajuda-'.$key;
+            $overview->assertSeeInOrder([
+                'data-open-dialog="'.$helpId.'"',
+                'href="'.route($destination, $regionQuery).'"',
+                'class="structure-registration-art" src="'.asset('brand/cadastros/'.$illustration.'.webp').'"',
+                'id="'.$helpId.'" class="structure-registration-help"',
+            ], false);
+        }
+
+        foreach (['/estrutura/nucleos', '/estrutura/turmas', '/estrutura/ofertas', '/estrutura/curriculo', '/estrutura/novo-cadastro'] as $path) {
             $this->get($path.'?region='.$region->id)->assertOk()->assertDontSee('data-structure-form', false);
         }
         $this->get('/estrutura/turmas?region='.$region->id)->assertSee('data-classroom=', false)->assertDontSee('structure-levels', false);
