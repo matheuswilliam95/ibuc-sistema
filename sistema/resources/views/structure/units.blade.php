@@ -1,17 +1,52 @@
-@extends('layouts.structure')
-@section('structure-description', 'Consulte os núcleos e acesse as turmas ou ofertas de cada unidade.')
+@extends('layouts.structure', ['focusRegionalSelection' => true])
+@section('structure-description', 'Encontre as igrejas e unidades da regional e acesse suas turmas e ofertas.')
+
 @section('structure-actions')
-@can('create', [\App\Models\Region::class, $currentContext, 'unit', $region])
-<x-ui.button :href="route('structure.create', ['type' => 'unit', 'region' => $region?->id])" icon="building">Novo núcleo</x-ui.button>
-@endcan
+    @if($units->isNotEmpty())
+        @can('create', [\App\Models\Region::class, $currentContext, 'unit', $region])
+            <x-ui.button :href="route('structure.create', ['type' => 'unit', 'region' => $region->id])" icon="plus">Novo núcleo</x-ui.button>
+        @endcan
+    @endif
 @endsection
 
 @section('structure-content')
-<section class="structure-records" aria-label="Núcleos da regional">
-    @forelse($units as $unit)
-    <article class="panel structure-record"><div class="structure-card-heading"><h2>{{ $unit->name }}</h2><x-ui.icon name="building" /></div><p class="structure-location">{{ $region->name }} · {{ $unit->code }}</p>
-        <div class="structure-record-actions"><x-ui.button :href="route('structure.classrooms', ['region' => $region->id, 'unit' => $unit->id])" variant="secondary" icon="users">Ver turmas</x-ui.button><x-ui.button :href="route('structure.offerings', ['region' => $region->id, 'unit' => $unit->id])" variant="ghost" icon="calendar">Ver ofertas</x-ui.button></div>
-    </article>
-    @empty<div class="panel structure-empty"><h2>Nenhum núcleo cadastrado</h2><p>Adicione um núcleo à regional para organizar suas ofertas e turmas.</p></div>@endforelse
-</section>
+    <section class="structure-records" aria-label="Núcleos da regional">
+        @forelse($units as $unit)
+            @php($unitQuery = ['region' => $region->id, 'unit' => $unit->id])
+            <article class="panel structure-record structure-unit-record" aria-labelledby="unit-{{ $unit->id }}-name">
+                <div class="structure-unit-heading">
+                    <span class="structure-unit-icon"><x-ui.icon name="building" :size="24" /></span>
+                    <div>
+                        <h2 id="unit-{{ $unit->id }}-name">{{ $unit->name }}</h2>
+                        <p class="structure-unit-code"><span class="sr-only">Código do núcleo </span>{{ $unit->code }}</p>
+                    </div>
+                </div>
+                <div class="structure-record-actions">
+                    <x-ui.button :href="route('structure.classrooms', $unitQuery)" variant="secondary" size="sm" icon="users"
+                        :aria-label="'Ver turmas de '.$unit->name">Ver turmas</x-ui.button>
+                    <x-ui.button :href="route('structure.offerings', $unitQuery)" variant="ghost" size="sm" icon="calendar"
+                        :aria-label="'Ver ofertas de '.$unit->name">Ver ofertas</x-ui.button>
+                </div>
+            </article>
+        @empty
+            <div class="panel structure-record structure-unit-empty">
+                <img class="structure-registration-art" src="{{ asset('brand/cadastros/unit.webp') }}" width="720" height="480" alt="" decoding="async">
+                <div class="structure-unit-empty-content">
+                    @if($region)
+                        <h2>Nenhum núcleo cadastrado</h2>
+                        <p>O núcleo é a igreja ou unidade que reúne as turmas do IBUC nesta regional.</p>
+                        @can('create', [\App\Models\Region::class, $currentContext, 'unit', $region])
+                            <x-ui.button :href="route('structure.create', ['type' => 'unit', 'region' => $region->id])" icon="plus">Novo núcleo</x-ui.button>
+                        @endcan
+                    @else
+                        <h2>Nenhuma regional disponível</h2>
+                        <p>Os núcleos são vinculados a uma regional.</p>
+                        @can('create', [\App\Models\Region::class, $currentContext, 'region', $region])
+                            <x-ui.button :href="route('structure.create', ['type' => 'region', 'back' => 'units'])" icon="plus">Nova regional</x-ui.button>
+                        @endcan
+                    @endif
+                </div>
+            </div>
+        @endforelse
+    </section>
 @endsection

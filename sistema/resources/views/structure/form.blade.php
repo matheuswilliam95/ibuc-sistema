@@ -1,6 +1,12 @@
     <fieldset>
-        @if($formType !== 'rule')
-        <x-ui.input name="name" label="Nome" :icon="match($formType) { 'region', 'unit' => 'building', 'classroom', 'level' => 'users', default => 'book' }" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
+        @if($formType === 'unit')
+        <x-ui.input name="name" label="Nome do núcleo" icon="building" placeholder="Ex. Núcleo Jardim"
+            hint="Use o nome pelo qual a igreja ou unidade é conhecida." :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
+        <x-ui.input name="code" label="Código do núcleo" icon="hash" placeholder="Ex. JARDIM-01" autocapitalize="characters" spellcheck="false"
+            hint="Escolha um código único na regional. Comece com uma letra ou número e use letras sem acento, números, hífen ou sublinhado."
+            :value="old('code')" :error="$errors->first('code')" maxlength="40" required />
+        @elseif($formType !== 'rule')
+        <x-ui.input name="name" label="Nome" :icon="match($formType) { 'region' => 'building', 'classroom', 'level' => 'users', default => 'book' }" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
         <x-ui.input name="code" label="Código" :value="old('code')" :error="$errors->first('code')" hint="Identificação curta, com letras sem acentos e números. Ex.: SEMENTES-N1." maxlength="40" icon="hash" required />
         @endif
 
@@ -48,5 +54,12 @@
         @if(in_array($formType, ['offering', 'classroom']))
         <x-ui.input name="capacity" label="Capacidade proposta" type="number" min="1" max="10000" :value="old('capacity')" :error="$errors->first('capacity')" required />
         @endif
-        <x-ui.button type="submit" icon="check">Salvar {{ mb_strtolower($formLabels[$formType]) }}</x-ui.button>
+        @if($formType === 'unit')
+            <div class="structure-record-actions">
+                <x-ui.button type="submit" icon="check">Salvar núcleo</x-ui.button>
+                <x-ui.button :href="$backUrl" variant="secondary">Cancelar e voltar</x-ui.button>
+            </div>
+        @else
+            <x-ui.button type="submit" icon="check">Salvar {{ mb_strtolower($formLabels[$formType]) }}</x-ui.button>
+        @endif
     </fieldset>

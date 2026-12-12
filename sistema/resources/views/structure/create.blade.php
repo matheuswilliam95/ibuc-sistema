@@ -1,5 +1,9 @@
 @extends('layouts.structure', ['focusRegionalSelection' => true, 'isStructureForm' => true])
-@section('structure-description', $formType === 'region' ? 'Informe o nome, o código e o fuso horário.' : 'Escolha os vínculos e preencha os dados do cadastro.')
+@section('structure-description', match($formType) {
+    'region' => 'Informe o nome, o código e o fuso horário.',
+    'unit' => 'Cadastre uma igreja ou unidade na regional escolhida.',
+    default => 'Escolha os vínculos e preencha os dados do cadastro.',
+})
 @section('structure-actions')
 <x-ui.button :href="$backUrl" variant="secondary" icon="arrow-left">Voltar</x-ui.button>
 @endsection
@@ -22,7 +26,7 @@
     @endif
 
     <section class="panel structure-create" id="cadastro" aria-label="Formulário de cadastro">
-        <x-ui.form-header :title="$structurePageTitle" eyebrow="CADASTRO" class="structure-create-heading">
+        <x-ui.form-header :title="$formType === 'unit' ? 'Dados do núcleo' : $structurePageTitle" eyebrow="CADASTRO" class="structure-create-heading">
             <img src="{{ asset('brand/cadastros/'.$formType.'.webp') }}" width="720" height="480" alt="" decoding="async">
         </x-ui.form-header>
         @if(!$region && $formType !== 'region')
@@ -30,7 +34,9 @@
             <x-ui.button :href="route('structure.create', ['type' => 'region'])" icon="building">Nova regional</x-ui.button>
         @else
             @include('structure.form')
-            <a href="{{ $backUrl }}" class="text-link structure-cancel">Cancelar e voltar</a>
+            @unless($formType === 'unit')
+                <a href="{{ $backUrl }}" class="text-link structure-cancel">Cancelar e voltar</a>
+            @endunless
         @endif
     </section>
 </form>

@@ -348,6 +348,35 @@ class StructureTest extends PostgresTestCase
         $this->getJson(route('structure.create', ['type' => 'classroom', 'region' => $region->id, 'back' => 'https://example.com']))->assertUnprocessable();
     }
 
+    public function test_unit_directory_guides_registration_in_the_selected_region(): void
+    {
+        $this->signInStructureAdmin();
+        [$aurora] = $this->scenario();
+        $unit = $aurora->localUnits()->firstOrFail();
+        $this->get(route('structure.units', ['region' => $aurora->id]))->assertOk()
+            ->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('structure-context--featured', false)
+            ->assertSee($unit->name)->assertSee($unit->code)->assertDontSee('Núcleo Farol')
+            ->assertSee(route('structure.classrooms', ['region' => $aurora->id, 'unit' => $unit->id]))
+            ->assertSee(route('structure.offerings', ['region' => $aurora->id, 'unit' => $unit->id]));
+
+        $region = $this->createStructure('region', null, ['name' => 'Regional Exemplo', 'code' => 'EXEMPLO', 'timezone' => 'America/Sao_Paulo']);
+        $directory = route('structure.units', ['region' => $region->id]);
+        $form = route('structure.create', ['type' => 'unit', 'region' => $region->id]);
+        $this->get($directory)->assertOk()->assertSee('Nenhum núcleo cadastrado')->assertSee($form)
+            ->assertSee(asset('brand/cadastros/unit.webp'))->assertDontSee('data-structure-form', false);
+        $this->get($form)->assertOk()->assertDontSee('Ambiente local de demonstração')
+            ->assertSee('Nome do núcleo')->assertSee('Código do núcleo')->assertSee($directory)
+            ->assertSee('id="code-message"', false);
+
+        $store = route('structure.store', ['type' => 'unit']);
+        $fields = ['region_id' => $region->id, 'name' => 'Igreja de exemplo', 'code' => strtolower($unit->code)];
+        $this->post($store, $fields)->assertRedirect($directory)->assertSessionHas('status', 'Núcleo cadastrado em Regional Exemplo.');
+        $this->assertDatabaseHas('local_units', ['region_id' => $region->id, 'name' => $fields['name'], 'code' => $unit->code]);
+        $this->from($form)->post($store, $fields)->assertRedirect($form)
+            ->assertSessionHasErrors(['code' => 'Já existe um núcleo com esse código nesta regional. Informe outro código.']);
+    }
+
     public function test_registration_help_and_form_links_are_available_for_each_record_type(): void
     {
         $this->signInStructureAdmin();

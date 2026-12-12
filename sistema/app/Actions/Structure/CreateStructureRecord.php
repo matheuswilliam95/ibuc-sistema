@@ -110,7 +110,12 @@ final class CreateStructureRecord
         try {
             return DB::transaction(fn () => $model::create($validated)->refresh());
         } catch (QueryException $exception) {
-            $message = match ($exception->errorInfo[0] ?? '') {
+            $sqlState = $exception->errorInfo[0] ?? '';
+            if ($type === 'unit' && $sqlState === '23505' && str_contains($exception->errorInfo[2] ?? '', 'local_units_region_id_code_unique')) {
+                throw ValidationException::withMessages(['code' => 'Já existe um núcleo com esse código nesta regional. Informe outro código.']);
+            }
+
+            $message = match ($sqlState) {
                 '23505' => 'Já existe um registro com esse código, versão ou posição neste contexto.',
                 '23P01' => 'Esta faixa de idade se sobrepõe a outro nível da mesma edição.',
                 '23503' => 'As opções não pertencem ao mesmo núcleo, regional ou edição. Confira a seleção.',
@@ -120,7 +125,7 @@ final class CreateStructureRecord
             if ($message === null) {
                 throw $exception;
             }
-            throw ValidationException::withMessages([$type === 'level' && ($exception->errorInfo[0] ?? '') === '23P01' ? 'min_age' : 'structure' => $message]);
+            throw ValidationException::withMessages([$type === 'level' && $sqlState === '23P01' ? 'min_age' : 'structure' => $message]);
         }
     }
 }

@@ -20,6 +20,8 @@ Nas telas de formulário, o título, as ações e os painéis ocupam a mesma col
 
 Os links mantêm a regional selecionada. O menu destaca a seção atual; “Nova turma” abre somente seu formulário. Cancelar retorna aos filtros de origem; salvar leva à listagem da área correspondente. Links antigos com `?form=...`, busca ou núcleo são encaminhados para a nova página adequada.
 
+Em **Núcleos**, o seletor em verde-lima identifica a regional. Cada cartão mostra o nome e o código do núcleo, com atalhos para suas turmas e ofertas. Quando a regional está sem núcleos, a ilustração apresenta o cadastro e a ação **Novo núcleo** aparece para quem tem permissão. O formulário explica como preencher nome e código, sinaliza duplicidade no próprio campo e retorna à lista da regional ao salvar ou cancelar.
+
 Na tela Turmas, o cartão identifica regional, núcleo, nível, edição, oferta, período previsto e capacidade proposta. Sementes em Aurora/Jardim e Horizonte/Farol têm IDs diferentes; a consulta de uma regional não traz a turma da outra.
 
 Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento, oferta e turma. Eles enviam ao Laravel, validam no servidor e persistem no PostgreSQL. Recarregar a página preserva os registros. As prévias `/identidade-visual` e `/jornadas` continuam usando seus próprios exemplos; a T06 não converte ciência, chamada ou entrega da T04 em operações reais.
