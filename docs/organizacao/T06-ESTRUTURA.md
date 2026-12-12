@@ -14,7 +14,7 @@ Em [Organização](http://127.0.0.1:8001/estrutura), escolha a regional e a áre
 | Ofertas | `/estrutura/ofertas` | Módulo, edição, regulamento, período e capacidade propostos |
 | Currículo | `/estrutura/curriculo` | Edições, níveis, faixas, módulos e regulamentos em rascunho |
 | Novo cadastro | `/estrutura/novo-cadastro` | Escolha do tipo com ajuda ilustrada e link para o formulário |
-| Formulário escolhido | `/estrutura/novo-cadastro/{type}` | Uma tela exclusiva para cada um dos oito tipos |
+| Formulário escolhido | `/estrutura/novo-cadastro/{type}` | Uma tela exclusiva para cada um dos oito tipos, com a ilustração do cartão no cabeçalho e o seletor da regional em destaque |
 
 Os links mantêm a regional selecionada. O menu destaca a seção atual; “Nova turma” abre somente seu formulário. Cancelar retorna aos filtros de origem; salvar leva à listagem da área correspondente. Links antigos com `?form=...`, busca ou núcleo são encaminhados para a nova página adequada.
 

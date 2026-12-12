@@ -338,11 +338,21 @@ class StructureTest extends PostgresTestCase
         foreach (CreateStructureRecord::TYPES as $type) {
             $helpId = 'cadastro-ajuda-'.$type;
             $illustration = 'brand/cadastros/'.$type.'.webp';
+            $formUrl = route('structure.create', ['type' => $type] + $filters);
             $page->assertSee('data-open-dialog="'.$helpId.'"', false)
                 ->assertSee('id="'.$helpId.'" class="structure-registration-help"', false)
                 ->assertSee('class="structure-registration-art" src="'.asset($illustration).'"', false)
-                ->assertSee(route('structure.create', ['type' => $type] + $filters));
+                ->assertSee($formUrl);
             $this->assertFileExists(public_path($illustration));
+
+            $this->get($formUrl)->assertOk()
+                ->assertSee('structure-context--featured', false)
+                ->assertSee('structure-create-heading', false)
+                ->assertSee('<img src="'.asset($illustration).'" width="720" height="480"', false)
+                ->assertSee('data-structure-form', false)
+                ->assertDontSee('Ambiente local de demonstração')
+                ->assertDontSee('Contexto ativo')
+                ->assertDontSee('data-preview-person', false);
         }
     }
 

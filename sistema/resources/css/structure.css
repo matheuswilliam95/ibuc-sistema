@@ -137,6 +137,19 @@
 .structure-details dt { font-size: var(--font-size-caption); color: var(--color-muted); }
 .structure-details dd { margin: 2px 0 0; font-size: var(--font-size-sm); }
 .structure-create-page { width: 100%; max-width: 850px; margin-inline: auto; }
+.structure-create-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(80px, 25%, 180px);
+    align-items: center;
+    gap: var(--space-4);
+    overflow-wrap: anywhere;
+}
+.structure-create-heading img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-control);
+}
 .structure-cancel { margin-top: var(--space-5); min-height: 44px; }
 .access-context-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .access-context-bar p { margin-top: 6px; font-weight: 650; overflow-wrap: anywhere; }
