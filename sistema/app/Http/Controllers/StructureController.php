@@ -113,7 +113,7 @@ final class StructureController extends Controller
 
         return view('structure.create', array_replace($data, [
             'structurePageTitle' => $titles[$type], 'contextRoute' => 'structure.create', 'contextParameters' => ['type' => $type],
-            'formType' => $type, 'formLabels' => self::FORM_LABELS,
+            'formType' => $type, 'formLabels' => self::FORM_LABELS, 'backPage' => $back,
             'backUrl' => route(self::PAGES[$back][0], ['region' => $regionId] + array_intersect_key($data['filters'], array_flip(['unit', 'q']))),
             'editions' => $regionId && in_array($type, ['level', 'module', 'rule', 'offering'], true) ? $this->allowed(CurriculumEdition::class)->where('region_id', $regionId)->orderBy('id')->get() : collect(),
             'modules' => $regionId && $type === 'offering' ? $this->allowed(CurriculumModule::class)->where('region_id', $regionId)->with('edition')->orderBy('position')->get() : collect(),

@@ -25,13 +25,10 @@
     </div>
     @endif
 
-    @if($regions->isNotEmpty())
+    @if(!($isStructureForm ?? false) && $regions->isNotEmpty())
     <section @class(['panel structure-context', 'structure-context--featured' => $focusRegionalSelection ?? false]) aria-label="Escolha a regional">
         <form method="GET" action="{{ route($contextRoute, $contextParameters) }}" class="structure-context-form">
-            <x-ui.select name="region" id="context-region" label="Regional em que você está trabalhando" icon="building" required>
-                @foreach($regions as $item)<option value="{{ $item->id }}" @selected($region?->id === $item->id)>{{ $item->name }} · {{ $item->code }}</option>@endforeach
-            </x-ui.select>
-            <x-ui.button type="submit" variant="secondary" icon="arrow-right">Abrir regional</x-ui.button>
+            @include('structure.region-picker')
         </form>
     </section>
     @endif

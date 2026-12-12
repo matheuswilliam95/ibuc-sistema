@@ -31,6 +31,9 @@
 .structure-form .button { justify-self: start; max-width: 100%; white-space: normal; }
 .structure-form .structure-form-hint { margin: 0; }
 .structure-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.structure-create-record { display: grid; gap: var(--space-6); }
+.structure-parent-context { display: grid; gap: var(--space-4); }
+.structure-parent-context h2 { font-size: var(--font-size-lg); }
 .structure-curriculum { display: grid; gap: var(--space-5); }
 .structure-section-heading { align-items: flex-end; margin-top: 8px; }
 .structure-section-heading h2 { font-size: var(--font-size-heading); margin-top: 8px; }

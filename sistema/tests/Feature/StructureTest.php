@@ -346,15 +346,33 @@ class StructureTest extends PostgresTestCase
                 ->assertSee($formUrl);
             $this->assertFileExists(public_path($illustration));
 
-            $this->get($formUrl)->assertOk()
+            $form = $this->get($formUrl)->assertOk()
                 ->assertSee('class="structure-page structure-create-page"', false)
-                ->assertSee('structure-context--featured', false)
                 ->assertSee('structure-create-heading', false)
                 ->assertSee('<img src="'.asset($illustration).'" width="720" height="480"', false)
                 ->assertSee('data-structure-form', false)
                 ->assertDontSee('Ambiente local de demonstração')
                 ->assertDontSee('Contexto ativo')
                 ->assertDontSee('data-preview-person', false);
+
+            if ($type === 'region') {
+                $form->assertDontSee('id="structure-parents-title"', false)
+                    ->assertDontSee('id="context-region"', false)
+                    ->assertDontSee('name="region_id"', false);
+
+                continue;
+            }
+
+            $parentFields = match ($type) {
+                'level', 'module', 'rule' => ['name="curriculum_edition_id"'],
+                'offering' => ['name="local_unit_id"', 'name="curriculum_edition_id"', 'name="curriculum_module_id"', 'name="pedagogical_rule_id"'],
+                'classroom' => ['name="module_offering_id"', 'name="level_id"'],
+                default => [],
+            };
+            $form->assertSee('structure-context--featured', false)
+                ->assertSeeInOrder(['id="structure-parents-title"', 'id="context-region"', ...$parentFields, 'id="cadastro"'], false)
+                ->assertSee('<input type="hidden" name="back" value="classrooms">', false);
+            $this->assertSame(2, substr_count($form->getContent(), 'form="structure-region-switch"'));
         }
     }
 
