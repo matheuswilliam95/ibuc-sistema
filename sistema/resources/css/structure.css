@@ -41,42 +41,46 @@
 .structure-errors a { text-decoration: underline; text-underline-offset: 3px; }
 .structure-destinations, .structure-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
 .structure-destination, .structure-record { display: grid; align-content: start; gap: var(--space-4); overflow-wrap: anywhere; }
-.structure-destination { transition: border-color var(--duration-fast), background var(--duration-fast); }
-.structure-destination:hover { border-color: var(--color-primary); background: var(--color-surface-subtle); }
+.structure-destination, .structure-registration-choice { transition: border-color var(--duration-fast), background var(--duration-fast); }
+.structure-destination:hover, .structure-registration-choice:hover { border-color: var(--color-primary); background: var(--color-surface-subtle); }
 .structure-destination h2, .structure-record h2 { font-size: var(--font-size-lg); }
 .structure-destination p { color: var(--color-muted); }
 .structure-destination-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .structure-destination-heading > strong { font-size: var(--font-size-heading); color: var(--color-primary); }
 .structure-destination-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-control); background: var(--color-primary-soft); color: var(--color-primary); }
-.structure-registration-choice { position: relative; min-width: 0; }
-.structure-registration-choice .structure-destination {
-    height: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas: "title title" "summary artwork" "action artwork";
-    gap: var(--space-2) var(--space-4);
-}
-.structure-registration-choice .structure-destination > h2 {
-    grid-area: title;
-    display: flex;
+.structure-registration-choice {
+    position: relative;
+    display: grid;
+    grid-template-columns: clamp(72px, 32%, 128px) minmax(0, 1fr);
+    grid-template-areas: "visual content";
+    align-content: center;
     align-items: center;
-    min-height: var(--space-8);
-    margin-inline-end: var(--control-height-compact);
+    gap: var(--space-4);
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
 }
-.structure-registration-choice .structure-destination > p { grid-area: summary; }
-.structure-registration-choice .structure-destination > .text-link { grid-area: action; gap: var(--space-2); }
+.structure-registration-visual,
+.structure-registration-content { display: grid; gap: var(--space-1); }
+.structure-registration-visual { grid-area: visual; justify-items: center; }
+.structure-registration-content { grid-area: content; justify-items: start; }
+.structure-registration-content h2 { font-size: var(--font-size-lg); line-height: 1.3; }
+.structure-registration-content p { color: var(--color-muted); line-height: 1.45; }
+.structure-registration-create { margin-top: var(--space-1); }
+.structure-registration-create::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+}
 .structure-registration-art {
-    grid-area: artwork;
-    align-self: end;
     width: 100%;
     height: auto;
     border-radius: var(--radius-control);
     background: var(--color-primary-soft);
 }
 .structure-registration-help-trigger {
-    position: absolute;
-    inset-block-start: var(--space-4);
-    inset-inline-end: var(--space-4);
+    position: relative;
+    z-index: 1;
     border-color: var(--color-border);
     border-radius: var(--radius-pill);
     color: var(--color-primary);
@@ -165,6 +169,7 @@
     .structure-heading, .structure-section-heading, .structure-context-form { flex-direction: column; align-items: stretch; }
     .structure-heading > .badge { align-self: flex-start; }
     .structure-search, .structure-form-row, .structure-classrooms, .structure-destinations, .structure-records { grid-template-columns: minmax(0, 1fr); }
+    .structure-registration-choice { gap: var(--space-3); padding: var(--space-3); }
     .structure-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .structure-card-heading { flex-wrap: wrap; }
     .access-context-bar, .access-person { flex-direction: column; align-items: stretch; }

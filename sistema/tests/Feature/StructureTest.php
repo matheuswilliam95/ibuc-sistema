@@ -328,7 +328,7 @@ class StructureTest extends PostgresTestCase
         [$region] = $this->scenario();
         $filters = ['region' => $region->id, 'back' => 'classrooms', 'unit' => $region->localUnits()->firstOrFail()->id, 'q' => 'Sementes'];
         $page = $this->get(route('structure.create.index', $filters))->assertOk()->assertDontSee('Abrir formulário');
-        $this->assertSame(count(CreateStructureRecord::TYPES), substr_count($page->getContent(), 'Criar novo'));
+        $this->assertSame(count(CreateStructureRecord::TYPES), substr_count(strip_tags($page->getContent()), 'Criar novo'));
 
         foreach (CreateStructureRecord::TYPES as $type) {
             $helpId = 'cadastro-ajuda-'.$type;
