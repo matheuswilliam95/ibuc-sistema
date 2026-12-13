@@ -66,7 +66,7 @@
         <div class="calendar-legend" aria-label="Legenda do calendário">
             <span><i class="calendar-legend-sunday" aria-hidden="true"></i> Domingo</span>
             @if($showHolidays)
-                <span><i class="calendar-holiday-dot" aria-hidden="true"></i> Feriado</span>
+                <span><i class="calendar-legend-holiday" aria-hidden="true"></i> Feriado</span>
             @endif
         </div>
         <div class="calendar-day-actions">

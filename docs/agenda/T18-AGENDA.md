@@ -6,7 +6,7 @@ O menu **Agenda** abre na visão mensal do contexto ativo. O calendário mostra 
 - **Trimestral** mostra o mês anterior, o de referência e o seguinte. As setas deslocam a referência um mês por vez.
 - **Anual** mostra os doze meses do ano. O título de cada mês leva à visão mensal correspondente.
 
-Os domingos usam o destaque coral. O ponto azul marca os feriados nas três visualizações. O mês e o dia selecionado mostram o nome e a abrangência de cada feriado, enquanto o contador da data continua indicando os eventos do IBUC. **Ocultar feriados** e **Mostrar feriados** acompanham o período e a agenda selecionados durante a navegação.
+Os domingos usam o destaque coral. Os feriados recebem fundo azul-claro no quadrado inteiro e um ponto azul nas três visualizações. Um feriado de domingo combina o fundo azul com o número em coral. Ao selecionar um feriado, o contorno verde indica a seleção. O mês e o dia selecionado mostram o nome e a abrangência de cada feriado, enquanto o contador da data continua indicando os eventos do IBUC. **Ocultar feriados** e **Mostrar feriados** acompanham o período e a agenda selecionados durante a navegação.
 
 Em **Agenda → Municípios dos feriados → Adicionar município**, a busca carrega o catálogo nacional do IBGE ao abrir o formulário. Digite pelo menos duas letras do nome. As sugestões mostram a UF e também aceitam uma busca como **São Domingos GO**. Cidades já vinculadas ficam disponíveis na lista da regional. A regional pode vincular várias cidades, inclusive de estados diferentes. Os feriados locais acompanham o contexto autorizado e a agenda global permite escolher a regional usada para exibi-los em **Filtros**.
 
