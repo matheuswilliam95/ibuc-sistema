@@ -23,4 +23,9 @@ class Region extends Model
     {
         return $this->hasMany(Classroom::class);
     }
+
+    public function calendarMunicipalities(): HasMany
+    {
+        return $this->hasMany(CalendarMunicipality::class);
+    }
 }

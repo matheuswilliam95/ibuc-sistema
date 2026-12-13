@@ -42,6 +42,7 @@
         <form class="structure-context-form structure-context--featured calendar-filters" method="GET" action="{{ route('calendar.index') }}">
             <input type="hidden" name="view" value="{{ $period->mode }}">
             @if($region)<input type="hidden" name="region" value="{{ $region->id }}">@endif
+            @if(isset($filters['holidays']))<input type="hidden" name="holidays" value="{{ $filters['holidays'] }}">@endif
             <x-ui.select name="calendar" label="Agenda" icon="calendar">
                 @if($canSelectAll)<option value="all" @selected($selected === 'all')>Todas as turmas do contexto</option>@endif
                 @foreach($scopes as $key => $scope)
@@ -49,7 +50,34 @@
                 @endforeach
             </x-ui.select>
             <x-ui.input name="month" type="month" label="Mês de referência" icon="calendar" :value="$period->month->format('Y-m')" min="1000-01" max="9999-12" required />
+            @if($holidayRegions->isNotEmpty())
+                <x-ui.select name="holiday_region" label="Feriados locais" icon="pin">
+                    <option value="0" @selected($holidayRegionId === 0)>Apenas feriados nacionais</option>
+                    @foreach($holidayRegions as $holidayRegion)
+                        <option value="{{ $holidayRegion->id }}" @selected($holidayRegionId === $holidayRegion->id)>{{ $holidayRegion->name }}</option>
+                    @endforeach
+                </x-ui.select>
+            @endif
             <x-ui.button type="submit" icon="search" variant="secondary">Consultar agenda</x-ui.button>
         </form>
     </details>
+
+    <div class="calendar-holiday-toolbar">
+        <div class="calendar-legend" aria-label="Legenda do calendário">
+            <span><i class="calendar-legend-sunday" aria-hidden="true"></i> Domingo</span>
+            @if($showHolidays)
+                <span><i class="calendar-holiday-dot" aria-hidden="true"></i> Feriado</span>
+            @endif
+        </div>
+        <div class="calendar-day-actions">
+            <x-ui.button :href="route('calendar.index', ['holidays' => $showHolidays ? '0' : '1'] + $filters)"
+                variant="secondary" size="sm" icon="calendar">{{ $showHolidays ? 'Ocultar feriados' : 'Mostrar feriados' }}</x-ui.button>
+            @if($canManageHolidayMunicipalities)
+                <x-ui.button :href="route('calendar.holidays.index', $filters)" variant="secondary" size="sm" icon="pin">Municípios dos feriados</x-ui.button>
+            @endif
+        </div>
+    </div>
+    @if($showHolidays && !$holidayCatalogReady)
+        <p class="calendar-holiday-note">Aguardando a primeira atualização do catálogo de feriados.</p>
+    @endif
 </section>

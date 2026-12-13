@@ -13,10 +13,12 @@ use App\Calendar\CalendarScope;
 use App\Calendar\CalendarStatus;
 use App\Calendar\CalendarTime;
 use App\Calendar\CalendarWorkflow;
+use App\Calendar\HolidayCatalog;
 use App\Calendar\RegistrationAccess;
 use App\Calendar\SeriesFrequency;
 use App\Calendar\StaffOccurrenceAccess;
 use App\Models\CalendarOccurrence;
+use App\Models\Region;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +39,7 @@ final class CalendarEventController extends Controller
         private readonly StaffOccurrenceAccess $staff,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, HolidayCatalog $holidays): View
     {
         $data = $this->pages->data($request, 'Agenda');
         $actor = $request->user();
@@ -53,6 +55,15 @@ final class CalendarEventController extends Controller
         }
         $data['filters']['month'] = $period->month->format('Y-m');
         $data['filters'] += array_filter(['calendar' => $selection['selected'], 'view' => $mode]);
+
+        $isGlobal = $selection['selected'] === 'global';
+        $holidayRegions = $isGlobal ? $this->permissions->query($actor, $context, Region::class)->orderBy('name')->orderBy('id')->get() : collect();
+        $holidayRegionId = (int) ($data['filters']['holiday_region'] ?? ($holidayRegions->count() === 1 ? $holidayRegions->first()->id : 0));
+        abort_if($holidayRegionId > 0 && ! $holidayRegions->contains('id', $holidayRegionId), 404);
+        $holidayRegionIds = $isGlobal ? array_filter([$holidayRegionId]) : array_unique(array_filter(array_column($selection['activeScopes'], 'regionId')));
+        $showHolidays = (string) ($data['filters']['holidays'] ?? '1') === '1';
+        $holidayData = $showHolidays ? $holidays->forPeriod($period, $holidayRegionIds) : ['holidaysByDay' => [], 'holidayCatalogReady' => false];
+        $canManageHolidayMunicipalities = $this->permissions->permits($actor, $context, 'organization.manage');
 
         $occurrences = $this->access->occurrences($context, $selection['activeScopes'], $selection['selectedScope']);
         $dayCounts = $period->dailyCounts((clone $occurrences)->overlapping($period->startsAt, $period->endsAt)
@@ -71,8 +82,9 @@ final class CalendarEventController extends Controller
         $canReview = $this->access->reviewUnit($actor, $context) !== null;
         $canFollowUp = $context->kind === 'assignment' && $this->permissions->permits($actor, $context, AbsenceFollowups::MANAGE);
 
-        return view('calendar.index', $data + $selection + compact('period', 'day', 'dayCounts', 'events', 'today',
-            'canPublish', 'canComplement', 'canConfigure', 'canReview', 'canFollowUp'));
+        return view('calendar.index', $data + $selection + $holidayData + compact('period', 'day', 'dayCounts', 'events', 'today',
+            'canPublish', 'canComplement', 'canConfigure', 'canReview', 'canFollowUp',
+            'holidayRegions', 'holidayRegionId', 'showHolidays', 'canManageHolidayMunicipalities'));
     }
 
     public function show(Request $request, string $event, ?string $occurrence = null): View
