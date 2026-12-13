@@ -12,6 +12,7 @@ use App\Models\Region;
 use App\Queries\ClassroomDirectory;
 use Database\Seeders\StructureDemoSeeder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -158,74 +159,21 @@ class StructureTest extends PostgresTestCase
     public function test_structure_migration_can_be_reverted_and_reapplied_in_isolated_transaction(): void
     {
         $this->scenario();
-        $migration = require database_path('migrations/2026_11_14_000001_create_organization_and_curriculum_tables.php');
-        $accessMigration = require database_path('migrations/2026_12_07_000001_create_scoped_access_tables.php');
-        $accountMigration = require database_path('migrations/2026_12_07_000002_create_account_entry_tables.php');
-        $representationMigration = require database_path('migrations/2026_12_07_000003_create_representation_reviews.php');
-        $enrollmentMigration = require database_path('migrations/2026_12_07_000004_create_enrollment_tables.php');
-        $profilesMigration = require database_path('migrations/2026_12_08_000005_create_profiles.php');
-        $staffMigration = require database_path('migrations/2026_12_08_000006_create_staff_invitations.php');
-        $auditMigration = require database_path('migrations/2026_12_08_000007_create_audit_events.php');
-        $filesMigration = require database_path('migrations/2026_12_08_000008_create_private_files.php');
-        $announcementsMigration = require database_path('migrations/2026_12_09_000009_create_announcements.php');
-        $acknowledgementMigration = require database_path('migrations/2026_12_09_000010_add_announcement_acknowledgements.php');
-        $topicsMigration = require database_path('migrations/2026_12_09_000011_create_classroom_topics.php');
-        $calendarMigration = require database_path('migrations/2026_12_09_000012_create_calendar.php');
-        $occurrencesMigration = require database_path('migrations/2026_12_09_000013_create_calendar_occurrences.php');
-        $registrationMigration = require database_path('migrations/2026_12_09_000014_create_event_registrations.php');
-        $attendanceMigration = require database_path('migrations/2026_12_09_000015_create_attendance_tables.php');
-        $followupMigration = require database_path('migrations/2026_12_09_000016_create_absence_followups.php');
-        $meetingMigration = require database_path('migrations/2026_12_10_000017_create_staff_meeting_records.php');
-        $materialsMigration = require database_path('migrations/2026_12_10_000018_create_material_orders.php');
-        $attachmentsMigration = require database_path('migrations/2026_12_10_000019_add_group_materials_and_announcement_attachments.php');
-        $responsibilitiesMigration = require database_path('migrations/2026_12_12_000020_create_unit_responsibilities.php');
-        $holidayMigration = require database_path('migrations/2026_12_13_000022_create_calendar_holiday_tables.php');
-        $holidayMigration->down();
-        $responsibilitiesMigration->down();
-        $attachmentsMigration->down();
-        $materialsMigration->down();
-        $meetingMigration->down();
-        $followupMigration->down();
-        $attendanceMigration->down();
-        $registrationMigration->down();
-        $occurrencesMigration->down();
-        $calendarMigration->down();
-        $topicsMigration->down();
-        $acknowledgementMigration->down();
-        $announcementsMigration->down();
-        $filesMigration->down();
-        $auditMigration->down();
-        $staffMigration->down();
-        $profilesMigration->down();
-        $enrollmentMigration->down();
-        $representationMigration->down();
-        $accountMigration->down();
-        $accessMigration->down();
-        $migration->down();
+        $migrator = app(Migrator::class);
+        $migrations = array_filter(
+            $migrator->getMigrationFiles(database_path('migrations')),
+            static fn (string $name): bool => $name >= '2026_11_14_000001_create_organization_and_curriculum_tables',
+            ARRAY_FILTER_USE_KEY,
+        );
+        $migrations = array_map(static fn (string $path) => require $path, $migrations);
+        foreach (array_reverse($migrations) as $migration) {
+            $migration->down();
+        }
         $this->assertFalse(Schema::hasTable('classrooms'));
         $this->assertTrue(Schema::hasTable('users'));
-        $migration->up();
-        $accessMigration->up();
-        $accountMigration->up();
-        $representationMigration->up();
-        $enrollmentMigration->up();
-        $profilesMigration->up();
-        $staffMigration->up();
-        $auditMigration->up();
-        $filesMigration->up();
-        $announcementsMigration->up();
-        $acknowledgementMigration->up();
-        $topicsMigration->up();
-        $calendarMigration->up();
-        $occurrencesMigration->up();
-        $registrationMigration->up();
-        $attendanceMigration->up();
-        $followupMigration->up();
-        $meetingMigration->up();
-        $materialsMigration->up();
-        $attachmentsMigration->up();
-        $responsibilitiesMigration->up();
-        $holidayMigration->up();
+        foreach ($migrations as $migration) {
+            $migration->up();
+        }
         $this->assertDatabaseCount('calendar_municipalities', 0);
         $this->assertDatabaseCount('calendar_holiday_catalog', 0);
         $this->assertDatabaseCount('unit_responsibilities', 0);
