@@ -48,6 +48,16 @@ if (EvaluationEnvironment::enabled()) {
         Route::get('/minha-familia', [CommunityHomeController::class, 'family'])->name('home.family');
         Route::get('/meu-trabalho', [CommunityHomeController::class, 'work'])->name('home.work');
         Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');
+        Route::get('/acessos/atribuicoes/{kind}/nova', [AssignmentsController::class, 'create'])
+            ->whereIn('kind', ['segunda-conta', 'direcao-regional'])->name('access.leadership.create');
+        Route::post('/acessos/atribuicoes/{kind}/nova', [AssignmentsController::class, 'store'])
+            ->whereIn('kind', ['segunda-conta', 'direcao-regional'])->middleware('throttle:accounts.links')->name('access.leadership.store');
+        Route::get('/acessos/atribuicoes/{assignment}/conferir', [AssignmentsController::class, 'review'])
+            ->whereNumber('assignment')->name('access.leadership.review');
+        Route::post('/acessos/atribuicoes/{assignment}/aprovar', [AssignmentsController::class, 'approve'])
+            ->whereNumber('assignment')->middleware('throttle:accounts.links')->name('access.leadership.approve');
+        Route::post('/acessos/atribuicoes/{assignment}/novo-convite', [AssignmentsController::class, 'renew'])
+            ->whereNumber('assignment')->middleware('throttle:accounts.links')->name('access.leadership.renew');
         Route::post('/acessos/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revoke'])->whereNumber('assignment')->name('access.revoke');
         Route::get('/estrutura/turmas/{classroom}/alunos', [ProtectedPeopleController::class, 'roster'])->whereNumber('classroom')->name('access.roster');
         Route::get('/familia/dependente', [ProtectedPeopleController::class, 'family'])->name('access.family');

@@ -7,6 +7,9 @@ enum AuditAction: string
     case ContextActivated = 'access.activate_context';
     case ContextRejected = 'access.context_rejected';
     case AssignmentRequested = 'assignment.request';
+    case InitialApproverAuthorized = 'assignment.initial_authorize';
+    case LeadershipInvitationAccepted = 'assignment.invite_accept';
+    case AssistedCodeIssued = 'account.assisted_code';
     case AssignmentApproved = 'assignment.approve';
     case AssignmentRevoked = 'assignment.revoke';
     case FamilyInvited = 'family.invite';

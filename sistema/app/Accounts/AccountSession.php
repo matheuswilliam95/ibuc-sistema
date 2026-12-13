@@ -41,7 +41,7 @@ final class AccountSession
             return 'accounts.mfa.challenge';
         }
         $access = app(AccessControl::class);
-        if ($access->professionalAssignments($user)->inEffect()->exists()) {
+        if ($access->requiresProfessionalMfa($user)) {
             return $user->mfa_confirmed_at ? 'access.contexts' : 'accounts.mfa.setup';
         }
         if ($user->registrationRequest()->exists()) {

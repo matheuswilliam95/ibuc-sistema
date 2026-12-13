@@ -54,7 +54,7 @@ final class UnitResponsibilities
             'members.*' => ['required', 'array:user_id,name,email'],
             'members.*.user_id' => ['nullable', 'integer', 'min:1'],
             'members.*.name' => ['nullable', 'string', 'max:120', 'required_without:members.*.user_id'],
-            'members.*.email' => ['nullable', 'string', 'max:254', 'email:rfc', 'ends_with:@example.invalid', 'required_without:members.*.user_id'],
+            'members.*.email' => ['nullable', 'string', 'max:254', 'email:rfc', 'required_without:members.*.user_id'],
             'classrooms' => ['array'],
             'classrooms.*' => ['integer', 'min:1', 'distinct'],
             'previous_id' => ['nullable', 'integer', 'min:1'],

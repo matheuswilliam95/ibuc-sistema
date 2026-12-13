@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\LeadershipAppointments;
 use App\Accounts\AccountInput;
 use App\Accounts\AccountLinks;
 use App\Accounts\AccountSession;
@@ -61,6 +62,28 @@ final class AccountLinkController extends Controller
             ->with('status', 'Convite aceito. Depois de confirmar o e-mail, aguarde a decisão sobre a atribuição.');
     }
 
+    public function leadershipInvitation(Request $request, AccountSession $session): View
+    {
+        return $this->form($request, LinkPurpose::LeadershipInvitation, 'leadership-invitation')
+            ->with('signedIn', $session->user($request) !== null);
+    }
+
+    public function acceptLeadership(Request $request, AccountSession $session, LeadershipAppointments $appointments): RedirectResponse
+    {
+        $user = $session->user($request);
+        abort_if($request->user() && ! $user, 403);
+        if ($user && $session->next($request, $user) === 'accounts.mfa.challenge') {
+            return redirect()->route('accounts.mfa.challenge');
+        }
+        $request->merge(['email' => AccountInput::email($request->input('email'))]);
+        $data = $request->validate(['email' => AccountInput::loginEmailRules(), 'password' => $user ? ['exclude'] : AccountInput::passwordRules()]);
+        $appointments->accept($user, $this->token($request, LinkPurpose::LeadershipInvitation), $data['email'], $data['password'] ?? null);
+        $this->forget($request, LinkPurpose::LeadershipInvitation);
+
+        return redirect()->route($user ? 'accounts.home' : 'accounts.login')
+            ->with('status', 'Conta confirmada. Entre para configurar o segundo fator e aguardar a aprovação da sua atribuição.');
+    }
+
     public function verify(Request $request, AccountSession $session): RedirectResponse
     {
         $this->links->verify($this->token($request, LinkPurpose::Verification));
@@ -79,10 +102,13 @@ final class AccountLinkController extends Controller
 
     public function resend(Request $request): RedirectResponse
     {
-        $this->links->resendVerification($request->user());
+        $user = $request->user();
+        $this->links->resendVerification($user);
 
         return redirect()->route('accounts.verification.notice')
-            ->with('status', 'Confira a mensagem mais recente para confirmar seu e-mail.');
+            ->with('status', str_ends_with($user->email, '@example.invalid')
+                ? 'Confira a mensagem mais recente para confirmar seu e-mail.'
+                : 'Solicite à custódia a entrega do código mais recente.');
     }
 
     public function forgot(): View

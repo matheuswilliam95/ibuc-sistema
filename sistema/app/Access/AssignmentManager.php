@@ -100,7 +100,7 @@ final class AssignmentManager
         return DB::transaction(function () use ($actor, $context, $assignmentId, $decisionReference) {
             $this->serializeChanges();
             $target = $this->manageable($actor, $context)->lockForUpdate()->findOrFail($assignmentId);
-            abort_if($target->user_id === $actor->id || $target->status !== 'pending', 403);
+            abort_if($target->user_id === $actor->id || $target->status !== 'pending' || $target->initial_approver, 403);
             if (in_array($target->role, ['global_admin', 'regional_director'], true)) {
                 abort_if($target->requested_by === $actor->id, 403);
             }

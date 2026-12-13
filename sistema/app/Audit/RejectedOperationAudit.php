@@ -51,6 +51,8 @@ final class RejectedOperationAudit
     {
         return match ($request->route()?->getName()) {
             'access.activate' => AuditAction::ContextActivated,
+            'access.leadership.store' => AuditAction::AssignmentRequested,
+            'access.leadership.approve' => AuditAction::AssignmentApproved,
             'access.revoke' => AuditAction::AssignmentRevoked,
             'access.roster' => AuditAction::RosterViewed,
             'access.family' => AuditAction::FamilyContextViewed,
@@ -61,6 +63,7 @@ final class RejectedOperationAudit
             'accounts.staff.cancel' => AuditAction::StaffInvitationCancelled,
             'accounts.staff.approve' => AuditAction::AssignmentApproved,
             'accounts.accept-staff' => AuditAction::StaffInvitationAccepted,
+            'accounts.accept-leadership' => AuditAction::LeadershipInvitationAccepted,
             'accounts.verify' => AuditAction::ContactVerified,
             'accounts.reset-password' => AuditAction::PasswordReset,
             'accounts.mfa.enable' => AuditAction::MfaEnabled,

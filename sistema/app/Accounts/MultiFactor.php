@@ -6,6 +6,7 @@ use App\Access\AccessControl;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Models\User;
+use App\Support\EvaluationEnvironment;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -26,7 +27,8 @@ final class MultiFactor
     public function qr(User $user, #[\SensitiveParameter] string $secret): string
     {
         $writer = new Writer(new ImageRenderer(new RendererStyle(196), new SvgImageBackEnd));
-        $uri = $this->totp->getQRCodeUrl('IBUC Demonstração', $user->email, $secret);
+        $issuer = EvaluationEnvironment::examplesEnabled() ? 'IBUC Demonstração' : 'IBUC';
+        $uri = $this->totp->getQRCodeUrl($issuer, $user->email, $secret);
 
         return 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($uri));
     }
@@ -35,7 +37,7 @@ final class MultiFactor
     {
         return DB::transaction(function () use ($actor, $secret, $code) {
             $user = $this->lockAccount($actor);
-            abort_if($user->mfa_confirmed_at || ! app(AccessControl::class)->professionalAssignments($user)->inEffect()->exists(), 403);
+            abort_if($user->mfa_confirmed_at || ! app(AccessControl::class)->requiresProfessionalMfa($user), 403);
             // The library returns a boolean when the previous step is null.
             $step = $this->totp->verifyKeyNewer($secret, $code, 0, 1, $this->currentStep());
             if (! is_int($step)) {
