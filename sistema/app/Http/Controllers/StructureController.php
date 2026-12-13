@@ -17,6 +17,7 @@ use App\Models\PedagogicalRule;
 use App\Models\Region;
 use App\Organization\ResponsibilityAccess;
 use App\Queries\ClassroomDirectory;
+use App\Waitlist\WaitlistAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,16 +85,18 @@ final class StructureController extends Controller
         ] + $data);
     }
 
-    public function showUnit(Request $request, int $unit, ResponsibilityAccess $responsibilities): View
+    public function showUnit(Request $request, int $unit, ResponsibilityAccess $responsibilities, WaitlistAccess $waitlists): View
     {
         $localUnit = $this->allowed(LocalUnit::class)->findOrFail($unit);
         $data = $this->context($request, 'units', $localUnit->region_id);
         $binding = app(AccessControl::class)->resolve($request->user(), $data['currentContext']);
+        $waitlistPermissions = $waitlists->permissions($request->user(), $data['currentContext'], $localUnit);
 
         return view('structure.unit', [
             'structurePageTitle' => $localUnit->name,
             'unit' => $localUnit,
             'canViewResponsibilities' => $binding instanceof AccessAssignment && $responsibilities->canView($binding, $localUnit),
+            'canOpenWaitlist' => in_array(true, $waitlistPermissions, true),
         ] + $data);
     }
 

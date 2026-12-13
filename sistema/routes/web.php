@@ -29,6 +29,7 @@ if (EvaluationEnvironment::enabled()) {
     require __DIR__.'/accounts.php';
     require __DIR__.'/representation.php';
     require __DIR__.'/enrollment.php';
+    require __DIR__.'/waitlist.php';
     require __DIR__.'/library.php';
     require __DIR__.'/announcements.php';
     require __DIR__.'/topics.php';

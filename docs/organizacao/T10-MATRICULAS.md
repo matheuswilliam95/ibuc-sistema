@@ -43,3 +43,13 @@ Execute `pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Test
 As autorizações e ofertas habilitadas pertencem à demonstração local. Corte etário, adoção da versão pedagógica, equivalência de lições e mudanças em módulo em andamento ou entre núcleos seguem em validação institucional. [Propostas da T02](../governanca/regras-pedagogicas.md).
 
 Os vínculos vigentes da matrícula servem à consulta de turma no perfil do aluno. [Perfis da T11](T11-PERFIS.md).
+
+## Lista de espera do núcleo
+
+Em **Organização → Núcleos → Abrir núcleo → Lista de espera**, a administração global e as direções autorizadas configuram a divulgação. **Salvar link fechado** reserva um endereço por núcleo. **Ver prévia do formulário** mostra a experiência das famílias com os campos desativados. Para abrir as inscrições, preencha o nome oficial da instituição, o e-mail para pedidos sobre os dados e o prazo de guarda. Registre a confirmação da direção na tela. **Pausar inscrições** fecha o formulário e mantém o endereço para uma reabertura.
+
+O formulário público funciona por HTTPS, sem conta, e recebe uma solicitação por criança ou adolescente. Usa nome e nascimento, já previstos no perfil da T11, e nome, vínculo declarado e telefone do adulto. E-mail é facultativo. A secretaria confere a representação quando atende à família. Endereço, documentos, saúde e imagem ficam fora da coleta da lista.
+
+A solicitação fica vinculada ao núcleo até o prazo indicado no aviso. A tela da secretaria, no contexto do núcleo, mostra a ordem de chegada, os dados para contato e a ação de retirada. A administração global e as direções podem divulgar e pausar sem abrir dados nominais. Os dados do pedido ficam cifrados e o agendador descarta as entradas vencidas. A lista não cria conta, perfil, matrícula, oferta ou vínculo com turma.
+
+O formulário registra a autorização específica para a lista e o contato sobre vagas. O canal de privacidade recebe pedidos de acesso, correção e retirada. Autorizações de captação ou divulgação de imagem são decisões próprias, por atividade e canal, conforme a D09. [Dicionário de dados e retenção](../governanca/dados-e-privacidade.md) · [Representação e autorizações](../governanca/responsabilidade-e-autorizacoes.md).

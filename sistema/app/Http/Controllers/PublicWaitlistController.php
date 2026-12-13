@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\UnitWaitlist;
+use App\Models\UnitWaitlistEntry;
+use App\Profiles\ProfilePages;
+use App\Waitlist\UnitWaitlists;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\MessageBag;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class PublicWaitlistController extends Controller
+{
+    public function show(Request $request, string $token): Response
+    {
+        $list = $this->openList($token);
+
+        return response()->view('waitlist.form', [
+            'list' => $list,
+            'unit' => $list->localUnit,
+            'received' => $request->session()->get('waitlist_received') === $token,
+        ]);
+    }
+
+    public function store(Request $request, string $token, UnitWaitlists $waitlists): RedirectResponse|Response
+    {
+        $list = $this->openList($token);
+        $input = $request->only(['guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'child_name', 'birth_date', 'consent', 'notice_version']);
+        $today = now($list->localUnit->region->timezone)->toDateString();
+        $validator = Validator::make($input, [
+            'guardian_name' => ['required', 'string', 'min:2', 'max:120'],
+            'guardian_relationship' => ['required', Rule::in(array_keys(UnitWaitlistEntry::RELATIONSHIPS))],
+            'guardian_phone' => ['bail', 'required', 'string', ProfilePages::PHONE, 'regex:/\d/'],
+            'guardian_email' => ['nullable', 'string', 'max:254', 'email:rfc'],
+            'child_name' => ['required', 'string', 'min:2', 'max:120'],
+            'birth_date' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before_or_equal:'.$today],
+            'consent' => ['accepted'],
+            'notice_version' => ['required', 'integer', 'min:1'],
+        ], [
+            'guardian_phone.*' => 'Informe um telefone com DDD.',
+            'birth_date.*' => 'Informe uma data de nascimento válida.',
+            'consent.accepted' => 'Confirme que é responsável legal e autorize o uso dos dados para esta lista.',
+            'notice_version.*' => 'O aviso de privacidade precisa ser conferido antes do envio.',
+        ], [
+            'guardian_name' => 'nome do responsável', 'guardian_relationship' => 'vínculo com a criança',
+            'guardian_email' => 'e-mail', 'child_name' => 'nome da criança ou adolescente',
+        ]);
+
+        try {
+            $fields = $validator->validate();
+            $fields['guardian_phone'] = $this->phone($fields['guardian_phone']);
+            $waitlists->submit($token, $fields);
+        } catch (ValidationException $exception) {
+            $list = $this->openList($token);
+            $values = array_filter(Arr::except($input, ['consent', 'notice_version']), 'is_string');
+
+            return response()->view('waitlist.form', [
+                'list' => $list, 'unit' => $list->localUnit,
+                'values' => array_map(fn (string $value): string => mb_substr($value, 0, 254), $values),
+                'errors' => new MessageBag($exception->errors()),
+            ], 422);
+        }
+
+        return redirect()->route('waitlist.public.show', ['token' => $token], 303)->with('waitlist_received', $token);
+    }
+
+    private function openList(string $token): UnitWaitlist
+    {
+        return UnitWaitlist::where('public_token', $token)->where('is_open', true)->with('localUnit.region')->firstOrFail();
+    }
+
+    private function phone(string $input): string
+    {
+        $compact = preg_replace('/[(). -]/', '', $input);
+        $phone = match (true) {
+            preg_match('/\A[1-9]\d{9,10}\z/', $compact) === 1 => '+55'.$compact,
+            preg_match('/\A55[1-9]\d{9,10}\z/', $compact) === 1 => '+'.$compact,
+            default => $compact,
+        };
+        if (preg_match('/\A\+[1-9]\d{9,14}\z/', $phone) !== 1) {
+            throw ValidationException::withMessages(['guardian_phone' => 'Informe um telefone com DDD.']);
+        }
+
+        return $phone;
+    }
+}

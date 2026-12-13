@@ -3,6 +3,7 @@
 use App\Announcements\Outbox;
 use App\Calendar\HolidayCatalog;
 use App\Http\Middleware\EnsureStructureDemo;
+use App\Models\UnitWaitlistEntry;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -32,3 +33,6 @@ Artisan::command('agenda:atualizar-feriados', function (HolidayCatalog $catalog)
 
 Schedule::command('agenda:atualizar-feriados')->weeklyOn(1, '04:15')
     ->timezone('America/Sao_Paulo')->withoutOverlapping(10);
+
+Schedule::command('model:prune', ['--model' => [UnitWaitlistEntry::class]])->hourly()
+    ->environments(['local', 'homologation'])->withoutOverlapping(10);
