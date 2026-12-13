@@ -6,11 +6,15 @@
 @endsection
 
 @section('structure-content')
+    @php
+        $recordedSex = $details['child_sex'] ?? '';
+        $sexLabels = \App\Models\UnitWaitlistEntry::SEXES + ['other' => 'Outro'];
+    @endphp
     <section class="panel structure-record">
         <x-ui.form-header :title="$details['child_name']" icon="user" />
         <dl class="structure-details structure-record-details">
             <div><dt>Data de nascimento</dt><dd>{{ \Illuminate\Support\Carbon::parse($details['birth_date'])->format('d/m/Y') }}</dd></div>
-            <div><dt>Sexo</dt><dd>{{ \App\Models\UnitWaitlistEntry::SEXES[$details['child_sex'] ?? ''] ?? 'Não informado' }}</dd></div>
+            <div><dt>Sexo</dt><dd>{{ $sexLabels[$recordedSex] ?? 'Não informado' }}</dd></div>
             <div><dt>Responsável informado</dt><dd>{{ $details['guardian_name'] }} · {{ \App\Models\UnitWaitlistEntry::RELATIONSHIPS[$details['guardian_relationship']] }}</dd></div>
             <div><dt>Telefone principal</dt><dd>{{ $details['guardian_phone'] }}</dd></div>
             <div><dt>Segundo telefone</dt><dd>{{ $details['guardian_additional_phone'] ?? 'Não informado' }}</dd></div>

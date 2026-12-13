@@ -95,7 +95,7 @@
                             <x-ui.input type="date" name="birth_date" label="Data de nascimento" autocomplete="off" :max="now($unit->region->timezone)->toDateString()"
                                 :value="$values['birth_date'] ?? ''" :error="$errors->first('birth_date')" required />
                             <x-ui.select name="child_sex" label="Sexo da criança ou adolescente" icon="user" :error="$errors->first('child_sex')">
-                                <option value="">Prefiro não informar</option>
+                                <option value="" disabled hidden @selected(! isset(\App\Models\UnitWaitlistEntry::SEXES[$values['child_sex'] ?? '']))>Selecione</option>
                                 @foreach(\App\Models\UnitWaitlistEntry::SEXES as $key => $label)
                                     <option value="{{ $key }}" @selected(($values['child_sex'] ?? null) === $key)>{{ $label }}</option>
                                 @endforeach
@@ -160,11 +160,16 @@
                     </header>
                     <fieldset class="waitlist-fields waitlist-privacy" aria-labelledby="waitlist-privacy-title" @disabled($preview)>
                         <p>A instituição responsável é {{ $list->controller_name ?? 'Instituição a confirmar' }}. A secretaria autorizada do núcleo usa os dados de identificação e contato para manter a lista e avisar sobre vagas.</p>
-                        <p>O pedido fica guardado por até {{ $list->retention_days }} dias a partir do envio.
-                            @if($list->privacy_email)
-                                Para consultar ou corrigir seus dados, revogar uma autorização ou retirar o pedido, escreva para <a href="mailto:{{ $list->privacy_email }}">{{ $list->privacy_email }}</a>.
-                            @endif
-                        </p>
+                        <p>O pedido fica guardado por até {{ $list->retention_days }} dias a partir do envio.</p>
+                        @if($list->privacy_email)
+                            <div class="waitlist-privacy-contact">
+                                <x-ui.icon name="mail" :size="20" />
+                                <div>
+                                    <p><strong>Quer retirar o nome da lista?</strong></p>
+                                    <p>Escreva para o e-mail do núcleo <a href="mailto:{{ $list->privacy_email }}">{{ $list->privacy_email }}</a>. Por esse endereço você também pode consultar ou corrigir seus dados e revogar uma autorização.</p>
+                                </div>
+                            </div>
+                        @endif
                         <label class="representation-choice waitlist-required-consent" for="consent">
                             <input type="checkbox" id="consent" name="consent" value="1" required
                                 @if($errors->has('consent')) aria-invalid="true" aria-describedby="consent-error" @endif>

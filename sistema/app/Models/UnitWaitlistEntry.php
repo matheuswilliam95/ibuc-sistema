@@ -12,7 +12,7 @@ class UnitWaitlistEntry extends Model
 
     public const RELATIONSHIPS = ['mother' => 'Mãe', 'father' => 'Pai', 'guardian' => 'Responsável legal'];
 
-    public const SEXES = ['female' => 'Feminino', 'male' => 'Masculino', 'other' => 'Outro'];
+    public const SEXES = ['male' => 'Masculino', 'female' => 'Feminino'];
 
     public $timestamps = false;
 

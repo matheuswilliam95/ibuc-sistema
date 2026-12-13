@@ -12,7 +12,7 @@
                 <x-ui.input name="controller_name" label="Identificação da instituição responsável" icon="building"
                     maxlength="160" hint="Informe o nome oficial e o CNPJ, se houver."
                     :value="old('controller_name', $list->controller_name)" :error="$errors->first('controller_name')" />
-                <x-ui.input type="email" name="privacy_email" label="E-mail para pedidos sobre os dados" maxlength="254"
+                <x-ui.input type="email" name="privacy_email" label="E-mail do núcleo para pedidos sobre os dados" maxlength="254"
                     :value="old('privacy_email', $list->privacy_email)" :error="$errors->first('privacy_email')" />
                 <x-ui.input type="number" name="retention_days" label="Prazo de guarda em dias" min="1" max="365" icon="calendar"
                     :value="old('retention_days', $list->retention_days)" :error="$errors->first('retention_days')" required />

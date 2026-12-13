@@ -58,6 +58,7 @@ final class PublicWaitlistController extends Controller
             'guardian_phone.*' => 'Informe um telefone com DDD.',
             'guardian_additional_phone.*' => 'Informe um segundo telefone com DDD.',
             'birth_date.*' => 'Informe uma data de nascimento válida.',
+            'child_sex.in' => 'Selecione Masculino ou Feminino no campo sexo da criança ou adolescente.',
             'health.prohibited_unless' => 'Para informar dados de saúde, marque a autorização de saúde.',
             'health_consent.accepted' => 'Marque a autorização de saúde ou deixe essa opção em branco.',
             'denomination.prohibited_unless' => 'Para informar a denominação, marque a autorização de denominação.',

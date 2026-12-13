@@ -40,7 +40,8 @@ final class UnitWaitlistTest extends PostgresTestCase
         $public = route('waitlist.public.show', ['token' => $list->public_token]);
         $counts = [User::count(), Person::count(), Enrollment::count()];
         $this->get($public)->assertOk()->assertSee($this->unit->name)->assertSee('Data de nascimento')
-            ->assertSee('privacidade@example.test')->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSee('Quer retirar o nome da lista?')->assertSee('href="mailto:privacidade@example.test"', false)
+            ->assertHeaderContains('Cache-Control', 'no-store')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertDontSee('Entrar');
         $this->post($public, $this->fields() + ['unit_id' => $this->otherUnit->id, 'classroom_id' => 1])
             ->assertStatus(303)->assertRedirect($public);
@@ -74,7 +75,11 @@ final class UnitWaitlistTest extends PostgresTestCase
                 'aria-labelledby="waitlist-guardian-title"', 'name="guardian_name"', 'name="address"',
                 'aria-labelledby="waitlist-child-title"', 'name="child_name"', 'name="health_consent"', 'name="denomination_consent"',
                 'aria-labelledby="waitlist-privacy-title"', 'name="consent"',
-            ], false);
+            ], false)->assertSee('Masculino')->assertSee('Feminino')->assertDontSee('value="other"', false);
+
+        $this->post($public, $this->fields() + ['child_sex' => 'other'])
+            ->assertUnprocessable()->assertSee('Selecione Masculino ou Feminino');
+        $this->assertSame(0, $list->entries()->count());
 
         $extra = [
             'guardian_additional_phone' => '(31) 98888-0000', 'address' => 'Rua de Ensaio, 12',
@@ -92,13 +97,14 @@ final class UnitWaitlistTest extends PostgresTestCase
             $this->assertStringNotContainsString($extra[$field], $entry->getRawOriginal('details'));
         }
         $this->post($public, array_replace($this->fields(), ['child_name' => 'Criança de Ensaio A']) + [
-            'health' => $extra['health'], 'health_consent' => '1',
+            'health' => $extra['health'], 'health_consent' => '1', 'child_sex' => 'male',
         ])->assertStatus(303);
         $this->post($public, array_replace($this->fields(), ['child_name' => 'Criança de Ensaio B']) + [
             'denomination' => $extra['denomination'], 'denomination_consent' => '1',
         ])->assertStatus(303);
         [$healthOnly, $denominationOnly] = $list->entries()->where('id', '>', $entry->id)->orderBy('id')->get();
         $this->assertArrayHasKey('health', $healthOnly->details);
+        $this->assertSame('male', $healthOnly->details['child_sex']);
         $this->assertArrayNotHasKey('denomination', $healthOnly->details);
         $this->assertArrayHasKey('denomination', $denominationOnly->details);
         $this->assertArrayNotHasKey('health', $denominationOnly->details);
@@ -188,6 +194,8 @@ final class UnitWaitlistTest extends PostgresTestCase
         $details['notice']['text_version'] = 1;
         $entry->update(['details' => $details]);
         $this->get($show)->assertOk()->assertSee('Criança de Ensaio')->assertSee('Não informado');
+        $entry->update(['details' => array_replace($details, ['child_sex' => 'other'])]);
+        $this->get($show)->assertOk()->assertSee('Outro');
         $this->get(route('waitlist.settings.edit', $scope))->assertForbidden();
 
         $this->delete($remove)->assertRedirect($index);

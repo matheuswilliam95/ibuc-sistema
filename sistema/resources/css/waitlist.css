@@ -224,6 +224,20 @@
     background: var(--color-primary-soft);
 }
 
+.waitlist-privacy-contact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-level-4-soft);
+}
+
+.waitlist-privacy-contact > .icon {
+    margin-top: 3px;
+    color: var(--color-info);
+}
+
 .waitlist-privacy a {
     color: var(--color-primary);
     text-decoration: underline;
