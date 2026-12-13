@@ -36,16 +36,24 @@ Se já houver um `.env` local, mantenha-o. Para esta prévia, o ambiente deve se
 Na pasta `sistema/`, com as dependências instaladas:
 
 ```powershell
+$env:IBUC_STRUCTURE_EXAMPLES = 'true'
 php artisan serve --host=127.0.0.1 --port=8000 --no-reload
 ```
 
 Abra [a prévia visual](http://127.0.0.1:8000/identidade-visual) ou [as três jornadas](http://127.0.0.1:8000/jornadas). Para alterar CSS ou JavaScript, execute `npm run build` e recarregue a página. Nas jornadas, use as abas Família, Professor e Secretaria; recarregar ou reiniciar descarta as simulações.
 
-Esse endereço é local à máquina que executa o Laravel. O repositório compartilha o código, a documentação e as imagens; ele não hospeda o servidor PHP. As rotas de demonstração estão disponíveis nos ambientes `local` e `testing`.
+Esse endereço é local à máquina que executa o Laravel. O repositório compartilha o código, a documentação e as imagens; ele não hospeda o servidor PHP. Os exemplos da interface são acessíveis no laboratório local e nos testes.
 
 Consulte [o guia da identidade](docs/identidade-visual/GUIA.md) para instalar as dependências, reutilizar componentes e orientar as próximas telas.
 
 ## Executar organização e turmas
+
+Para abrir o sistema local com uma base nova e vazia, use `-SemExemplos` na preparação e na abertura. As duas ações usam a base local dedicada e a entrada em `/app`.
+
+```powershell
+pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Prepare -SemExemplos
+pwsh -NoProfile -File ./sistema/scripts/local-postgres.ps1 -Action Serve -SemExemplos
+```
 
 A T06 possui oito formulários com validação no servidor, busca por regional/núcleo e proteção das relações no PostgreSQL. Ela exige um banco local dedicado e permanece desativada por padrão. As [instruções da T06](docs/organizacao/T06-ESTRUTURA.md) explicam os binários PostgreSQL 17.12 e o auxiliar para PowerShell 7.
 
@@ -104,7 +112,7 @@ Na T27, a entrada `/app` pode ser instalada pelo navegador e usa uma tela públi
 
 O [roteiro de implementação](IMPLEMENTACAO.md) organiza as 46 entregas. A T04 tem base visual e três jornadas demonstráveis, com [roteiro de avaliação](docs/jornadas/ROTEIRO-DE-AVALIACAO.md); o aceite com participantes está pendente. As propostas T01–T03 estão prontas para avaliação: acesso, regras pedagógicas, dicionário de dados e autorizações. O usuário escolheu as faixas de 2–5, 6–8, 9–11 e 12–17 anos para o piloto; as demais decisões aplicáveis continuam identificadas. Os módulos posteriores deverão aplicar a autorização da T07 em suas próprias operações.
 
-A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner existente**. A T27 tem homologação HTTPS com dados fictícios em `ibuc.vitrineshow.com`. A assinatura Android institucional, os testes nos aparelhos do piloto e o aceite das unidades reais seguem pendentes. A apuração e os alertas automáticos da T22 aguardam a D05. [Abrir o IBUC](https://ibuc.vitrineshow.com/app)
+A T05 propõe o piloto para **100–300 alunos**, considerando o **servidor Hetzner existente**. A T27 tem homologação HTTPS com entrada por conta em `ibuc.vitrineshow.com`. Os perfis e cadastros fictícios ficam no laboratório local. A assinatura Android institucional, os testes nos aparelhos do piloto e o aceite das unidades reais seguem pendentes. A apuração e os alertas automáticos da T22 aguardam a D05. [Abrir o IBUC](https://ibuc.vitrineshow.com/app)
 
 | Material | Conteúdo |
 |---|---|

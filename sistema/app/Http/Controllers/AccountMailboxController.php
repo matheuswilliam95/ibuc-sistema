@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Accounts\AccountInput;
 use App\Accounts\LocalAccountMailbox;
+use App\Support\EvaluationEnvironment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -14,6 +15,7 @@ final class AccountMailboxController extends Controller
 {
     public function index(Request $request, LocalAccountMailbox $mailbox): View
     {
+        abort_unless(EvaluationEnvironment::examplesEnabled(), 404);
         $email = AccountInput::email($request->query('email'));
         if ($email !== '') {
             $validation = validator(['email' => $email], ['email' => AccountInput::emailRules()]);
@@ -28,6 +30,7 @@ final class AccountMailboxController extends Controller
 
     public function open(Request $request, LocalAccountMailbox $mailbox): RedirectResponse
     {
+        abort_unless(EvaluationEnvironment::examplesEnabled(), 404);
         $request->merge(['email' => AccountInput::email($request->input('email'))]);
         $data = $request->validate(['email' => AccountInput::emailRules(), 'message' => ['required', 'integer', 'min:1']]);
         $link = $mailbox->messages($data['email'])->firstWhere('id', (int) $data['message']);

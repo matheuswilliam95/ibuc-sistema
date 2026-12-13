@@ -4,7 +4,8 @@ param(
     [string]$PostgresBin = "$env:LOCALAPPDATA/IBUC/postgresql-17.12/pgsql/bin",
     [int]$Port = 55432,
     [int]$HttpPort = 8001,
-    [string]$Filter
+    [string]$Filter,
+    [switch]$SemExemplos
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,6 +13,8 @@ $taskRuntime = Join-Path $env:LOCALAPPDATA 'IBUC/structure-development'
 $taskData = Join-Path $taskRuntime 'data'
 $taskCredentials = Join-Path $taskRuntime 'credentials.xml'
 $taskApp = Split-Path $PSScriptRoot -Parent
+$taskRoles = @('ibuc_structure_demo', 'ibuc_structure_test')
+if ($SemExemplos) { $taskRoles += 'ibuc_structure_local' }
 if ($Port -lt 1024 -or $Port -gt 65535) { throw 'Escolha uma porta local entre 1024 e 65535.' }
 if (-not (Test-Path -LiteralPath (Join-Path $PostgresBin 'pg_ctl.exe'))) {
     throw 'Informe -PostgresBin com os binários PostgreSQL 17.12. Consulte docs/organizacao/T06-ESTRUTURA.md.'
@@ -32,16 +35,27 @@ if ($Action -eq 'Stop') {
     exit
 }
 
-if (-not (Test-Path -LiteralPath $taskCredentials)) {
+$taskCredentialsExist = Test-Path -LiteralPath $taskCredentials
+if ($taskCredentialsExist) {
+    $taskSecrets = Import-Clixml -LiteralPath $taskCredentials
+} else {
     if (Test-Path -LiteralPath (Join-Path $taskData 'PG_VERSION')) { throw 'Cluster existente sem custódia local; não redefinir suas credenciais.' }
     $taskSecrets = @{}
-    foreach ($role in @('ibuc_local_admin', 'ibuc_structure_demo', 'ibuc_structure_test')) {
+}
+$taskMissing = @((@('ibuc_local_admin') + $taskRoles) | Where-Object { -not $taskSecrets.ContainsKey($_) })
+if ($taskMissing.Count -gt 0) {
+    foreach ($role in $taskMissing) {
         $plain = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(36))
         $taskSecrets[$role] = [pscredential]::new($role, (ConvertTo-SecureString $plain -AsPlainText -Force))
     }
-    $taskSecrets | Export-Clixml -LiteralPath $taskCredentials
+    $taskPendingCredentials = Join-Path $taskRuntime ('credentials-' + [Guid]::NewGuid().ToString('N') + '.xml')
+    try {
+        $taskSecrets | Export-Clixml -LiteralPath $taskPendingCredentials
+        [IO.File]::Move($taskPendingCredentials, $taskCredentials, $taskCredentialsExist)
+    } finally {
+        if (Test-Path -LiteralPath $taskPendingCredentials) { Remove-Item -LiteralPath $taskPendingCredentials }
+    }
 }
-$taskSecrets = Import-Clixml -LiteralPath $taskCredentials
 
 if (-not (Test-Path -LiteralPath (Join-Path $taskData 'PG_VERSION'))) {
     $taskPwFile = Join-Path $taskRuntime 'initdb-password.tmp'
@@ -64,7 +78,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($taskServerData) -ne [IO.Path]::GetFullPath($taskData)) {
         throw 'A conexão não corresponde ao cluster dedicado. Nenhuma base será preparada.'
     }
-    foreach ($role in @('ibuc_structure_demo', 'ibuc_structure_test')) {
+    foreach ($role in $taskRoles) {
         $present = & (Join-Path $PostgresBin 'psql.exe') @taskPgArgs "SELECT 1 FROM pg_roles WHERE rolname = '$role'"
         if ($LASTEXITCODE -ne 0) { throw 'Não foi possível conferir o cluster dedicado.' }
         if ($present -ne '1') {
@@ -81,10 +95,16 @@ try {
     }
 } finally { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue }
 
-Write-Host "PostgreSQL dedicado: 127.0.0.1:$Port; bases demo/test separadas; dados em $taskRuntime."
+Write-Host "PostgreSQL dedicado: 127.0.0.1:$Port; bases separadas; dados em $taskRuntime."
 if ($Action -eq 'Start') { exit }
 Set-Location -LiteralPath $taskApp
-$taskDatabase = if ($Action -eq 'Test') { 'ibuc_structure_test' } else { 'ibuc_structure_demo' }
+$taskDatabase = if ($Action -eq 'Test') {
+    'ibuc_structure_test'
+} elseif ($SemExemplos) {
+    'ibuc_structure_local'
+} else {
+    'ibuc_structure_demo'
+}
 $env:APP_ENV = if ($Action -eq 'Test') { 'testing' } else { 'local' }
 $env:DB_URL = ''
 $env:DB_CONNECTION = 'pgsql'
@@ -101,6 +121,7 @@ $env:SESSION_DRIVER = if ($Action -eq 'Test') { 'array' } else { 'database' }
 $env:SESSION_CONNECTION = 'pgsql'
 $env:SESSION_ENCRYPT = 'true'
 $env:IBUC_STRUCTURE_DEMO = 'true'
+$env:IBUC_STRUCTURE_EXAMPLES = if ($taskDatabase -eq 'ibuc_structure_local') { 'false' } else { 'true' }
 $env:IBUC_ACCOUNTS_DEMO = 'true'
 $env:IBUC_PRIVATE_FILES_ROOT = Join-Path $taskRuntime "private-files/$taskDatabase"
 $env:MAIL_MAILER = 'array'
@@ -113,7 +134,7 @@ if ($Action -eq 'Test') {
 } elseif ($Action -eq 'Prepare') {
     & php artisan migrate --force
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    & php artisan db:seed --class=MaterialDemoSeeder --force
+    if (-not $SemExemplos) { & php artisan db:seed --class=MaterialDemoSeeder --force }
 } elseif ($Action -eq 'DeliverAnnouncements') {
     & php artisan announcements:deliver
 } else {

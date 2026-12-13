@@ -30,6 +30,8 @@
         <img src="{{ $illustrationUrl }}" width="720" height="480"
             alt="{{ $help['alt'] }}" loading="lazy" decoding="async">
         <p id="{{ $helpId }}-descricao">{{ $help['description'] }}</p>
-        <p class="structure-registration-example"><strong>Exemplo</strong> {{ $help['example'] }}</p>
+        @if(\App\Support\EvaluationEnvironment::examplesEnabled())
+            <p class="structure-registration-example"><strong>Exemplo</strong> {{ $help['example'] }}</p>
+        @endif
     </dialog>
 </article>

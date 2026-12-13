@@ -21,9 +21,11 @@ if (EvaluationEnvironment::enabled()) {
         Route::post('/homologacao/entrar', [HomologationLoginController::class, 'enter'])
             ->middleware('throttle:8,1,ibuc-homologation')->name('homologation.enter');
     });
-    Route::get('/', fn () => redirect()->route(app()->environment('homologation') ? 'pwa.start' : 'design-system'));
-    Route::view('/identidade-visual', 'design-system')->name('design-system');
-    Route::get('/jornadas', fn () => view('journeys', ['preview' => JourneyPreview::data()]))->name('journeys');
+    Route::get('/', fn () => redirect()->route(EvaluationEnvironment::examplesEnabled() ? 'design-system' : 'pwa.start'));
+    Route::get('/identidade-visual', fn () => EvaluationEnvironment::examplesEnabled()
+        ? view('design-system') : redirect()->route('pwa.start'))->name('design-system');
+    Route::get('/jornadas', fn () => EvaluationEnvironment::examplesEnabled()
+        ? view('journeys', ['preview' => JourneyPreview::data()]) : redirect()->route('pwa.start'))->name('journeys');
     require __DIR__.'/accounts.php';
     require __DIR__.'/representation.php';
     require __DIR__.'/enrollment.php';

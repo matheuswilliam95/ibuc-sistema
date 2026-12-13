@@ -30,13 +30,16 @@ final class EnsureStructureDemo
     public function assertDedicatedDatabase(): void
     {
         $connection = config('database.default');
+        $database = config("database.connections.$connection.database");
+        $dedicated = in_array($database, ['ibuc_structure_demo', 'ibuc_structure_test'], true)
+            || (app()->environment('local') && $database === 'ibuc_structure_local');
         abort_unless(
             EvaluationEnvironment::enabled()
             && config('structure.demo_enabled')
             && config("database.connections.$connection.driver") === 'pgsql'
             && in_array(config("database.connections.$connection.host"), ['127.0.0.1', '::1', 'localhost'], true)
             && in_array(config("database.connections.$connection.url"), [null, ''], true)
-            && in_array(config("database.connections.$connection.database"), ['ibuc_structure_demo', 'ibuc_structure_test'], true),
+            && $dedicated,
             404,
         );
 

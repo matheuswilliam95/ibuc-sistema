@@ -6,6 +6,7 @@ use App\Access\AccessControl;
 use App\Audit\AuditAction;
 use App\Audit\AuditResult;
 use App\Audit\AuditTrail;
+use App\Support\EvaluationEnvironment;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +17,9 @@ final class RequireAccessContext
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user()) {
-            return $request->expectsJson() ? abort(401) : redirect()->route('access.demo');
+            abort_if($request->expectsJson(), 401);
+
+            return redirect()->route(EvaluationEnvironment::examplesEnabled() ? 'access.demo' : 'accounts.login');
         }
         try {
             app(AccessControl::class)->current($request->user());

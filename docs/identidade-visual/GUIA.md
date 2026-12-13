@@ -8,6 +8,7 @@ Na raiz do projeto:
 
 ```powershell
 Set-Location -LiteralPath sistema
+$env:IBUC_STRUCTURE_EXAMPLES = 'true'
 php artisan serve --host=127.0.0.1 --port=8000 --no-reload
 ```
 

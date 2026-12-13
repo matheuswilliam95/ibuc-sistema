@@ -19,7 +19,11 @@
             <img src="{{ asset('brand/ibuc-original.png') }}" width="101" height="60" alt="IBUC">
             <span>Minha conta</span>
         </a>
-        <x-ui.badge tone="neutral">Demonstração local</x-ui.badge>
+        @if(\App\Support\EvaluationEnvironment::examplesEnabled())
+            <x-ui.badge tone="neutral">Demonstração local</x-ui.badge>
+        @elseif(app()->environment('homologation'))
+            <x-ui.badge tone="neutral">Homologação</x-ui.badge>
+        @endif
     </header>
     <main id="conteudo" class="account-shell" tabindex="-1">
         <article class="panel account-panel">
@@ -42,7 +46,7 @@
                 @csrf
                 <x-ui.button type="submit" variant="ghost" size="sm">Sair da conta</x-ui.button>
             </form>
-        @else
+        @elseif(\App\Support\EvaluationEnvironment::examplesEnabled())
             <x-ui.button :href="route('access.demo')" variant="ghost" size="sm">Perfis de demonstração</x-ui.button>
         @endif
     </footer>

@@ -11,6 +11,7 @@ use App\Calendar\CalendarPages;
 use App\Models\AbsenceContact;
 use App\Models\AbsenceContactAttempt;
 use App\Models\AccessAssignment;
+use App\Support\EvaluationEnvironment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,6 +84,7 @@ final class AbsenceFollowupController extends Controller
 
     public function simulation(Request $request, AbsenceRulePreview $preview): View
     {
+        abort_unless(EvaluationEnvironment::examplesEnabled(), 404);
         $data = $this->page($request, 'Simulação de alertas e intensivão');
         abort_unless($data['binding']->role === 'coordinator', 403);
         $fields = $request->validate([

@@ -16,5 +16,7 @@
 
 @section('account-actions')
     <x-ui.button :href="route('accounts.login')" variant="ghost" size="sm">Voltar à entrada</x-ui.button>
-    <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Abrir caixa de demonstração</x-ui.button>
+    @if(\App\Support\EvaluationEnvironment::examplesEnabled())
+        <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Abrir caixa de demonstração</x-ui.button>
+    @endif
 @endsection

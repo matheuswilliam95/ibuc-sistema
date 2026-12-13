@@ -8,7 +8,9 @@
     </header>
 
     @unless($focusRegionalSelection ?? false)
-    <x-ui.alert tone="warning" title="Ambiente local de demonstração">Use apenas dados fictícios. Os cadastros e as regras do piloto estão em avaliação.</x-ui.alert>
+    @if(\App\Support\EvaluationEnvironment::examplesEnabled())
+        <x-ui.alert tone="warning" title="Ambiente local de demonstração">Use apenas dados fictícios. Os cadastros e as regras do piloto estão em avaliação.</x-ui.alert>
+    @endif
 
     @if($contextLabel ?? null)
     <section class="panel access-context-bar" aria-label="Contexto ativo"><div><span class="structure-eyebrow">VOCÊ ESTÁ ATUANDO COMO</span><p>{{ $contextLabel }}</p></div><x-ui.button :href="route('access.contexts')" variant="secondary" icon="users">Trocar contexto</x-ui.button></section>

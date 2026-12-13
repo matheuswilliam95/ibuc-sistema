@@ -12,6 +12,7 @@ use App\Models\AccessAssignment;
 use App\Models\GuardianLink;
 use App\Models\User;
 use App\Representation\FamilyPower;
+use App\Support\EvaluationEnvironment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,8 +27,12 @@ final class AccessContextController extends Controller
         return ['structurePageTitle' => $title, 'pageKey' => 'contexts', 'regions' => collect(), 'region' => null, 'currentContext' => null, 'contextLabel' => null, 'canCreateStructure' => false];
     }
 
-    public function demo(): View
+    public function demo(): View|RedirectResponse
     {
+        if (! EvaluationEnvironment::examplesEnabled()) {
+            return redirect()->route('pwa.start');
+        }
+
         return view('access.demo', $this->viewData('Avaliar os acessos') + [
             'accounts' => User::whereIn('demo_code', array_keys(DemoAccounts::NAMES))->where('is_active', true)->select('id', 'name', 'demo_code')->orderBy('name')->get(),
         ]);
@@ -35,6 +40,7 @@ final class AccessContextController extends Controller
 
     public function enterDemo(Request $request): RedirectResponse
     {
+        abort_unless(EvaluationEnvironment::examplesEnabled(), 404);
         $data = $request->validate(['account' => ['required', 'string', Rule::in(array_keys(DemoAccounts::NAMES))]]);
         $user = User::where('demo_code', $data['account'])->where('is_active', true)->firstOrFail();
         Auth::logout();
@@ -49,7 +55,7 @@ final class AccessContextController extends Controller
     public function contexts(Request $request, AccessControl $access): View|RedirectResponse
     {
         if (! $request->user()) {
-            return redirect()->route('access.demo');
+            return redirect()->route(EvaluationEnvironment::examplesEnabled() ? 'access.demo' : 'accounts.login');
         }
 
         return view('access.contexts', $this->viewData('Escolher contexto') + ['contexts' => $access->contexts($request->user())]);
@@ -59,7 +65,8 @@ final class AccessContextController extends Controller
     {
         $actor = $request->user();
         if (! $actor) {
-            return redirect()->route(config('accounts.demo_enabled') ? 'accounts.login' : 'access.demo');
+            return redirect()->route(! config('accounts.demo_enabled') && EvaluationEnvironment::examplesEnabled()
+                ? 'access.demo' : 'accounts.login');
         }
 
         try {
@@ -106,6 +113,6 @@ final class AccessContextController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route($accountLogin ? 'accounts.login' : 'access.demo');
+        return redirect()->route(! $accountLogin && EvaluationEnvironment::examplesEnabled() ? 'access.demo' : 'accounts.login');
     }
 }

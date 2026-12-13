@@ -4,7 +4,7 @@
 @section('structure-actions')
     <x-ui.button :href="route('calendar.index', \Illuminate\Support\Arr::only($filters, ['region', 'month', 'calendar']))"
         variant="secondary" icon="arrow-left">Voltar à agenda</x-ui.button>
-    @if($binding->role === 'coordinator')
+    @if($binding->role === 'coordinator' && \App\Support\EvaluationEnvironment::examplesEnabled())
         <x-ui.button :href="route('calendar.followups.simulation', $filters)" variant="secondary" icon="bell">Simular alertas</x-ui.button>
     @endif
 @endsection

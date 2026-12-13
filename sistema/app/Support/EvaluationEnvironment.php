@@ -24,6 +24,11 @@ final class EvaluationEnvironment
         return self::isHomologationOrigin($request) && $request->server('IBUC_HOMOLOGATION_AUTHORIZED') === '1';
     }
 
+    public static function examplesEnabled(): bool
+    {
+        return self::local() && config('structure.examples_enabled');
+    }
+
     public static function isHomologationOrigin(Request $request): bool
     {
         return app()->environment('homologation') && self::enabled() && $request->isSecure()

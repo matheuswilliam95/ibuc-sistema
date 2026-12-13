@@ -1,6 +1,7 @@
 @php
     $isJourneyPreview = $isJourneyPreview ?? false;
     $isStructurePreview = $isStructurePreview ?? false;
+    $showExamples = \App\Support\EvaluationEnvironment::examplesEnabled();
     $currentContext = $currentContext ?? null;
     $canViewFamilyHome = $isStructurePreview && $currentContext?->kind === 'family' && auth()->user()
         && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'dependents.view');
@@ -26,7 +27,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#326748">
     @include('pwa.head')
-    <meta name="description" content="{{ $isStructurePreview ? 'Organização e currículo do piloto IBUC, com dados fictícios em ambiente local.' : ($isJourneyPreview ? 'Experimente as jornadas de família, professor e secretaria do IBUC com dados fictícios.' : 'Conheça a base visual do IBUC: cores, tipografia e componentes pensados para aproximar famílias e igrejas.') }}">
+    <meta name="description" content="{{ $isStructurePreview ? 'Organização e currículo do IBUC.' : ($isJourneyPreview ? 'Experimente as jornadas de família, professor e secretaria do IBUC com dados fictícios.' : 'Conheça a base visual do IBUC: cores, tipografia e componentes pensados para aproximar famílias e igrejas.') }}">
     <title>{{ $pageTitle }} · IBUC</title>
     <link rel="icon" type="image/png" href="{{ asset('brand/ibuc-original.png') }}">
     <link rel="preload" href="{{ Vite::asset('resources/fonts/Manrope-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
@@ -36,7 +37,7 @@
 <body @class(['journeys-page' => $isJourneyPreview]) @if(auth()->check()) data-ibuc-private @endif>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <aside class="sidebar" aria-label="Navegação principal">
-        <a class="brand" href="{{ route('design-system') }}" aria-label="IBUC, início da identidade visual">
+        <a class="brand" href="{{ route($showExamples ? 'design-system' : 'pwa.start') }}" aria-label="{{ $showExamples ? 'IBUC, início da identidade visual' : 'Início do IBUC' }}">
             <img src="{{ asset('brand/ibuc-original.png') }}" width="101" height="60" alt="Instituto Bíblico Único Caminho">
             <span>Conectando nossa comunidade</span>
         </a>
@@ -60,7 +61,11 @@
             <a href="{{ $isStructurePreview ? '#conteudo' : ($isJourneyPreview ? '#familia' : '#apresentacao') }}" class="mobile-brand" aria-label="IBUC, apresentação"><img src="{{ asset('brand/ibuc-original.png') }}" alt="IBUC" width="43" height="26"></a>
             <div class="breadcrumbs"><span>Experiência IBUC</span><span class="breadcrumbs__divider">/</span><strong>{{ $pageTitle }}</strong></div>
             <div class="topbar__actions">
-                <span class="demo-label"><span></span>Prévia interativa</span>
+                @if($showExamples)
+                    <span class="demo-label"><span></span>Prévia interativa</span>
+                @elseif(app()->environment('homologation'))
+                    <span class="demo-label"><span></span>Homologação</span>
+                @endif
                 @if($isJourneyPreview)
                 <button class="icon-button" type="button" data-open-dialog="reset-dialog" aria-label="Reiniciar os exemplos"><x-ui.icon name="reset" /></button>
                 @elseif(!$isStructurePreview)

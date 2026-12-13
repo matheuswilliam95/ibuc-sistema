@@ -8,6 +8,8 @@
     </form>
 @endsection
 
-@section('account-actions')
-    <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Abrir caixa de demonstração</x-ui.button>
-@endsection
+@if(\App\Support\EvaluationEnvironment::examplesEnabled())
+    @section('account-actions')
+        <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Abrir caixa de demonstração</x-ui.button>
+    @endsection
+@endif

@@ -15,6 +15,7 @@ use App\Models\Person;
 use App\Models\Region;
 use App\Models\User;
 use App\Representation\FamilyPower;
+use App\Support\EvaluationEnvironment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ final class AccessControl
             $accountQuery->sharedLock();
         }
         $account = $accountQuery->first();
-        abort_unless($account, 403);
+        abort_unless($account && ($account->demo_code === null || EvaluationEnvironment::examplesEnabled()), 403);
         if ($context->kind === 'assignment') {
             $query = $this->professionalAssignments($account)->inEffect()->whereKey($context->id);
         } else {

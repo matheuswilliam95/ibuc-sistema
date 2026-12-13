@@ -104,7 +104,9 @@
     @if(auth()->check())
     <a href="{{ route('access.contexts') }}" @class(['nav-link', 'is-active' => $pageKey === 'contexts']) @if($pageKey === 'contexts') aria-current="page" @endif><x-ui.icon name="users" /><span>Trocar contexto</span></a>
     @endif
-    <a href="{{ route('access.demo') }}" class="nav-link"><x-ui.icon name="user" /><span>Contas de demonstração</span></a>
-    <a href="{{ route('journeys') }}" class="nav-link"><x-ui.icon name="arrow-right" /><span>Experimentar jornadas</span></a>
-    <a href="{{ route('design-system') }}" class="nav-link"><x-ui.icon name="palette" /><span>Identidade visual</span></a>
+    @if($showExamples)
+        <a href="{{ route('access.demo') }}" class="nav-link"><x-ui.icon name="user" /><span>Contas de demonstração</span></a>
+        <a href="{{ route('journeys') }}" class="nav-link"><x-ui.icon name="arrow-right" /><span>Experimentar jornadas</span></a>
+        <a href="{{ route('design-system') }}" class="nav-link"><x-ui.icon name="palette" /><span>Identidade visual</span></a>
+    @endif
 </nav>

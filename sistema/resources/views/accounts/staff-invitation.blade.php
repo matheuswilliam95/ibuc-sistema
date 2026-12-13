@@ -3,7 +3,7 @@
 @section('account-content')
     <p class="account-description">O nome, a função e o local são os informados no convite. A atribuição passa pela aprovação da direção.</p>
     @unless($signedIn)
-        <p>Já tem conta? Entre e reabra a mensagem na caixa de demonstração.</p>
+        <p>Já tem conta? Entre e reabra o convite.</p>
     @endunless
     <form method="POST" action="{{ route('accounts.accept-staff') }}" class="account-form">
         @csrf
@@ -19,5 +19,7 @@
 
 @section('account-actions')
     <x-ui.button :href="route('accounts.login')" variant="ghost" size="sm">Entrar na minha conta</x-ui.button>
-    <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Abrir caixa de demonstração</x-ui.button>
+    @if(\App\Support\EvaluationEnvironment::examplesEnabled())
+        <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm" icon="mail">Abrir caixa de demonstração</x-ui.button>
+    @endif
 @endsection

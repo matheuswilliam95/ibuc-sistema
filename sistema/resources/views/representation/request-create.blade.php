@@ -6,7 +6,7 @@
         @csrf
         <x-ui.input name="dependent_code" label="Código de atendimento" icon="hash" maxlength="32"
             autocapitalize="characters" autocomplete="off" :value="old('dependent_code')" :error="$errors->first('dependent_code')"
-            hint="Na demonstração, use LIA ou MATEUS no Núcleo Jardim." required />
+            :hint="\App\Support\EvaluationEnvironment::examplesEnabled() ? 'Na demonstração, use LIA ou MATEUS no Núcleo Jardim.' : 'Informe o código recebido do núcleo.'" required />
         <x-ui.button type="submit" icon="arrow-right">Enviar para conferência</x-ui.button>
     </form>
 @endsection

@@ -16,6 +16,7 @@ final class HomologationAccessTest extends TestCase
             'app.url' => 'https://ibuc.example',
             'app.debug' => false,
             'structure.demo_enabled' => true,
+            'structure.examples_enabled' => true,
             'structure.homologation_origin' => 'https://ibuc.example',
             'accounts.demo_enabled' => true,
             'session.driver' => 'array',
@@ -41,7 +42,17 @@ final class HomologationAccessTest extends TestCase
             ->assertSee('brand/entrada-estudo-biblico.webp', false)
             ->assertSee('aria-controls="password"', false)
             ->assertSee(route('accounts.forgot'), false)
-            ->assertSee(route('accounts.invitation'), false);
+            ->assertSee(route('accounts.invitation'), false)
+            ->assertDontSee('Perfis de demonstração')
+            ->assertDontSee('Caixa de demonstração');
+        $this->get('https://ibuc.example/acessos/demonstracao')->assertRedirect(route('pwa.start'));
+        $csrf = 'csrf-demonstracao';
+        $this->withSession(['_token' => $csrf])->post('https://ibuc.example/acessos/demonstracao', [
+            '_token' => $csrf, 'account' => 'ana',
+        ])->assertNotFound();
+        $this->get('https://ibuc.example/conta/caixa')->assertNotFound();
+        $this->get('https://ibuc.example/jornadas')->assertRedirect(route('pwa.start'));
+        $this->get('https://ibuc.example/identidade-visual')->assertRedirect(route('pwa.start'));
 
         config(['app.debug' => true]);
         $this->get('https://ibuc.example/app')->assertNotFound();

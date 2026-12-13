@@ -24,9 +24,11 @@
                 @csrf
                 <x-ui.button type="submit" variant="ghost" size="sm">Sair da conta</x-ui.button>
             </form>
-        @else
+        @elseif(\App\Support\EvaluationEnvironment::examplesEnabled())
             <x-ui.button :href="route('access.demo')" variant="ghost" size="sm">Perfis de demonstração</x-ui.button>
         @endif
-        <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm">Caixa de demonstração</x-ui.button>
+        @if(\App\Support\EvaluationEnvironment::examplesEnabled())
+            <x-ui.button :href="route('accounts.mailbox')" variant="ghost" size="sm">Caixa de demonstração</x-ui.button>
+        @endif
     </nav>
 @endsection

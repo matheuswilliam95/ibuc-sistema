@@ -82,7 +82,7 @@ final class AccountLinkController extends Controller
         $this->links->resendVerification($request->user());
 
         return redirect()->route('accounts.verification.notice')
-            ->with('status', 'Confira a mensagem mais recente na sua caixa de demonstração.');
+            ->with('status', 'Confira a mensagem mais recente para confirmar seu e-mail.');
     }
 
     public function forgot(): View

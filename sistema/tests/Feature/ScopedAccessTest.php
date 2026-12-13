@@ -96,6 +96,16 @@ class ScopedAccessTest extends PostgresTestCase
         $this->post('/acessos/demonstracao', ['account' => 'not-a-demo-account'])->assertSessionHasErrors('account');
     }
 
+    public function test_disabling_examples_closes_demo_sign_in_and_revokes_an_open_demo_context(): void
+    {
+        $this->enter('dora');
+        config(['structure.examples_enabled' => false, 'accounts.demo_enabled' => true]);
+        $this->getJson('/estrutura/nucleos')->assertForbidden();
+        $this->get('/acessos/demonstracao')->assertRedirect(route('pwa.start'));
+        $this->post('/acessos/demonstracao', ['account' => 'dora'])->assertNotFound();
+        $this->get('/conta/entrar')->assertOk()->assertDontSee('Perfis de demonstração')->assertDontSee('Caixa de demonstração');
+    }
+
     public function test_teacher_sees_only_assigned_classroom_in_lists_filters_counts_and_urls(): void
     {
         $this->enter('ana');
