@@ -18,16 +18,12 @@ final class IbgeMunicipalities
         'SE' => 'Sergipe', 'TO' => 'Tocantins',
     ];
 
-    /** @return array<int, string> */
-    public function inState(string $uf): array
+    /** @return array<int, array{name: string, uf: string}> */
+    public function all(): array
     {
-        if (! isset(self::STATES[$uf])) {
-            throw new UnexpectedValueException('Estado inválido.');
-        }
-
-        return Cache::remember('calendar:ibge:municipalities:'.$uf, now()->addDays(30), function () use ($uf): array {
-            $rows = Http::acceptJson()->connectTimeout(3)->timeout(8)
-                ->get("https://servicodados.ibge.gov.br/api/v1/localidades/estados/{$uf}/municipios", ['orderBy' => 'nome'])
+        return Cache::flexible('calendar:ibge:municipalities:all', [now()->addDays(30), now()->addDays(180)], function (): array {
+            $rows = Http::acceptJson()->connectTimeout(3)->timeout(12)
+                ->get('https://servicodados.ibge.gov.br/api/v1/localidades/municipios', ['orderBy' => 'nome', 'view' => 'nivelado'])
                 ->throw()->json();
             if (! is_array($rows) || ! array_is_list($rows) || $rows === []) {
                 throw new UnexpectedValueException('O IBGE retornou uma lista de municípios inválida.');
@@ -35,12 +31,15 @@ final class IbgeMunicipalities
 
             $municipalities = [];
             foreach ($rows as $item) {
-                $id = $item['id'] ?? null;
-                $name = $item['nome'] ?? null;
-                if (! is_int($id) || $id < 1000000 || $id > 9999999 || ! is_string($name) || trim($name) === '' || mb_strlen($name) > 120) {
+                $id = $item['municipio-id'] ?? null;
+                $name = $item['municipio-nome'] ?? null;
+                $uf = $item['UF-sigla'] ?? null;
+                if (! is_int($id) || $id < 1000000 || $id > 9999999
+                    || ! is_string($name) || trim($name) === '' || mb_strlen($name) > 120
+                    || ! is_string($uf) || ! isset(self::STATES[$uf])) {
                     throw new UnexpectedValueException('O IBGE retornou um município inválido.');
                 }
-                $municipalities[$id] = $name;
+                $municipalities[$id] = ['name' => $name, 'uf' => $uf];
             }
 
             return $municipalities;

@@ -7,36 +7,36 @@
 @section('structure-content')
     <section class="panel structure-create" aria-labelledby="holiday-municipality-title">
         <x-ui.form-header title="Município dos feriados" icon="pin" id="holiday-municipality-title" />
-        <form class="structure-context-form" method="GET" action="{{ route('calendar.holidays.create') }}">
-            @foreach($filters as $name => $value)
-                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-            @endforeach
-            <x-ui.select name="uf" label="Estado" icon="pin" :error="$errors->first('uf')" required>
-                <option value="">Selecione o estado</option>
-                @foreach(\App\Calendar\IbgeMunicipalities::STATES as $code => $name)
-                    <option value="{{ $code }}" @selected($uf === $code)>{{ $name }} · {{ $code }}</option>
-                @endforeach
-            </x-ui.select>
-            <x-ui.button type="submit" variant="secondary" icon="search">Carregar municípios</x-ui.button>
-        </form>
-        @if($municipalities === null)
-            <x-ui.alert tone="warning" title="IBGE temporariamente indisponível">Use Carregar municípios para tentar novamente.</x-ui.alert>
+        @if($available === null)
+            <x-ui.alert tone="warning" title="IBGE temporariamente indisponível">Atualize a página para tentar novamente.</x-ui.alert>
         @elseif($available)
-            <form method="POST" action="{{ route('calendar.holidays.store', $filters) }}" class="structure-form" aria-label="Vincular município">
+            <form method="POST" action="{{ route('calendar.holidays.store', $filters) }}" class="structure-form"
+                aria-label="Vincular município" data-municipality-picker>
                 @csrf
-                <input type="hidden" name="uf" value="{{ $uf }}">
                 <fieldset>
-                    <x-ui.select name="ibge_code" label="Município" icon="pin" :error="$errors->first('ibge_code')" required>
-                        <option value="">Selecione o município</option>
-                        @foreach($available as $code => $name)
-                            <option value="{{ $code }}" @selected(old('ibge_code') == $code)>{{ $name }}</option>
-                        @endforeach
-                    </x-ui.select>
+                    <div data-municipality-select>
+                        <x-ui.select name="ibge_code" label="Município" icon="pin" :error="$errors->first('ibge_code')" required>
+                            <option value="">Selecione o município</option>
+                            @foreach($available as $code => $municipality)
+                                <option value="{{ $code }}" @selected(old('ibge_code') == $code)>{{ $municipality['name'] }} · {{ $municipality['uf'] }}</option>
+                            @endforeach
+                        </x-ui.select>
+                    </div>
+                    <div data-municipality-search hidden>
+                        <x-ui.input name="municipality_query" id="municipality-query" label="Buscar município" icon="search"
+                            placeholder="Ex.: Timóteo ou São Domingos GO"
+                            hint="Digite pelo menos duas letras. Você também pode incluir a UF."
+                            :error="$errors->first('ibge_code')" maxlength="125" autocomplete="off"
+                            role="combobox" aria-autocomplete="list" aria-controls="municipality-options" aria-expanded="false" />
+                        <ul id="municipality-options" class="calendar-municipality-options" role="listbox"
+                            aria-label="Municípios encontrados" hidden></ul>
+                        <p class="field__message calendar-municipality-status" role="status"></p>
+                    </div>
                     <x-ui.button type="submit" icon="plus">Vincular município</x-ui.button>
                 </fieldset>
             </form>
-        @elseif($uf)
-            <p>Os municípios deste estado já estão vinculados à regional.</p>
+        @else
+            <p>Todos os municípios já estão vinculados à regional.</p>
         @endif
     </section>
 @endsection
