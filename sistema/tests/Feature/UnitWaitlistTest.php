@@ -70,7 +70,11 @@ final class UnitWaitlistTest extends PostgresTestCase
         $public = route('waitlist.public.show', ['token' => $list->public_token]);
         $this->get($public)->assertOk()->assertSee('Segundo telefone de contato com DDD')->assertSee('Endereço residencial')
             ->assertSee('Sexo da criança ou adolescente')->assertSee('Alergias ou condições de saúde')
-            ->assertSee('Igreja ou denominação')->assertSee('name="health_consent"', false)->assertSee('name="denomination_consent"', false);
+            ->assertSee('Igreja ou denominação')->assertSeeInOrder([
+                'aria-labelledby="waitlist-guardian-title"', 'name="guardian_name"', 'name="address"',
+                'aria-labelledby="waitlist-child-title"', 'name="child_name"', 'name="health_consent"', 'name="denomination_consent"',
+                'aria-labelledby="waitlist-privacy-title"', 'name="consent"',
+            ], false);
 
         $extra = [
             'guardian_additional_phone' => '(31) 98888-0000', 'address' => 'Rua de Ensaio, 12',
