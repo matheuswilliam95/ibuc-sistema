@@ -40,14 +40,19 @@
                 <x-ui.button :href="route('waitlist.public.show', ['token' => $list->public_token])" variant="secondary" icon="plus">Enviar pedido para outra criança</x-ui.button>
             </div>
         @else
-            <div id="waitlist-errors" role="alert" tabindex="-1" @if($errors->any()) data-error-summary @else hidden @endif>
+            <div id="waitlist-errors" class="waitlist-error-notice" role="alert" tabindex="-1" @unless($errors->any()) hidden @endunless>
                 <x-ui.alert tone="danger" title="Confira os campos antes de enviar">
                     <ul class="waitlist-error-list" data-waitlist-errors>
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
+                        @foreach($errors->getMessages() as $field => $messages)
+                            @foreach($messages as $error)
+                                <li data-waitlist-error-field="{{ $field }}">{{ $error }}</li>
+                            @endforeach
                         @endforeach
                     </ul>
                 </x-ui.alert>
+                <button type="button" class="icon-button waitlist-error-dismiss" aria-label="Fechar o alerta de preenchimento" data-waitlist-dismiss hidden>
+                    <x-ui.icon name="close" :size="18" />
+                </button>
             </div>
 
             <form method="POST" @unless($preview) action="{{ route('waitlist.public.store', ['token' => $list->public_token]) }}" data-waitlist-form @endunless class="waitlist-form">

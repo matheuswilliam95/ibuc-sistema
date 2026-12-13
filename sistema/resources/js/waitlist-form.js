@@ -118,10 +118,33 @@ function paint({input, wrapper, message}, error) {
     message.hidden = !error;
 }
 
+function focusProblem(input) {
+    const disclosure = input.closest('details');
+    if (disclosure) disclosure.open = true;
+
+    input.focus({preventScroll: true});
+    input.closest('.field, .representation-choice').scrollIntoView({block: 'center'});
+}
+
+function errorLink(input, text) {
+    const link = document.createElement('a');
+    link.href = '#' + input.id;
+    link.textContent = text;
+    link.addEventListener('click', (event) => {
+        event.preventDefault();
+        focusProblem(input);
+    });
+
+    return link;
+}
+
 export function initWaitlistForm(form) {
     const summary = document.getElementById('waitlist-errors');
     const list = summary.querySelector('[data-waitlist-errors]');
+    const dismiss = summary.querySelector('[data-waitlist-dismiss]');
     form.noValidate = true;
+    summary.dataset.waitlistFloating = '';
+    dismiss.hidden = false;
 
     const fields = [...form.elements]
         .filter((input) => input.id && input.matches('input:not([type="hidden"]), select, textarea') && !input.matches(':disabled'))
@@ -147,8 +170,28 @@ export function initWaitlistForm(form) {
         });
 
     const errorFor = (field) => field.serverError || validationMessage(field.input);
-    let submitted = false;
+    const firstServerProblem = fields.find((field) => field.serverError)?.input;
+    let submitted = Boolean(firstServerProblem);
     let summaryState = '';
+    let dismissed = false;
+    let lastFocused = firstServerProblem ?? form.querySelector('button[type="submit"]');
+
+    for (const item of list.querySelectorAll('[data-waitlist-error-field]')) {
+        const field = fields.find(({input}) => input.name === item.dataset.waitlistErrorField);
+        if (field) item.replaceChildren(errorLink(field.input, item.textContent.trim()));
+    }
+
+    if (!summary.hidden) {
+        if (firstServerProblem) focusProblem(firstServerProblem);
+        else summary.focus({preventScroll: true});
+    }
+
+    dismiss.addEventListener('click', () => {
+        const restoreFocus = summary.contains(document.activeElement);
+        dismissed = true;
+        summary.hidden = true;
+        if (restoreFocus) lastFocused.focus({preventScroll: true});
+    });
 
     function review(field) {
         field.reviewed = true;
@@ -168,24 +211,15 @@ export function initWaitlistForm(form) {
         if (nextState !== summaryState) {
             const items = pending.map(({input, error}) => {
                 const item = document.createElement('li');
-                const link = document.createElement('a');
-                link.href = '#' + input.id;
-                link.textContent = error;
-                link.addEventListener('click', (event) => {
-                    event.preventDefault();
-                    const disclosure = input.closest('details');
-                    if (disclosure) disclosure.open = true;
-                    input.focus();
-                });
-                item.append(link);
+                item.append(errorLink(input, error));
                 return item;
             });
             list.replaceChildren(...items);
             summaryState = nextState;
         }
-        summary.hidden = pending.length === 0;
+        summary.hidden = dismissed || pending.length === 0;
 
-        return pending.length !== 0;
+        return pending[0]?.input;
     }
 
     function updateField(event) {
@@ -211,7 +245,10 @@ export function initWaitlistForm(form) {
 
     form.addEventListener('focusin', (event) => {
         const index = fields.findIndex(({input}) => input === event.target);
-        if (index > 0) fields.slice(0, index).forEach(review);
+        if (index < 0) return;
+
+        lastFocused = event.target;
+        fields.slice(0, index).forEach(review);
     });
 
     form.addEventListener('focusout', (event) => {
@@ -221,9 +258,11 @@ export function initWaitlistForm(form) {
 
     form.addEventListener('submit', (event) => {
         submitted = true;
-        if (summarize(true)) {
+        dismissed = false;
+        const firstProblem = summarize(true);
+        if (firstProblem) {
             event.preventDefault();
-            summary.focus();
+            focusProblem(firstProblem);
         }
     });
 }

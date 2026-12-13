@@ -276,6 +276,31 @@
     text-underline-offset: 2px;
 }
 
+.waitlist-error-notice[data-waitlist-floating] {
+    position: fixed;
+    z-index: 40;
+    inset-block-start: max(var(--space-4), env(safe-area-inset-top));
+    inset-inline-end: var(--space-4);
+    width: min(440px, 100% - 2 * var(--space-4));
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-float);
+}
+
+.waitlist-error-notice[data-waitlist-floating] .alert {
+    max-height: min(16rem, 38vh);
+    max-height: min(16rem, 38dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: var(--space-12);
+}
+
+.waitlist-error-dismiss {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    color: var(--color-danger);
+}
+
 .waitlist-privacy-contact {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

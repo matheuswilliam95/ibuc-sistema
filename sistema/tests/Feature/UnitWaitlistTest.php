@@ -142,7 +142,9 @@ final class UnitWaitlistTest extends PostgresTestCase
         $public = route('waitlist.public.show', ['token' => $list->public_token]);
 
         $this->post($public, ['notice_version' => 1, 'notice_text_version' => UnitWaitlists::NOTICE_TEXT_VERSION])
-            ->assertUnprocessable()->assertSee('Confira os campos antes de enviar')->assertSee('Preencha o nome completo do responsável.')
+            ->assertUnprocessable()->assertSee('Confira os campos antes de enviar')->assertSee('aria-label="Fechar o alerta de preenchimento"', false)
+            ->assertSee('data-waitlist-error-field="guardian_name"', false)->assertSee('data-waitlist-error-field="consent"', false)
+            ->assertSee('Preencha o nome completo do responsável.')
             ->assertSee('Selecione seu vínculo com a criança ou adolescente.')->assertSee('Informe um telefone com DDD.')
             ->assertSee('Preencha o nome completo da criança ou adolescente.')->assertSee('Preencha a data de nascimento da criança ou adolescente.')
             ->assertSee('Confirme que é responsável legal');
