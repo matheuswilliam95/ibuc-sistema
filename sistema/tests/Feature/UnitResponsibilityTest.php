@@ -51,10 +51,16 @@ class UnitResponsibilityTest extends PostgresTestCase
     public function test_board_starts_empty_and_lists_two_couples_in_the_directorate_and_mixed_events(): void
     {
         $neighbor = LocalUnit::where('code', 'FAROL')->sole();
+        $sameRegionNeighbor = LocalUnit::where('code', 'PONTE')->sole();
         $this->enter($this->director);
-        $this->get(route('structure.units', ['region' => $this->unit->region_id]))->assertOk()->assertSee('Responsáveis do núcleo');
+        $unitPage = route('structure.units.show', ['unit' => $this->unit->id, 'region' => $this->unit->region_id]);
+        $this->get(route('structure.units', ['region' => $this->unit->region_id]))->assertOk()->assertSee($unitPage);
+        $this->get($unitPage)->assertOk()->assertSee('Ver responsáveis')->assertSee($this->url('index'));
+        $this->get(route('structure.units.show', ['unit' => $sameRegionNeighbor->id]))->assertNotFound();
+        $this->get(route('structure.units.show', ['unit' => $neighbor->id]))->assertNotFound();
         $this->get($this->url('index'))->assertOk()->assertSee('Diretoria do Núcleo')->assertSee('Coordenação Pedagógica')
-            ->assertSee('Patrimônio')->assertSee('Marketing e Mídia')->assertSee('Sem responsáveis no quadro.');
+            ->assertSee('Patrimônio')->assertSee('Marketing e Mídia')->assertSee('Sem responsáveis no quadro.')
+            ->assertSee('Voltar ao núcleo')->assertSee($unitPage);
         $this->get($this->url('create', extra: ['area_filter' => ResponsibilityArea::Events->value]))
             ->assertOk()->assertSee('Nova designação')->assertSee('Cancelar e voltar');
         $this->getJson($this->url('index', extra: ['unit' => $neighbor->id, 'region' => $neighbor->region_id]))->assertNotFound();
@@ -107,7 +113,7 @@ class UnitResponsibilityTest extends PostgresTestCase
         $mediaContext = $media->members()->sole()->assignments()->sole();
         $secretariatContext = $secretariat->members()->where('user_id', $user->id)->sole()->assignments()->where('role', 'secretary')->sole();
         $this->enter($mediaContext);
-        $this->get($this->url('index'))->assertOk()->assertSee($second['name'])->assertDontSee('Nova designação');
+        $this->get($this->url('index'))->assertOk()->assertSee($second['name'])->assertDontSee('Nova designação')->assertDontSee('Voltar ao núcleo');
         $this->get(route('home.work'))->assertOk()->assertSee('Minhas designações')->assertDontSee('Abrir agenda');
         $this->get(route('profiles.collaborators.show', $mediaContext->id))->assertOk()->assertSee('Designações no núcleo')
             ->assertSee('Secretaria')->assertSee('Marketing e Mídia');

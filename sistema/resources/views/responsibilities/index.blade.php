@@ -6,7 +6,7 @@
         <x-ui.button :href="route('responsibilities.create', $boardRoute)" icon="plus">Nova designação</x-ui.button>
     @endif
     @if($binding->role !== 'unit_team')
-        <x-ui.button :href="route('structure.units', ['region' => $region->id])" variant="secondary" icon="arrow-left">Voltar a Núcleos</x-ui.button>
+        <x-ui.button :href="route('structure.units.show', ['unit' => $unit->id, 'region' => $region->id])" variant="secondary" icon="arrow-left">Voltar ao núcleo</x-ui.button>
     @endif
 @endsection
 

@@ -27,7 +27,7 @@
     </div>
     @endif
 
-    @if(!($isStructureForm ?? false) && $regions->isNotEmpty())
+    @if(($showRegionalSelection ?? true) && !($isStructureForm ?? false) && $regions->isNotEmpty())
     <section @class(['panel structure-context', 'structure-context--featured' => $focusRegionalSelection ?? false]) aria-label="Escolha a regional">
         <form method="GET" action="{{ route($contextRoute, $contextParameters) }}" class="structure-context-form">
             @include('structure.region-picker')

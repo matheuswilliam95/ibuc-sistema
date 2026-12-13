@@ -9,7 +9,8 @@ Em [Organização](http://127.0.0.1:8001/estrutura), escolha a regional e a áre
 | Tela | Endereço local | Finalidade |
 |---|---|---|
 | Organização | `/estrutura` | Acessos às áreas e quantidades de registros da regional |
-| Núcleos | `/estrutura/nucleos` | Unidades, com links para suas turmas e ofertas |
+| Núcleos | `/estrutura/nucleos` | Unidades da regional, com acesso à página de cada núcleo |
+| Página do núcleo | `/estrutura/nucleos/{unit}` | Dados do cadastro e acessos a responsáveis, turmas e ofertas |
 | Turmas | `/estrutura/turmas` | Busca por nome e filtro por núcleo, sem formulário de criação |
 | Ofertas | `/estrutura/ofertas` | Módulo, edição, regulamento, período e capacidade propostos |
 | Currículo | `/estrutura/curriculo` | Edições, níveis, faixas, módulos e regulamentos em rascunho |
@@ -20,7 +21,7 @@ Nas telas de formulário, o título, as ações e os painéis ocupam a mesma col
 
 Os links mantêm a regional selecionada. O menu destaca a seção atual; “Nova turma” abre somente seu formulário. Cancelar retorna aos filtros de origem; salvar leva à listagem da área correspondente. Links antigos com `?form=...`, busca ou núcleo são encaminhados para a nova página adequada.
 
-Em **Núcleos**, o seletor em verde-lima identifica a regional. Cada cartão mostra o nome e o código do núcleo, com atalhos para suas turmas e ofertas. Quando a regional está sem núcleos, a ilustração apresenta o cadastro e a ação **Novo núcleo** aparece para quem tem permissão. O formulário explica como preencher nome e código, sinaliza duplicidade no próprio campo e retorna à lista da regional ao salvar ou cancelar.
+Em **Núcleos**, o seletor em verde-lima identifica a regional. Use **Abrir núcleo** no cartão para ver código, regional e fuso horário da regional. **Ver responsáveis** abre o quadro quando o contexto atual autoriza sua consulta. Os atalhos **Ver turmas** e **Ver ofertas** mantêm o núcleo e a regional selecionados. Quando a regional está sem núcleos, a ilustração apresenta o cadastro e a ação **Novo núcleo** aparece para quem tem permissão. O formulário explica como preencher nome e código, sinaliza duplicidade no próprio campo e retorna à lista da regional ao salvar ou cancelar.
 
 Em **Turmas**, os seletores da regional e do núcleo ficam em destaque. Os cartões usam o padrão de **Núcleos** e identificam regional, núcleo, nível, edição, oferta, período e capacidade. A busca continua limitada à regional autorizada. Em **Nova turma**, o núcleo escolhido na lista vem selecionado e filtra as ofertas. O cadastro também orienta o caminho quando ainda falta uma oferta. Salvar mantém a regional e o núcleo na listagem, e cancelar retorna aos filtros de origem.
 

@@ -59,15 +59,22 @@ final class StructureController extends Controller
         ]]);
     }
 
-    public function units(Request $request, ResponsibilityAccess $responsibilities): View
+    public function units(Request $request): View
     {
-        $data = $this->context($request, 'units');
-        $binding = app(AccessControl::class)->resolve($request->user(), $data['currentContext']);
-        $responsibilityUnitIds = $binding instanceof AccessAssignment
-            ? $data['units']->filter(fn (LocalUnit $unit) => $responsibilities->canView($binding, $unit))->modelKeys()
-            : [];
+        return view('structure.units', $this->context($request, 'units'));
+    }
 
-        return view('structure.units', $data + compact('responsibilityUnitIds'));
+    public function showUnit(Request $request, int $unit, ResponsibilityAccess $responsibilities): View
+    {
+        $localUnit = $this->allowed(LocalUnit::class)->findOrFail($unit);
+        $data = $this->context($request, 'units', $localUnit->region_id);
+        $binding = app(AccessControl::class)->resolve($request->user(), $data['currentContext']);
+
+        return view('structure.unit', [
+            'structurePageTitle' => $localUnit->name,
+            'unit' => $localUnit,
+            'canViewResponsibilities' => $binding instanceof AccessAssignment && $responsibilities->canView($binding, $localUnit),
+        ] + $data);
     }
 
     public function classrooms(Request $request, ClassroomDirectory $directory): View
@@ -182,7 +189,7 @@ final class StructureController extends Controller
         };
     }
 
-    private function context(Request $request, string $page): array
+    private function context(Request $request, string $page, ?int $fixedRegion = null): array
     {
         $filters = $request->validate([
             'region' => ['nullable', 'integer'],
@@ -193,8 +200,10 @@ final class StructureController extends Controller
         }
         Gate::forUser($request->user())->authorize('viewAny', [Region::class, $this->accessContext()]);
         $regions = $this->allowed(Region::class)->orderBy('name')->get();
-        $region = isset($filters['region']) ? $regions->firstWhere('id', (int) $filters['region']) : $regions->first();
-        abort_if(isset($filters['region']) && ! $region, 404);
+        $regionId = isset($filters['region']) ? (int) $filters['region'] : $fixedRegion;
+        abort_if($fixedRegion !== null && $regionId !== $fixedRegion, 404);
+        $region = $regionId === null ? $regions->first() : $regions->firstWhere('id', $regionId);
+        abort_if($regionId !== null && ! $region, 404);
         $units = $region ? $this->allowed(LocalUnit::class)->where('region_id', $region->id)->orderBy('name')->get() : collect();
         abort_if(isset($filters['unit']) && ! $units->contains('id', $filters['unit']), 404);
 

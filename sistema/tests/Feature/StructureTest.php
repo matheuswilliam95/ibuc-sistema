@@ -483,6 +483,7 @@ class StructureTest extends PostgresTestCase
             ->assertDontSee('Ambiente local de demonstração')
             ->assertSee('structure-context--featured', false)
             ->assertSee($unit->name)->assertSee($unit->code)->assertDontSee('Núcleo Farol')
+            ->assertSee(route('structure.units.show', ['region' => $aurora->id, 'unit' => $unit->id]))
             ->assertSee(route('structure.classrooms', ['region' => $aurora->id, 'unit' => $unit->id]))
             ->assertSee(route('structure.offerings', ['region' => $aurora->id, 'unit' => $unit->id]));
 
@@ -501,6 +502,24 @@ class StructureTest extends PostgresTestCase
         $this->assertDatabaseHas('local_units', ['region_id' => $region->id, 'name' => $fields['name'], 'code' => $unit->code]);
         $this->from($form)->post($store, $fields)->assertRedirect($form)
             ->assertSessionHasErrors(['code' => 'Já existe um núcleo com esse código nesta regional. Informe outro código.']);
+    }
+
+    public function test_unit_page_uses_its_own_region_and_requires_permission_for_the_board(): void
+    {
+        $this->signInStructureAdmin();
+        [$aurora, $horizonte] = $this->scenario();
+        $unit = $horizonte->localUnits()->sole();
+        $query = ['region' => $horizonte->id, 'unit' => $unit->id];
+
+        $this->get(route('structure.units.show', ['unit' => $unit->id]))->assertOk()
+            ->assertSeeInOrder([$unit->name, 'Informações do núcleo', $unit->code, $horizonte->timezone, 'Responsáveis do núcleo'])
+            ->assertSee(route('structure.units', ['region' => $horizonte->id]))
+            ->assertSee(route('structure.classrooms', $query))
+            ->assertSee(route('structure.offerings', $query))
+            ->assertSee('Trocar contexto')
+            ->assertDontSee('Ver responsáveis')
+            ->assertDontSee(route('responsibilities.index', $query));
+        $this->get(route('structure.units.show', ['unit' => $unit->id, 'region' => $aurora->id]))->assertNotFound();
     }
 
     public function test_registration_help_and_form_links_are_available_for_each_record_type(): void

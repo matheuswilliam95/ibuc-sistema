@@ -53,6 +53,7 @@ if (EvaluationEnvironment::enabled()) {
         Route::get('/familia/dependente', [ProtectedPeopleController::class, 'family'])->name('access.family');
         Route::get('/estrutura', [StructureController::class, 'index'])->name('structure.index');
         Route::get('/estrutura/nucleos', [StructureController::class, 'units'])->name('structure.units');
+        Route::get('/estrutura/nucleos/{unit}', [StructureController::class, 'showUnit'])->whereNumber('unit')->name('structure.units.show');
         Route::get('/estrutura/turmas', [StructureController::class, 'classrooms'])->name('structure.classrooms');
         Route::get('/estrutura/ofertas', [StructureController::class, 'offerings'])->name('structure.offerings');
         Route::get('/estrutura/curriculo', [StructureController::class, 'curriculum'])->name('structure.curriculum');
