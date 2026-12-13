@@ -62,6 +62,11 @@ if (EvaluationEnvironment::enabled()) {
         Route::get('/estrutura/turmas/{classroom}/alunos', [ProtectedPeopleController::class, 'roster'])->whereNumber('classroom')->name('access.roster');
         Route::get('/familia/dependente', [ProtectedPeopleController::class, 'family'])->name('access.family');
         Route::get('/estrutura', [StructureController::class, 'index'])->name('structure.index');
+        Route::get('/estrutura/regionais', [StructureController::class, 'regions'])->name('structure.regions');
+        Route::get('/estrutura/regionais/{region}', [StructureController::class, 'showRegion'])->whereNumber('region')->name('structure.regions.show');
+        Route::get('/estrutura/regionais/{region}/atribuicoes', [AssignmentsController::class, 'regional'])->whereNumber('region')->name('access.assignments.regional');
+        Route::post('/estrutura/regionais/{region}/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revokeRegional'])
+            ->whereNumber(['region', 'assignment'])->name('access.revoke.regional');
         Route::get('/estrutura/nucleos', [StructureController::class, 'units'])->name('structure.units');
         Route::get('/estrutura/nucleos/{unit}', [StructureController::class, 'showUnit'])->whereNumber('unit')->name('structure.units.show');
         Route::get('/estrutura/turmas', [StructureController::class, 'classrooms'])->name('structure.classrooms');

@@ -116,11 +116,13 @@ final class AssignmentManager
         });
     }
 
-    public function revoke(User $actor, AccessContext $context, int $assignmentId): void
+    public function revoke(User $actor, AccessContext $context, int $assignmentId, ?int $regionId = null): void
     {
-        DB::transaction(function () use ($actor, $context, $assignmentId) {
+        DB::transaction(function () use ($actor, $context, $assignmentId, $regionId) {
             $this->serializeChanges();
-            $target = $this->manageable($actor, $context)->lockForUpdate()->findOrFail($assignmentId);
+            $target = $this->manageable($actor, $context)
+                ->when($regionId !== null, fn (Builder $query) => $query->where('region_id', $regionId))
+                ->lockForUpdate()->findOrFail($assignmentId);
             if ($target->status === 'revoked') {
                 return;
             }

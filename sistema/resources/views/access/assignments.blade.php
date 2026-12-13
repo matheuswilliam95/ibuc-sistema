@@ -1,12 +1,16 @@
-@extends('layouts.structure')
-@section('structure-description', 'Consulte as atribuições que este contexto pode administrar.')
+@extends('layouts.structure', ['showRegionalSelection' => false])
+@section('structure-description', $globalAssignments ? 'Vínculos de Administração global.' : 'Vínculos que este contexto pode administrar em '.$region->name.'.')
 
 @section('structure-actions')
     @if($canRegisterApprover)
         <x-ui.button :href="route('access.leadership.create', ['kind' => 'segunda-conta', 'region' => $region?->id])" icon="users">Cadastrar segunda conta aprovadora</x-ui.button>
     @endif
-    @if($canManageLeadership && $region)
-        <x-ui.button :href="route('access.leadership.create', ['kind' => 'direcao-regional', 'region' => $region->id])" :variant="$canRegisterApprover ? 'secondary' : 'primary'" icon="plus">Nomear Direção regional</x-ui.button>
+    @if($regionalPage)
+        <x-ui.button :href="route('structure.regions.show', ['region' => $region->id])" variant="secondary" icon="arrow-left">Voltar à regional</x-ui.button>
+    @elseif($region && request()->filled('region'))
+        <x-ui.button :href="route('structure.regions.show', ['region' => $region->id])" variant="secondary" icon="arrow-right">Abrir regional</x-ui.button>
+    @elseif($regions->isNotEmpty())
+        <x-ui.button :href="route('structure.regions')" variant="secondary" icon="arrow-right">Ver regionais</x-ui.button>
     @endif
 @endsection
 
@@ -22,7 +26,14 @@
             </div>
         @endif
         @if($assignment->status !== 'revoked')
-        <details><summary>Revogar acesso</summary><p>As próximas operações que dependem desta atribuição serão recusadas. O histórico será preservado.</p><form method="POST" action="{{ route('access.revoke', ['assignment' => $assignment->id, 'region' => $region?->id]) }}">@csrf<x-ui.button type="submit" variant="danger" icon="lock">Confirmar revogação de {{ explode(' ', $assignment->user->name)[0] }}</x-ui.button></form></details>
+            <details>
+                <summary>Revogar acesso</summary>
+                <p>As próximas operações que dependem desta atribuição serão recusadas. O histórico será preservado.</p>
+                <form method="POST" action="{{ route($regionalPage ? 'access.revoke.regional' : 'access.revoke', ['assignment' => $assignment->id, 'region' => $region?->id]) }}">
+                    @csrf
+                    <x-ui.button type="submit" variant="danger" icon="lock">Confirmar revogação de {{ explode(' ', $assignment->user->name)[0] }}</x-ui.button>
+                </form>
+            </details>
         @endif
     </article>
     @empty<div class="panel structure-empty"><p>Nenhuma atribuição administrável neste contexto.</p></div>@endforelse

@@ -6,6 +6,7 @@ use App\Access\AccessControl;
 use App\Access\AssignmentManager;
 use App\Access\LeadershipAppointments;
 use App\Accounts\AccountInput;
+use App\Models\AccessAssignment;
 use App\Models\Region;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 final class AssignmentsController extends Controller
 {
+    private const REVOKED = 'Atribuição revogada. As próximas operações que dependiam dela serão recusadas.';
+
     public function __construct(
         private readonly AccessControl $access,
         private readonly AssignmentManager $manager,
@@ -23,36 +26,58 @@ final class AssignmentsController extends Controller
     public function index(Request $request): View
     {
         $data = $this->page($request, 'Atribuições');
+        $binding = $this->access->resolve($request->user(), $data['currentContext']);
+        abort_unless($binding instanceof AccessAssignment, 403);
+
+        return $this->listing($request, $data, $binding->region_id, regionalPage: false);
+    }
+
+    public function regional(Request $request, int $region): View
+    {
+        $data = $this->page($request, 'Atribuições da regional', $region);
+        $data['pageKey'] = 'regions';
+
+        return $this->listing($request, $data, $region, regionalPage: true);
+    }
+
+    private function listing(Request $request, array $data, ?int $regionId, bool $regionalPage): View
+    {
         $actor = $request->user();
         $context = $data['currentContext'];
-        $region = $data['region'];
         $canManageLeadership = $this->leadership->canManage($actor, $context);
 
         return view('access.assignments', $data + [
+            'regionalPage' => $regionalPage,
+            'globalAssignments' => $regionId === null,
             'canManageLeadership' => $canManageLeadership,
-            'canRegisterApprover' => $canManageLeadership && $this->leadership->canRegisterInitialApprover($actor),
+            'canRegisterApprover' => $regionId === null && $canManageLeadership && $this->leadership->canRegisterInitialApprover($actor),
             'assignments' => $this->manager->manageable($actor, $context)
-                ->when($region, fn ($query) => $query->where(fn ($scope) => $scope->whereNull('region_id')->orWhere('region_id', $region->id)))
+                ->where('region_id', $regionId)
                 ->with(['user:id,name', 'region', 'localUnit', 'classroom'])->orderBy('id')->get(),
         ]);
     }
 
-    public function create(Request $request, string $kind): View
+    public function create(Request $request, string $kind): View|RedirectResponse
     {
         $initial = $kind === 'segunda-conta';
         $data = $this->page($request, $initial ? 'Cadastrar segunda conta aprovadora' : 'Nomear Direção regional');
         abort_unless($this->leadership->canManage($request->user(), $data['currentContext']), 403);
         abort_if($initial && ! $this->leadership->canRegisterInitialApprover($request->user()), 409);
-        abort_if(! $initial && ! $data['region'], 404);
+        if (! $initial) {
+            if (! $request->filled('region')) {
+                return redirect()->route('structure.regions');
+            }
+            $data['pageKey'] = 'regions';
+        }
 
         return view('access.leadership-create', $data + ['kind' => $kind, 'initial' => $initial, 'requestKey' => (string) Str::uuid()]);
     }
 
     public function store(Request $request, string $kind): RedirectResponse
     {
+        abort_if($kind === 'direcao-regional' && ! $request->filled('region'), 404);
         $data = $this->page($request, 'Atribuições');
         $region = $kind === 'segunda-conta' ? null : $data['region'];
-        abort_if($kind === 'direcao-regional' && ! $region, 404);
         $request->merge(['email' => AccountInput::email($request->input('email'))]);
         $fields = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
@@ -76,6 +101,9 @@ final class AssignmentsController extends Controller
         $appointment = $this->manager->manageable($actor, $data['currentContext'])
             ->where(fn ($query) => $query->where('initial_approver', true)->orWhere('role', 'regional_director'))
             ->with(['user', 'region', 'leadershipLink'])->findOrFail($assignment);
+        if ($appointment->region_id !== null) {
+            $data['pageKey'] = 'regions';
+        }
         $region = $appointment->region ?? $data['region'];
         $recordRoute = ['assignment' => $appointment->id, 'region' => $region?->id];
 
@@ -106,17 +134,27 @@ final class AssignmentsController extends Controller
         $request->validate(['region' => ['nullable', 'integer']]);
         $this->manager->revoke($request->user(), $this->access->current($request->user()), $assignment);
 
-        return redirect()->route('access.assignments', ['region' => $request->integer('region') ?: null])->with('status', 'Atribuição revogada. As próximas operações que dependiam dela serão recusadas.');
+        return redirect()->route('access.assignments', ['region' => $request->integer('region') ?: null])->with('status', self::REVOKED);
     }
 
-    private function page(Request $request, string $title): array
+    public function revokeRegional(Request $request, int $region, int $assignment): RedirectResponse
+    {
+        $data = $this->page($request, 'Atribuições da regional', $region);
+        $this->manager->revoke($request->user(), $data['currentContext'], $assignment, $region);
+
+        return redirect()->route('access.assignments.regional', ['region' => $region])->with('status', self::REVOKED);
+    }
+
+    private function page(Request $request, string $title, ?int $fixedRegion = null): array
     {
         $actor = $request->user();
         $context = $this->access->current($actor);
         $filter = $request->validate(['region' => ['nullable', 'integer', 'min:1']]);
+        $regionId = isset($filter['region']) ? (int) $filter['region'] : $fixedRegion;
+        abort_if($fixedRegion !== null && $regionId !== $fixedRegion, 404);
         $regions = $this->access->query($actor, $context, Region::class)->orderBy('name')->get();
-        $region = isset($filter['region']) ? $regions->firstWhere('id', (int) $filter['region']) : $regions->first();
-        abort_if(isset($filter['region']) && ! $region, 404);
+        $region = $regionId === null ? $regions->first() : $regions->firstWhere('id', $regionId);
+        abort_if($regionId !== null && ! $region, 404);
 
         return ['structurePageTitle' => $title, 'pageKey' => 'assignments', 'regions' => $regions, 'region' => $region,
             'contextRoute' => 'access.assignments', 'contextParameters' => [],

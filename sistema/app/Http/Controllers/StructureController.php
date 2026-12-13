@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Access\AccessContext;
 use App\Access\AccessControl;
+use App\Access\LeadershipAppointments;
 use App\Actions\Structure\CreateStructureRecord;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
@@ -27,6 +28,7 @@ final class StructureController extends Controller
 {
     private const PAGES = [
         'organization' => ['structure.index', 'Organização'],
+        'regions' => ['structure.regions', 'Regionais'],
         'units' => ['structure.units', 'Núcleos'],
         'classrooms' => ['structure.classrooms', 'Turmas'],
         'offerings' => ['structure.offerings', 'Ofertas'],
@@ -62,6 +64,24 @@ final class StructureController extends Controller
     public function units(Request $request): View
     {
         return view('structure.units', $this->context($request, 'units'));
+    }
+
+    public function regions(Request $request): View
+    {
+        return view('structure.regions', $this->context($request, 'regions'));
+    }
+
+    public function showRegion(Request $request, int $region, LeadershipAppointments $leadership): View
+    {
+        $data = $this->context($request, 'regions', $region);
+        $actor = $request->user();
+        $context = $data['currentContext'];
+
+        return view('structure.region', [
+            'structurePageTitle' => $data['region']->name,
+            'canManageAssignments' => app(AccessControl::class)->permits($actor, $context, 'assignments.manage'),
+            'canNominateDirector' => $leadership->canManage($actor, $context),
+        ] + $data);
     }
 
     public function showUnit(Request $request, int $unit, ResponsibilityAccess $responsibilities): View
@@ -163,6 +183,7 @@ final class StructureController extends Controller
         $region = $request->filled('region_id') ? $this->allowed(Region::class)->findOrFail($request->integer('region_id')) : null;
         $record = $create->handle($request->user(), $this->accessContext(), $type, $region, $request->all());
         $status = match ($type) {
+            'region' => 'Regional cadastrada com sucesso.',
             'unit' => 'Núcleo cadastrado em '.$region->name.'.',
             'classroom' => 'Turma cadastrada com sucesso.',
             'offering' => 'Oferta cadastrada em rascunho.',
@@ -184,7 +205,7 @@ final class StructureController extends Controller
     private function destination(string $type): string
     {
         return match ($type) {
-            'region' => 'organization', 'unit' => 'units', 'classroom' => 'classrooms', 'offering' => 'offerings',
+            'region' => 'regions', 'unit' => 'units', 'classroom' => 'classrooms', 'offering' => 'offerings',
             default => 'curriculum',
         };
     }

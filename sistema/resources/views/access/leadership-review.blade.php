@@ -2,7 +2,8 @@
 @section('structure-description', $appointment->initial_approver ? 'Segunda conta de Administração global' : 'Direção regional · '.$appointment->region->name)
 
 @section('structure-actions')
-    <x-ui.button :href="route('access.assignments', ['region' => $region?->id])" variant="secondary" icon="arrow-left">Voltar a Atribuições</x-ui.button>
+    <x-ui.button :href="route($appointment->initial_approver ? 'access.assignments' : 'access.assignments.regional', ['region' => $region?->id])"
+        variant="secondary" icon="arrow-left">Voltar às atribuições</x-ui.button>
 @endsection
 
 @section('structure-content')

@@ -28,7 +28,7 @@
         </section>
         <div class="structure-record-actions">
             <x-ui.button type="submit" icon="check">Registrar solicitação</x-ui.button>
-            <x-ui.button :href="route('access.assignments', ['region' => $region?->id])" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
+            <x-ui.button :href="route($initial ? 'access.assignments' : 'structure.regions.show', ['region' => $region?->id])" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
         </div>
     </form>
 @endsection

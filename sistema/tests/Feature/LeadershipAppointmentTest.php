@@ -53,8 +53,18 @@ final class LeadershipAppointmentTest extends PostgresTestCase
     public function test_second_approver_independently_activates_regional_and_local_leadership(): void
     {
         $this->enter($this->administrator);
-        $list = route('access.assignments', ['region' => $this->region->id]);
-        $this->get($list)->assertOk()->assertSee('Cadastrar segunda conta aprovadora')->assertSee('Nomear Direção regional');
+        $regionQuery = ['region' => $this->region->id];
+        $list = route('access.assignments', $regionQuery);
+        $regionalList = route('access.assignments.regional', $regionQuery);
+        $regionalPage = route('structure.regions.show', $regionQuery);
+        $this->get($list)->assertOk()->assertSee('Cadastrar segunda conta aprovadora')
+            ->assertSee($regionalPage)->assertDontSee('Nomear Direção regional');
+        $this->get(route('structure.regions', $regionQuery))->assertOk()->assertSee($regionalPage);
+        $this->get($regionalPage)->assertOk()->assertSee($this->region->name)->assertSee($this->region->code)
+            ->assertSee($this->region->timezone)->assertSee('Nomear Direção regional')
+            ->assertSee(route('access.leadership.create', ['kind' => 'direcao-regional'] + $regionQuery))
+            ->assertSee($regionalList)->assertSee(route('structure.units', $regionQuery))
+            ->assertDontSee('Cadastrar segunda conta aprovadora');
         $second = $this->requestAppointment('segunda-conta', 'Aprovador Fictício', 'aprovador@example.test');
 
         $this->postJson(route('access.leadership.approve', ['assignment' => $second->id]), ['reference' => 'DEMO-PRIMEIRA'])
@@ -77,6 +87,9 @@ final class LeadershipAppointmentTest extends PostgresTestCase
         $this->get($list)->assertOk()->assertDontSee('Cadastrar segunda conta aprovadora');
         $regional = $this->requestAppointment('direcao-regional', 'Direção Regional Fictícia', 'regional@example.test');
         $this->assertSame($this->region->id, $regional->region_id);
+        $this->get($list)->assertOk()->assertSee($second->user->name)->assertDontSee($regional->user->name);
+        $this->get($regionalList)->assertOk()->assertSee($regional->user->name)->assertSee('Conferir nomeação')
+            ->assertSee($regionalPage)->assertDontSee($second->user->name);
         $this->acceptLeadership($regional);
         $this->enroll($regional->user->email);
 
@@ -93,8 +106,34 @@ final class LeadershipAppointmentTest extends PostgresTestCase
         $this->enter($regional->fresh());
         $this->get(route('access.contexts'))->assertOk()->assertSee('Direção regional · '.$this->region->name);
         $this->get(route('access.leadership.create', ['kind' => 'segunda-conta', 'region' => $this->region->id]))->assertForbidden();
+        $otherRegion = Region::where('code', 'DEMO-HORIZONTE')->sole();
+        $this->get($regionalPage)->assertOk()->assertDontSee('Nomear Direção regional');
+        $this->get(route('structure.regions'))->assertOk()->assertDontSee($otherRegion->name);
+        $this->get(route('structure.regions.show', ['region' => $otherRegion->id]))->assertNotFound();
+        $this->get(route('access.assignments.regional', ['region' => $otherRegion->id]))->assertNotFound();
         $this->completeLocalDirector($this->region->localUnits()->where('code', 'JARDIM')->sole(), $regional->fresh());
         $this->assertDatabaseCount('account_demo_mail', 0);
+    }
+
+    public function test_regional_nomination_and_revocation_require_the_opened_region(): void
+    {
+        $this->enter($this->administrator);
+        $kind = ['kind' => 'direcao-regional'];
+        $this->get(route('access.leadership.create', $kind))->assertRedirect(route('structure.regions'));
+        $this->postJson(route('access.leadership.store', $kind))->assertNotFound();
+
+        $appointment = $this->requestAppointment('direcao-regional', 'Direção de Teste', 'direcao@example.test');
+        $otherRegion = Region::where('code', 'DEMO-HORIZONTE')->sole();
+        $this->get(route('access.assignments.regional', ['region' => $otherRegion->id]))
+            ->assertOk()->assertDontSee($appointment->user->name);
+
+        $this->post(route('access.revoke.regional', ['region' => $otherRegion->id, 'assignment' => $appointment->id]))->assertNotFound();
+        $this->assertSame('pending', $appointment->fresh()->status);
+
+        $regional = ['region' => $this->region->id];
+        $this->post(route('access.revoke.regional', $regional + ['assignment' => $appointment->id]))
+            ->assertRedirect(route('access.assignments.regional', $regional));
+        $this->assertSame('revoked', $appointment->fresh()->status);
     }
 
     public function test_renewed_code_is_bound_to_the_nominee_and_unusable_after_cancellation(): void
@@ -152,13 +191,17 @@ final class LeadershipAppointmentTest extends PostgresTestCase
         $fields = ['name' => $name, 'email' => $email, 'reason' => 'Nomeação fictícia de ensaio.',
             'request_key' => (string) Str::uuid(), 'starts_at' => now()->setTimezone($this->region->timezone)->format('Y-m-d\TH:i')];
         $form = ['kind' => $kind, 'region' => $this->region->id];
-        $this->get(route('access.leadership.create', $form))->assertOk()->assertSee('E-mail individual');
+        $initial = $kind === 'segunda-conta';
+        $this->get(route('access.leadership.create', $form))->assertOk()->assertSee('E-mail individual')
+            ->assertSee(route($initial ? 'access.assignments' : 'structure.regions.show', ['region' => $this->region->id]));
         $response = $this->post(route('access.leadership.store', $form), $fields)->assertRedirect()->assertSessionHasNoErrors();
         $appointment = AccessAssignment::where('request_key', $fields['request_key'])->sole();
         $review = route('access.leadership.review', ['assignment' => $appointment->id, 'region' => $this->region->id]);
         $response->assertRedirect($review);
         $this->post(route('access.leadership.store', $form), $fields)->assertRedirect($review);
-        $this->get($review)->assertOk()->assertSee('Protocolo de entrega')->assertSee($name)->assertDontSee($appointment->leadershipLink->digest);
+        $this->get($review)->assertOk()->assertSee('Protocolo de entrega')->assertSee($name)
+            ->assertSee(route($initial ? 'access.assignments' : 'access.assignments.regional', ['region' => $this->region->id]))
+            ->assertDontSee($appointment->leadershipLink->digest);
         $this->assertFalse($appointment->user->hasVerifiedEmail());
 
         return $appointment;

@@ -53,7 +53,7 @@ final class RejectedOperationAudit
             'access.activate' => AuditAction::ContextActivated,
             'access.leadership.store' => AuditAction::AssignmentRequested,
             'access.leadership.approve' => AuditAction::AssignmentApproved,
-            'access.revoke' => AuditAction::AssignmentRevoked,
+            'access.revoke', 'access.revoke.regional' => AuditAction::AssignmentRevoked,
             'access.roster' => AuditAction::RosterViewed,
             'access.family' => AuditAction::FamilyContextViewed,
             'accounts.authenticate' => AuditAction::Login,
