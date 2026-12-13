@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsenceFollowupController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CalendarComplementController;
 use App\Http\Controllers\CalendarEventController;
+use App\Http\Controllers\CalendarMunicipalityController;
 use App\Http\Controllers\CalendarOccurrenceController;
 use App\Http\Controllers\CalendarPastoralController;
 use App\Http\Controllers\EventRegistrationController;
@@ -16,6 +17,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('agenda')->name('calendar.')->middleware([EnsureStructureDemo::class, EnsureCommunityAccount::class, RequireAccessContext::class])->group(function () {
     Route::get('/', [CalendarEventController::class, 'index'])->name('index');
+    Route::prefix('feriados')->name('holidays.')->group(function () {
+        Route::get('/', [CalendarMunicipalityController::class, 'index'])->name('index');
+        Route::get('/municipios/novo', [CalendarMunicipalityController::class, 'create'])->name('create');
+        Route::post('/municipios', [CalendarMunicipalityController::class, 'store'])->name('store');
+        Route::delete('/municipios/{municipality}', [CalendarMunicipalityController::class, 'destroy'])->whereNumber('municipality')->name('destroy');
+    });
     Route::get('/novo', [CalendarEventController::class, 'create'])->name('create');
     Route::post('/eventos', [CalendarEventController::class, 'store'])->name('store');
     Route::get('/eventos/{event}', [CalendarEventController::class, 'show'])->whereUuid('event')->name('show');

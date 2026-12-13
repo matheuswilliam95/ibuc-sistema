@@ -9,6 +9,7 @@ use App\Calendar\CalendarStatus;
 use App\Models\AccessAssignment;
 use App\Models\Announcement;
 use App\Models\CalendarEvent;
+use App\Models\CalendarMunicipality;
 use App\Models\CalendarOccurrence;
 use App\Models\CalendarOccurrenceChange;
 use App\Models\CalendarPublication;
@@ -22,6 +23,7 @@ use Database\Seeders\AccessDemoSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\PostgresTestCase;
 
@@ -112,6 +114,95 @@ class CalendarTest extends PostgresTestCase
             },
             'publication' => $publication->public_id,
         ]);
+    }
+
+    public function test_holidays_use_the_active_scope_keep_event_counts_and_can_be_hidden(): void
+    {
+        $region = $this->garden()->region;
+        $other = Region::whereKeyNot($region->id)->sole();
+        $region->calendarMunicipalities()->create(['ibge_code' => 3106200, 'name' => 'Belo Horizonte', 'uf' => 'MG']);
+        $region->calendarMunicipalities()->create(['ibge_code' => 3131307, 'name' => 'Ipatinga', 'uf' => 'MG']);
+        $other->calendarMunicipalities()->create(['ibge_code' => 3550308, 'name' => 'São Paulo', 'uf' => 'SP']);
+        $source = config('calendar_holidays.data_url');
+        Http::preventStrayRequests();
+        Http::fake([
+            "{$source}/holidays-national.json" => Http::sequence()->push([
+                ['scope' => 'national', 'kind' => 'feriado', 'rule' => 'fixed:12-25', 'name' => 'Natal', 'status' => 'verified'],
+                ['scope' => 'national', 'kind' => 'feriado', 'rule' => 'fixed:01-01', 'name' => 'Confraternização Universal'],
+                ['scope' => 'national', 'kind' => 'facultativo', 'rule' => 'fixed:12-24', 'name' => 'Véspera facultativa'],
+            ])->pushStatus(503),
+            "{$source}/holidays-state.json" => Http::response([
+                ['scope' => 'state', 'kind' => 'feriado', 'uf' => 'MG', 'rule' => 'fixed:12-15', 'name' => 'Feriado estadual de teste'],
+            ]),
+            "{$source}/holidays-municipal.json" => Http::response([
+                ['scope' => 'municipal', 'kind' => 'feriado', 'ibge' => 3106200, 'rule' => 'fixed:12-08', 'name' => 'Feriado da primeira cidade'],
+                ['scope' => 'municipal', 'kind' => 'feriado', 'ibge' => 3131307, 'rule' => 'easter:+60', 'name' => 'Corpus Christi'],
+                ['scope' => 'municipal', 'kind' => 'feriado', 'ibge' => 3550308, 'rule' => 'fixed:12-08', 'name' => 'Feriado de outra regional'],
+            ]),
+        ]);
+        $this->artisan('agenda:atualizar-feriados')->assertExitCode(0);
+        $this->publish('fabio', 'global');
+
+        $filters = ['holiday_region' => $region->id, 'month' => '2026-12'];
+        $this->get(route('calendar.index', $filters))->assertOk()
+            ->assertSee('calendar-day--sunday', false)->assertSee('Ocultar feriados')
+            ->assertSee('Feriado estadual de teste')->assertSee('Feriado da primeira cidade')->assertSee('Natal')
+            ->assertDontSee('Feriado de outra regional')->assertDontSee('Véspera facultativa')
+            ->assertSee('1 evento, feriado: Feriado estadual de teste');
+        $this->get(route('calendar.index', ['holidays' => '0'] + $filters))->assertOk()
+            ->assertSee('Mostrar feriados')->assertSee('Encontro fictício da agenda')
+            ->assertDontSee('calendar-day--holiday', false)->assertDontSee('Feriado estadual de teste')
+            ->assertViewHas('filters', fn (array $active) => $active['holidays'] === '0');
+        $this->get(route('calendar.index', ['view' => 'quarterly'] + $filters))->assertOk()
+            ->assertViewHas('holidaysByDay', fn (array $dates) => isset($dates['2026-12-25'], $dates['2027-01-01']));
+        $this->get(route('calendar.index', ['day' => '2027-05-27', 'holiday_region' => $region->id]))->assertOk()
+            ->assertSee('Feriados nesta data')->assertSee('Municipal · Ipatinga/MG')->assertSee('Corpus Christi');
+        $this->get(route('calendar.index', ['holiday_region' => '0'] + $filters))->assertOk()
+            ->assertSee('Natal')->assertDontSee('Feriado estadual de teste');
+
+        $this->artisan('agenda:atualizar-feriados')->assertExitCode(1);
+        $this->get(route('calendar.index', $filters))->assertOk()->assertSee('Natal')->assertSee('Feriado da primeira cidade');
+
+        $this->staff('ana');
+        $this->get(route('calendar.index', ['month' => '2026-12']))->assertOk()
+            ->assertSee('Feriado da primeira cidade')->assertDontSee('Feriado de outra regional');
+        $this->get(route('calendar.index', ['holiday_region' => $other->id]))->assertNotFound();
+    }
+
+    public function test_municipalities_are_validated_by_ibge_and_managed_within_the_region(): void
+    {
+        $assignment = $this->staff('renata');
+        $region = $assignment->region;
+        $other = Region::whereKeyNot($region->id)->sole();
+        $foreign = $other->calendarMunicipalities()->create(['ibge_code' => 3550308, 'name' => 'São Paulo', 'uf' => 'SP']);
+        Http::preventStrayRequests();
+        Http::fake(['servicodados.ibge.gov.br/api/v1/localidades/estados/MG/municipios*' => Http::response([
+            ['id' => 3106200, 'nome' => 'Belo Horizonte'], ['id' => 3131307, 'nome' => 'Ipatinga'],
+        ])]);
+
+        $this->get(route('calendar.holidays.create', ['uf' => 'MG']))->assertOk()->assertSee('Belo Horizonte')->assertSee('Ipatinga');
+        $store = route('calendar.holidays.store');
+        $this->post($store, ['uf' => 'MG', 'ibge_code' => 3550308])->assertSessionHasErrors('ibge_code');
+        foreach ([3106200, 3131307, 3106200] as $code) {
+            $this->post($store, ['uf' => 'MG', 'ibge_code' => $code])->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $this->assertSame(2, $region->calendarMunicipalities()->count());
+        $this->assertDatabaseHas('calendar_municipalities', ['region_id' => $region->id, 'ibge_code' => 3131307, 'name' => 'Ipatinga', 'uf' => 'MG']);
+        $this->get(route('calendar.holidays.index', ['holiday_region' => $other->id]))->assertNotFound();
+        $this->delete(route('calendar.holidays.destroy', ['municipality' => $foreign->id]))->assertNotFound();
+        $city = $region->calendarMunicipalities()->where('ibge_code', 3131307)->sole();
+        $this->delete(route('calendar.holidays.destroy', ['municipality' => $city->id]))->assertRedirect();
+        $this->assertModelMissing($city);
+        $this->assertModelExists($foreign);
+
+        $this->staff('ana');
+        $this->get(route('calendar.holidays.index'))->assertForbidden();
+        $this->post($store, ['uf' => 'MG', 'ibge_code' => 3131307])->assertForbidden();
+
+        $this->staff('fabio');
+        $this->get(route('calendar.holidays.index', ['holiday_region' => $other->id]))->assertOk()->assertSee('São Paulo');
+        $this->assertSame(2, CalendarMunicipality::count());
+        Http::assertSentCount(1);
     }
 
     public function test_each_origin_flows_down_the_hierarchy_using_the_same_event_ids(): void

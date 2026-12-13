@@ -1,5 +1,5 @@
 @extends('layouts.structure', ['focusRegionalSelection' => true])
-@section('structure-description', 'Escolha uma visualização e selecione um dia para consultar seus eventos.')
+@section('structure-description', 'Escolha uma visualização e selecione um dia para consultar eventos e feriados.')
 
 @section('structure-actions')
     <div class="calendar-header-actions">
@@ -45,6 +45,12 @@
                         <x-ui.button :href="route('calendar.index', $periodFilters).'#agenda-data-'.$dayKey" variant="secondary" icon="calendar">Voltar ao calendário</x-ui.button>
                     </div>
                 </header>
+                @if(isset($holidaysByDay[$dayKey]))
+                    <div class="calendar-holiday-group">
+                        <h3>Feriados nesta data</h3>
+                        @include('calendar.partials.holiday-items', ['dayHolidays' => $holidaysByDay[$dayKey]])
+                    </div>
+                @endif
                 @forelse($events->flatten(1) as $date)
                     @include('calendar.partials.event-card')
                 @empty
@@ -60,6 +66,21 @@
         </div>
 
         @if(!$day && $period->mode === 'monthly')
+            @if($holidaysByDay)
+                <section class="panel calendar-holiday-panel" aria-labelledby="agenda-holidays-title">
+                    <h2 id="agenda-holidays-title">Feriados do mês</h2>
+                    @foreach($holidaysByDay as $holidayDate => $dayHolidays)
+                        <div class="calendar-holiday-group">
+                            <h3>
+                                <a class="text-link" href="{{ route('calendar.index', ['day' => $holidayDate] + $periodFilters) }}#agenda-dia">
+                                    <time datetime="{{ $holidayDate }}">{{ \Carbon\CarbonImmutable::parse($holidayDate)->locale('pt_BR')->translatedFormat('d \d\e F') }}</time>
+                                </a>
+                            </h3>
+                            @include('calendar.partials.holiday-items')
+                        </div>
+                    @endforeach
+                </section>
+            @endif
             @forelse($events as $eventDay => $dayEvents)
                 <section class="calendar-event-list" id="agenda-{{ $eventDay }}" aria-labelledby="date-{{ $eventDay }}">
                     <h2 id="date-{{ $eventDay }}">{{ \Carbon\CarbonImmutable::parse($eventDay, $timezone)->locale('pt_BR')->translatedFormat('d \d\e F') }}</h2>

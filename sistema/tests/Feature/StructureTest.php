@@ -179,6 +179,8 @@ class StructureTest extends PostgresTestCase
         $materialsMigration = require database_path('migrations/2026_12_10_000018_create_material_orders.php');
         $attachmentsMigration = require database_path('migrations/2026_12_10_000019_add_group_materials_and_announcement_attachments.php');
         $responsibilitiesMigration = require database_path('migrations/2026_12_12_000020_create_unit_responsibilities.php');
+        $holidayMigration = require database_path('migrations/2026_12_13_000022_create_calendar_holiday_tables.php');
+        $holidayMigration->down();
         $responsibilitiesMigration->down();
         $attachmentsMigration->down();
         $materialsMigration->down();
@@ -223,6 +225,9 @@ class StructureTest extends PostgresTestCase
         $materialsMigration->up();
         $attachmentsMigration->up();
         $responsibilitiesMigration->up();
+        $holidayMigration->up();
+        $this->assertDatabaseCount('calendar_municipalities', 0);
+        $this->assertDatabaseCount('calendar_holiday_catalog', 0);
         $this->assertDatabaseCount('unit_responsibilities', 0);
         $this->assertDatabaseCount('calendar_events', 0);
         $this->assertDatabaseCount('classroom_topics', 0);

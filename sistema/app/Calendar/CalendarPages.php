@@ -24,8 +24,10 @@ final class CalendarPages
             'calendar' => ['nullable', 'string', 'max:32'],
             'view' => ['nullable', Rule::in(array_keys(CalendarPeriod::MODES))],
             'day' => ['nullable', 'date_format:Y-m-d', 'regex:/\A[1-9][0-9]{3}-/'],
+            'holidays' => ['nullable', Rule::in(['0', '1'])],
+            'holiday_region' => ['nullable', 'integer', 'min:0'],
         ]);
-        $data['filters'] += array_filter($filters);
+        $data['filters'] += array_filter($filters, fn ($value) => $value !== null && $value !== '');
 
         return $data;
     }

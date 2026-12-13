@@ -6,6 +6,12 @@ O menu **Agenda** abre na visão mensal do contexto ativo. O calendário mostra 
 - **Trimestral** mostra o mês anterior, o de referência e o seguinte. As setas deslocam a referência um mês por vez.
 - **Anual** mostra os doze meses do ano. O título de cada mês leva à visão mensal correspondente.
 
+Os domingos usam o destaque coral. O ponto azul marca os feriados nas três visualizações. O mês e o dia selecionado mostram o nome e a abrangência de cada feriado, enquanto o contador da data continua indicando os eventos do IBUC. **Ocultar feriados** e **Mostrar feriados** acompanham o período e a agenda selecionados durante a navegação.
+
+Em **Agenda → Municípios dos feriados**, quem administra a organização escolhe a regional, o estado e uma cidade do catálogo do IBGE. A regional pode vincular várias cidades, inclusive de estados diferentes. Os feriados locais acompanham o contexto autorizado e a agenda global permite escolher a regional usada para exibi-los em **Filtros**.
+
+O comando `php artisan agenda:atualizar-feriados` importa os arquivos JSON nacionais, estaduais e municipais da base aberta [Feriados Brasil](https://github.com/luishw12/feriados-app/tree/main/data/seed). A atualização semanal ocorre quando o agendador do Laravel está ativo. A Agenda consulta o último catálogo válido armazenado no PostgreSQL. As datas locais que a fonte ainda está verificando aparecem como **A confirmar**. Confira os casos de Timóteo de 2026 e 2027 nas [datas publicadas pelo TJMG](https://www8.tjmg.jus.br/institucional/at/pdf/pc18142026.pdf#page=31) e pela [Prefeitura de Timóteo](https://intranet.timoteo.mg.gov.br/Arquivos/diariooficial/058288.pdf#page=3).
+
 Abra **Filtros** para mudar a agenda ou o mês de referência. Selecione um dia em qualquer visualização para abrir seus eventos, com agenda de origem, horário, público e participação. **Novo evento nesta data** aparece para quem tem permissão de publicar e abre o formulário com o dia preenchido. Cancelar o formulário ou voltar do detalhe mantém a agenda, a visualização e o dia consultado. Cadastro, detalhe, publicações, orientações e aprovação têm telas próprias.
 
 ## Origem e público
