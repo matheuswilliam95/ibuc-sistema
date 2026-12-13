@@ -1,0 +1,41 @@
+@extends('layouts.structure', ['showRegionalSelection' => false, 'focusRegionalSelection' => true])
+@section('structure-description', $unit->name.' · '.$region->name)
+
+@section('structure-actions')
+    <x-ui.button :href="route('waitlist.index', $listRoute)" variant="secondary" icon="arrow-left">Voltar à lista de espera</x-ui.button>
+@endsection
+
+@section('structure-content')
+    <section class="panel structure-record">
+        <x-ui.form-header :title="$details['child_name']" icon="user" />
+        <dl class="structure-details structure-record-details">
+            <div><dt>Data de nascimento</dt><dd>{{ \Illuminate\Support\Carbon::parse($details['birth_date'])->format('d/m/Y') }}</dd></div>
+            <div><dt>Sexo</dt><dd>{{ \App\Models\UnitWaitlistEntry::SEXES[$details['child_sex'] ?? ''] ?? 'Não informado' }}</dd></div>
+            <div><dt>Responsável informado</dt><dd>{{ $details['guardian_name'] }} · {{ \App\Models\UnitWaitlistEntry::RELATIONSHIPS[$details['guardian_relationship']] }}</dd></div>
+            <div><dt>Telefone principal</dt><dd>{{ $details['guardian_phone'] }}</dd></div>
+            <div><dt>Segundo telefone</dt><dd>{{ $details['guardian_additional_phone'] ?? 'Não informado' }}</dd></div>
+            <div><dt>E-mail</dt><dd>{{ $details['guardian_email'] ?? 'Não informado' }}</dd></div>
+            <div><dt>Endereço residencial</dt><dd>{{ $details['address'] ?? 'Não informado' }}</dd></div>
+            <div><dt>Recebida em</dt><dd>{{ $entry->created_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
+            <div><dt>Prazo de guarda até</dt><dd>{{ $entry->expires_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
+        </dl>
+    </section>
+
+    @foreach(['health' => ['saude', 'Alergias ou condições de saúde', 'heart'], 'denomination' => ['denominacao', 'Igreja ou denominação', 'building']] as $key => [$purpose, $heading, $icon])
+        @if(isset($details[$key]))
+            <section class="panel structure-record">
+                <x-ui.form-header :title="$heading" :icon="$icon" />
+                <p>{{ $details[$key]['value'] }}</p>
+                <details>
+                    <summary>Registrar revogação</summary>
+                    <p>Com a revogação da família, os dados desta seção são removidos. A posição da solicitação na lista é preservada.</p>
+                    <form method="POST" action="{{ route('waitlist.entries.consent.withdraw', ['entry' => $entry->id, 'purpose' => $purpose] + $listRoute) }}">
+                        @csrf
+                        @method('DELETE')
+                        <x-ui.button type="submit" variant="danger">Confirmar revogação</x-ui.button>
+                    </form>
+                </details>
+            </section>
+        @endif
+    @endforeach
+@endsection

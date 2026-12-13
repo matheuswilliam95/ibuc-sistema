@@ -54,6 +54,9 @@
                                 <div><dt>E-mail</dt><dd>{{ $requestDetails['guardian_email'] }}</dd></div>
                             @endif
                         </dl>
+                        <div class="structure-record-actions">
+                            <x-ui.button :href="route('waitlist.entries.show', ['entry' => $entry->id] + $listRoute)" variant="secondary" icon="arrow-right">Ver dados da solicitação</x-ui.button>
+                        </div>
                         <details>
                             <summary>Retirar solicitação</summary>
                             <p>Confirme após atender ao pedido de retirada ou resolver a solicitação. Os dados cadastrais serão excluídos da lista.</p>

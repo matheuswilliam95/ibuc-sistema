@@ -29,6 +29,7 @@
                         @unless($preview)
                             @csrf
                             <input type="hidden" name="notice_version" value="{{ $list->notice_version }}">
+                            <input type="hidden" name="notice_text_version" value="{{ \App\Waitlist\UnitWaitlists::NOTICE_TEXT_VERSION }}">
                         @endunless
                         <fieldset class="account-stack" @disabled($preview)>
                             <legend><strong>Dados do responsável</strong></legend>
@@ -43,8 +44,12 @@
                             </x-ui.select>
                             <x-ui.input type="tel" name="guardian_phone" label="Telefone ou WhatsApp com DDD" maxlength="24" autocomplete="tel"
                                 :value="$values['guardian_phone'] ?? ''" :error="$errors->first('guardian_phone')" required />
+                            <x-ui.input type="tel" name="guardian_additional_phone" label="Segundo telefone de contato com DDD" maxlength="24"
+                                :value="$values['guardian_additional_phone'] ?? ''" :error="$errors->first('guardian_additional_phone')" optional />
                             <x-ui.input type="email" name="guardian_email" label="Seu e-mail" maxlength="254" autocomplete="email"
                                 :value="$values['guardian_email'] ?? ''" :error="$errors->first('guardian_email')" optional />
+                            <x-ui.textarea name="address" label="Endereço residencial" icon="pin" maxlength="254" :rows="2"
+                                hint="Informe rua, número, complemento, bairro, cidade e UF." :error="$errors->first('address')" optional>{{ $values['address'] ?? '' }}</x-ui.textarea>
                         </fieldset>
                         <fieldset class="account-stack" @disabled($preview)>
                             <legend><strong>Dados da criança ou adolescente</strong></legend>
@@ -52,13 +57,20 @@
                                 :value="$values['child_name'] ?? ''" :error="$errors->first('child_name')" required />
                             <x-ui.input type="date" name="birth_date" label="Data de nascimento" :max="now($unit->region->timezone)->toDateString()"
                                 :value="$values['birth_date'] ?? ''" :error="$errors->first('birth_date')" required />
+                            <x-ui.select name="child_sex" label="Sexo da criança ou adolescente" icon="user" :error="$errors->first('child_sex')">
+                                <option value="">Prefiro não informar</option>
+                                @foreach(\App\Models\UnitWaitlistEntry::SEXES as $key => $label)
+                                    <option value="{{ $key }}" @selected(($values['child_sex'] ?? null) === $key)>{{ $label }}</option>
+                                @endforeach
+                            </x-ui.select>
                         </fieldset>
                         <fieldset class="account-stack" @disabled($preview)>
                             <legend><strong>Uso dos dados</strong></legend>
-                            <p>{{ $list->controller_name ?? 'Instituição a confirmar' }} usa os dados para manter a lista e entrar em contato sobre vagas. A secretaria autorizada do núcleo consulta os pedidos.</p>
+                            <p>A instituição responsável é {{ $list->controller_name ?? 'Instituição a confirmar' }}. A secretaria autorizada do núcleo usa os dados de identificação e contato para manter a lista e avisar sobre vagas.</p>
+                            <p>Saúde e denominação são opcionais, têm autorizações próprias e não mudam a posição na lista.</p>
                             <p>O pedido fica guardado por até {{ $list->retention_days }} dias a partir do envio.
                                 @if($list->privacy_email)
-                                    Para consultar, corrigir ou retirar seu pedido, escreva para <a href="mailto:{{ $list->privacy_email }}">{{ $list->privacy_email }}</a>.
+                                    Para consultar ou corrigir seus dados, revogar uma autorização ou retirar o pedido, escreva para <a href="mailto:{{ $list->privacy_email }}">{{ $list->privacy_email }}</a>.
                                 @endif
                             </p>
                             <label class="representation-choice" for="consent">
@@ -69,6 +81,37 @@
                             @if($errors->has('consent'))
                                 <p id="consent-error" class="field__message field__message--error">{{ $errors->first('consent') }}</p>
                             @endif
+                        </fieldset>
+                        @if($errors->any() && ! $preview)
+                            <p>Ao reenviar, preencha novamente as informações de saúde ou denominação que deseja autorizar.</p>
+                        @endif
+                        <fieldset class="account-stack" @disabled($preview)>
+                            <legend><strong>Autorização para dados de saúde</strong></legend>
+                            <label class="representation-choice" for="health_consent">
+                                <input type="checkbox" id="health_consent" name="health_consent" value="1"
+                                    @if($errors->has('health_consent')) aria-invalid="true" aria-describedby="health-consent-error" @endif>
+                                <span>{{ \App\Waitlist\UnitWaitlists::HEALTH_CONSENT }}</span>
+                            </label>
+                            @if($errors->has('health_consent'))
+                                <p id="health-consent-error" class="field__message field__message--error">{{ $errors->first('health_consent') }}</p>
+                            @endif
+                            <x-ui.textarea name="health" label="Alergias ou condições de saúde" icon="heart" maxlength="500" autocomplete="off"
+                                hint="Se autorizou, informe apenas condições relevantes para o cuidado, como alergias, asma ou intolerância à lactose."
+                                :error="$errors->first('health')" optional />
+                        </fieldset>
+                        <fieldset class="account-stack" @disabled($preview)>
+                            <legend><strong>Autorização para dados de denominação</strong></legend>
+                            <label class="representation-choice" for="denomination_consent">
+                                <input type="checkbox" id="denomination_consent" name="denomination_consent" value="1"
+                                    @if($errors->has('denomination_consent')) aria-invalid="true" aria-describedby="denomination-consent-error" @endif>
+                                <span>{{ \App\Waitlist\UnitWaitlists::DENOMINATION_CONSENT }}</span>
+                            </label>
+                            @if($errors->has('denomination_consent'))
+                                <p id="denomination-consent-error" class="field__message field__message--error">{{ $errors->first('denomination_consent') }}</p>
+                            @endif
+                            <x-ui.input name="denomination" label="Igreja ou denominação que a criança ou adolescente frequenta" icon="building"
+                                maxlength="160" autocomplete="off" hint="Preencha se tiver marcado a autorização de denominação."
+                                :error="$errors->first('denomination')" optional />
                         </fieldset>
                         <x-ui.button type="submit" icon="check" :disabled="$preview">Enviar solicitação</x-ui.button>
                     </form>

@@ -9,8 +9,9 @@
             <x-ui.form-header title="Aviso de privacidade" icon="lock" />
             <fieldset>
                 <p class="structure-form-hint">A instituição, o canal de contato e o prazo de guarda aparecem no formulário das famílias.</p>
-                <x-ui.input name="controller_name" label="Nome oficial da instituição responsável" icon="building"
-                    maxlength="160" :value="old('controller_name', $list->controller_name)" :error="$errors->first('controller_name')" />
+                <x-ui.input name="controller_name" label="Identificação da instituição responsável" icon="building"
+                    maxlength="160" hint="Informe o nome oficial e o CNPJ, se houver."
+                    :value="old('controller_name', $list->controller_name)" :error="$errors->first('controller_name')" />
                 <x-ui.input type="email" name="privacy_email" label="E-mail para pedidos sobre os dados" maxlength="254"
                     :value="old('privacy_email', $list->privacy_email)" :error="$errors->first('privacy_email')" />
                 <x-ui.input type="number" name="retention_days" label="Prazo de guarda em dias" min="1" max="365" icon="calendar"

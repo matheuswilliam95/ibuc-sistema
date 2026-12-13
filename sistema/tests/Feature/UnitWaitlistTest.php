@@ -13,6 +13,7 @@ use App\Models\Person;
 use App\Models\UnitWaitlist;
 use App\Models\UnitWaitlistEntry;
 use App\Models\User;
+use App\Waitlist\UnitWaitlists;
 use Database\Seeders\StructureDemoSeeder;
 use Illuminate\Support\Carbon;
 use Tests\PostgresTestCase;
@@ -46,6 +47,8 @@ final class UnitWaitlistTest extends PostgresTestCase
         $entry = $list->entries()->sole();
         $this->assertSame('Criança de Ensaio', $entry->details['child_name']);
         $this->assertSame('+5531999990000', $entry->details['guardian_phone']);
+        $this->assertArrayNotHasKey('health', $entry->details);
+        $this->assertArrayNotHasKey('denomination', $entry->details);
         $this->assertSame(90, $entry->details['notice']['retention_days']);
         $this->assertTrue($entry->expires_at->equalTo(now()->addDays(90)));
         $this->assertStringNotContainsString('Criança de Ensaio', $entry->getRawOriginal('details'));
@@ -61,6 +64,55 @@ final class UnitWaitlistTest extends PostgresTestCase
             'local_unit_id' => $this->unit->id, 'actor_id' => null, 'resource_id' => $entry->id]);
     }
 
+    public function test_optional_details_are_captured_by_the_public_form_with_independent_consents(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->get($public)->assertOk()->assertSee('Segundo telefone de contato com DDD')->assertSee('Endereço residencial')
+            ->assertSee('Sexo da criança ou adolescente')->assertSee('Alergias ou condições de saúde')
+            ->assertSee('Igreja ou denominação')->assertSee('name="health_consent"', false)->assertSee('name="denomination_consent"', false);
+
+        $extra = [
+            'guardian_additional_phone' => '(31) 98888-0000', 'address' => 'Rua de Ensaio, 12',
+            'child_sex' => 'female', 'health' => 'Cuidado de Ensaio', 'denomination' => 'Denominação de Ensaio',
+        ];
+        $this->post($public, $this->fields() + $extra + ['health_consent' => '1', 'denomination_consent' => '1'])->assertStatus(303);
+        $entry = $list->entries()->sole();
+        $this->assertSame('+5531988880000', $entry->details['guardian_additional_phone']);
+        $this->assertSame($extra['address'], $entry->details['address']);
+        $this->assertSame('female', $entry->details['child_sex']);
+        $this->assertSame(UnitWaitlists::NOTICE_TEXT_VERSION, $entry->details['notice']['text_version']);
+        $this->assertSame(['value' => $extra['health'], 'consent' => UnitWaitlists::HEALTH_CONSENT], $entry->details['health']);
+        $this->assertSame(['value' => $extra['denomination'], 'consent' => UnitWaitlists::DENOMINATION_CONSENT], $entry->details['denomination']);
+        foreach (['health', 'denomination', 'address'] as $field) {
+            $this->assertStringNotContainsString($extra[$field], $entry->getRawOriginal('details'));
+        }
+        $this->post($public, array_replace($this->fields(), ['child_name' => 'Criança de Ensaio A']) + [
+            'health' => $extra['health'], 'health_consent' => '1',
+        ])->assertStatus(303);
+        $this->post($public, array_replace($this->fields(), ['child_name' => 'Criança de Ensaio B']) + [
+            'denomination' => $extra['denomination'], 'denomination_consent' => '1',
+        ])->assertStatus(303);
+        [$healthOnly, $denominationOnly] = $list->entries()->where('id', '>', $entry->id)->orderBy('id')->get();
+        $this->assertArrayHasKey('health', $healthOnly->details);
+        $this->assertArrayNotHasKey('denomination', $healthOnly->details);
+        $this->assertArrayHasKey('denomination', $denominationOnly->details);
+        $this->assertArrayNotHasKey('health', $denominationOnly->details);
+    }
+
+    public function test_another_purpose_or_a_consent_in_the_query_cannot_authorize_sensitive_data(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $extra = ['health' => 'Cuidado de Ensaio', 'denomination' => 'Denominação de Ensaio'];
+        $this->post($public.'?health_consent=1', $this->fields() + $extra + ['denomination_consent' => '1'])
+            ->assertUnprocessable()->assertSee('marque a autorização de saúde')->assertDontSee($extra['health'])
+            ->assertDontSee($extra['denomination'])->assertSessionMissing('_old_input');
+        $this->post($public, $this->fields() + $extra + ['health_consent' => '1', 'denomination_consent' => '0'])
+            ->assertUnprocessable()->assertSee('marque a autorização de denominação')->assertDontSee($extra['denomination']);
+        $this->assertSame(0, $list->entries()->count());
+    }
+
     public function test_the_public_form_requires_consent_and_current_notice_without_flashing_personal_data(): void
     {
         $list = $this->openList();
@@ -69,6 +121,8 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->post($public, $invalid)->assertUnprocessable()->assertSee('Informe uma data de nascimento válida.')
             ->assertSee('Informe um telefone com DDD.')->assertSee('Confirme que é responsável legal')
             ->assertSessionMissing('_old_input')->assertHeaderContains('Cache-Control', 'no-store');
+        $this->post($public, array_replace($this->fields(), ['notice_text_version' => 1]))
+            ->assertUnprocessable()->assertSee('O aviso de privacidade mudou.');
         $list->update(['notice_version' => 2]);
         $this->post($public, $this->fields())->assertUnprocessable()->assertSee('O aviso de privacidade mudou.');
         $this->assertSame(0, $list->entries()->count());
@@ -110,17 +164,26 @@ final class UnitWaitlistTest extends PostgresTestCase
         $scope = ['unit' => $this->unit->id, 'region' => $this->unit->region_id];
         $index = route('waitlist.index', $scope);
         $remove = route('waitlist.entries.remove', ['entry' => $entry->id] + $scope);
+        $show = route('waitlist.entries.show', ['entry' => $entry->id] + $scope);
         $this->getJson($index)->assertUnauthorized();
 
         $this->enter('global_admin');
         $this->get($index)->assertOk()->assertDontSee('Criança de Ensaio');
+        $this->get($show)->assertForbidden();
         $this->delete($remove)->assertForbidden();
         $this->enter('local_director', $this->unit);
         $this->get($index)->assertOk()->assertSee('Configurar divulgação')->assertDontSee('Criança de Ensaio');
+        $this->get($show)->assertForbidden();
         $this->enter('secretary', $this->otherUnit);
         $this->get($index)->assertNotFound();
+        $this->get($show)->assertNotFound();
         $this->enter('secretary', $this->unit);
         $this->get($index)->assertOk()->assertSee('Criança de Ensaio')->assertSee('Responsável de Ensaio')->assertDontSee('Copiar link');
+        $details = $entry->details;
+        unset($details['guardian_additional_phone'], $details['address'], $details['child_sex']);
+        $details['notice']['text_version'] = 1;
+        $entry->update(['details' => $details]);
+        $this->get($show)->assertOk()->assertSee('Criança de Ensaio')->assertSee('Não informado');
         $this->get(route('waitlist.settings.edit', $scope))->assertForbidden();
 
         $this->delete($remove)->assertRedirect($index);
@@ -130,6 +193,37 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->assertSame(0, $list->entries()->unexpired()->count());
         $this->artisan('model:prune', ['--model' => [UnitWaitlistEntry::class]])->assertSuccessful();
         $this->assertSame(0, $list->entries()->count());
+    }
+
+    public function test_the_secretary_can_view_sensitive_details_and_honor_only_one_revocation(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->post($public, $this->fields() + [
+            'health' => 'Cuidado de Ensaio', 'health_consent' => '1', 'denomination' => 'Denominação de Ensaio', 'denomination_consent' => '1',
+        ])->assertStatus(303);
+        $entry = $list->entries()->sole();
+        $scope = ['unit' => $this->unit->id, 'region' => $this->unit->region_id];
+        $entryScope = ['entry' => $entry->id] + $scope;
+        $show = route('waitlist.entries.show', $entryScope);
+        $withdraw = route('waitlist.entries.consent.withdraw', ['purpose' => 'saude'] + $entryScope);
+        $this->enter('local_director', $this->unit);
+        $this->delete($withdraw)->assertForbidden();
+        $this->enter('secretary', $this->unit);
+        $this->get(route('waitlist.index', $scope))->assertOk()->assertSee($show)->assertDontSee('Cuidado de Ensaio')->assertDontSee('Denominação de Ensaio');
+        $this->get($show)->assertOk()->assertSee('Cuidado de Ensaio')->assertSee('Denominação de Ensaio');
+        $this->assertDatabaseHas('audit_events', ['action' => AuditAction::WaitlistEntryViewed->value, 'resource_id' => $entry->id]);
+        $this->delete($withdraw)->assertRedirect($show);
+        $this->assertDatabaseHas('audit_events', ['action' => AuditAction::WaitlistConsentWithdrawn->value, 'resource_id' => $entry->id]);
+
+        $updated = $entry->fresh();
+        $this->assertArrayNotHasKey('health', $updated->details);
+        $this->assertSame($entry->details['denomination'], $updated->details['denomination']);
+        $this->assertTrue($entry->created_at->equalTo($updated->created_at));
+        $this->assertTrue($entry->expires_at->equalTo($updated->expires_at));
+        $this->get($show)->assertOk()->assertDontSee('Cuidado de Ensaio')->assertSee('Denominação de Ensaio');
+        $this->travel(91)->days();
+        $this->get($show)->assertNotFound();
     }
 
     public function test_homologation_only_opens_the_public_route_at_its_https_origin(): void
@@ -158,7 +252,7 @@ final class UnitWaitlistTest extends PostgresTestCase
         return [
             'guardian_name' => 'Responsável de Ensaio', 'guardian_relationship' => 'father', 'guardian_phone' => '(31) 99999-0000',
             'guardian_email' => 'familia@example.test', 'child_name' => 'Criança de Ensaio', 'birth_date' => '2018-04-10',
-            'consent' => '1', 'notice_version' => '1',
+            'consent' => '1', 'notice_version' => '1', 'notice_text_version' => (string) UnitWaitlists::NOTICE_TEXT_VERSION,
         ];
     }
 

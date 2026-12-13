@@ -24,5 +24,8 @@ Route::prefix('/estrutura/nucleos/{unit}/lista-de-espera')->whereNumber('unit')
         Route::patch('/divulgacao', [UnitWaitlistController::class, 'update'])->name('settings.update');
         Route::get('/previa', [UnitWaitlistController::class, 'preview'])->name('preview');
         Route::post('/pausar', [UnitWaitlistController::class, 'pause'])->name('pause');
+        Route::get('/solicitacoes/{entry}', [UnitWaitlistController::class, 'show'])->whereNumber('entry')->name('entries.show');
+        Route::delete('/solicitacoes/{entry}/consentimentos/{purpose}', [UnitWaitlistController::class, 'withdrawConsent'])
+            ->whereNumber('entry')->whereIn('purpose', ['saude', 'denominacao'])->name('entries.consent.withdraw');
         Route::delete('/solicitacoes/{entry}', [UnitWaitlistController::class, 'remove'])->whereNumber('entry')->name('entries.remove');
     });

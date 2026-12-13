@@ -14,6 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 final class UnitWaitlists
 {
+    public const NOTICE_TEXT_VERSION = 2;
+
+    public const HEALTH_CONSENT = 'Autorizo o uso das informações de saúde que eu fornecer para planejar os cuidados da criança ou adolescente em uma eventual participação nas atividades do núcleo.';
+
+    public const DENOMINATION_CONSENT = 'Autorizo o uso da igreja ou denominação que eu informar para orientar o atendimento da minha família pela secretaria do núcleo.';
+
     public function __construct(private readonly WaitlistAccess $access) {}
 
     public function configure(User $actor, AccessContext $context, LocalUnit $unit, array $fields, bool $open): void
@@ -61,17 +67,26 @@ final class UnitWaitlists
                 'guardian_name' => $fields['guardian_name'],
                 'guardian_relationship' => $fields['guardian_relationship'],
                 'guardian_phone' => $fields['guardian_phone'],
+                'guardian_additional_phone' => $fields['guardian_additional_phone'] ?? null,
                 'guardian_email' => $fields['guardian_email'] ?? null,
+                'address' => $fields['address'] ?? null,
                 'child_name' => $fields['child_name'],
                 'birth_date' => $fields['birth_date'],
+                'child_sex' => $fields['child_sex'] ?? null,
                 'notice' => [
-                    'text_version' => 1,
+                    'text_version' => self::NOTICE_TEXT_VERSION,
                     'settings_version' => $list->notice_version,
                     'controller_name' => $list->controller_name,
                     'privacy_email' => $list->privacy_email,
                     'retention_days' => $list->retention_days,
                 ],
             ];
+            if (isset($fields['health_consent'], $fields['health'])) {
+                $details['health'] = ['value' => $fields['health'], 'consent' => self::HEALTH_CONSENT];
+            }
+            if (isset($fields['denomination_consent'], $fields['denomination'])) {
+                $details['denomination'] = ['value' => $fields['denomination'], 'consent' => self::DENOMINATION_CONSENT];
+            }
             $entry = $list->entries()->firstOrCreate(['deduplication_key' => $key], [
                 'details' => $details, 'created_at' => now(), 'expires_at' => now()->addDays($list->retention_days),
             ]);
@@ -90,5 +105,25 @@ final class UnitWaitlists
             $entry->delete();
             AuditTrail::record(AuditAction::WaitlistEntryRemoved, $actor->id, $entry->id, $unit, $context);
         });
+    }
+
+    public function withdrawConsent(User $actor, AccessContext $context, LocalUnit $unit, int $entryId, string $purpose): void
+    {
+        $key = match ($purpose) {
+            'saude' => 'health',
+            'denominacao' => 'denomination',
+        };
+
+        DB::transaction(function () use ($actor, $context, $unit, $entryId, $key): void {
+            abort_unless($this->access->permissions($actor, $context, $unit)['read'], 403);
+            $list = UnitWaitlist::where('local_unit_id', $unit->id)->firstOrFail();
+            $entry = $list->entries()->unexpired()->lockForUpdate()->findOrFail($entryId);
+            $details = $entry->details;
+            if (isset($details[$key])) {
+                unset($details[$key]);
+                $entry->update(['details' => $details]);
+                AuditTrail::record(AuditAction::WaitlistConsentWithdrawn, $actor->id, $entry->id, $unit, $context);
+            }
+        }, 3);
     }
 }

@@ -31,34 +31,60 @@ final class PublicWaitlistController extends Controller
     public function store(Request $request, string $token, UnitWaitlists $waitlists): RedirectResponse|Response
     {
         $list = $this->openList($token);
-        $input = $request->only(['guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'child_name', 'birth_date', 'consent', 'notice_version']);
+        $input = Arr::only($request->post(), [
+            'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_additional_phone', 'guardian_email', 'address',
+            'child_name', 'birth_date', 'child_sex', 'health', 'health_consent', 'denomination', 'denomination_consent',
+            'consent', 'notice_version', 'notice_text_version',
+        ]);
         $today = now($list->localUnit->region->timezone)->toDateString();
         $validator = Validator::make($input, [
             'guardian_name' => ['required', 'string', 'min:2', 'max:120'],
             'guardian_relationship' => ['required', Rule::in(array_keys(UnitWaitlistEntry::RELATIONSHIPS))],
             'guardian_phone' => ['bail', 'required', 'string', ProfilePages::PHONE, 'regex:/\d/'],
+            'guardian_additional_phone' => ['bail', 'nullable', 'string', ProfilePages::PHONE, 'regex:/\d/'],
             'guardian_email' => ['nullable', 'string', 'max:254', 'email:rfc'],
+            'address' => ['nullable', 'string', 'max:254'],
             'child_name' => ['required', 'string', 'min:2', 'max:120'],
             'birth_date' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before_or_equal:'.$today],
+            'child_sex' => ['nullable', Rule::in(array_keys(UnitWaitlistEntry::SEXES))],
+            'health_consent' => ['sometimes', 'accepted'],
+            'health' => ['prohibited_unless:health_consent,yes,on,1,true', 'nullable', 'string', 'max:500'],
+            'denomination_consent' => ['sometimes', 'accepted'],
+            'denomination' => ['prohibited_unless:denomination_consent,yes,on,1,true', 'nullable', 'string', 'max:160'],
             'consent' => ['accepted'],
             'notice_version' => ['required', 'integer', 'min:1'],
+            'notice_text_version' => ['required', 'integer', Rule::in(UnitWaitlists::NOTICE_TEXT_VERSION)],
         ], [
             'guardian_phone.*' => 'Informe um telefone com DDD.',
+            'guardian_additional_phone.*' => 'Informe um segundo telefone com DDD.',
             'birth_date.*' => 'Informe uma data de nascimento válida.',
+            'health.prohibited_unless' => 'Para informar dados de saúde, marque a autorização de saúde.',
+            'health_consent.accepted' => 'Marque a autorização de saúde ou deixe essa opção em branco.',
+            'denomination.prohibited_unless' => 'Para informar a denominação, marque a autorização de denominação.',
+            'denomination_consent.accepted' => 'Marque a autorização de denominação ou deixe essa opção em branco.',
             'consent.accepted' => 'Confirme que é responsável legal e autorize o uso dos dados para esta lista.',
             'notice_version.*' => 'O aviso de privacidade precisa ser conferido antes do envio.',
+            'notice_text_version.*' => 'O aviso de privacidade mudou. Leia o novo aviso e confirme antes de enviar.',
         ], [
             'guardian_name' => 'nome do responsável', 'guardian_relationship' => 'vínculo com a criança',
             'guardian_email' => 'e-mail', 'child_name' => 'nome da criança ou adolescente',
+            'address' => 'endereço', 'child_sex' => 'sexo da criança ou adolescente',
+            'health' => 'informações de saúde', 'denomination' => 'denominação',
         ]);
 
         try {
             $fields = $validator->validate();
-            $fields['guardian_phone'] = $this->phone($fields['guardian_phone']);
+            $fields['guardian_phone'] = $this->phone($fields['guardian_phone'], 'guardian_phone');
+            if (isset($fields['guardian_additional_phone'])) {
+                $fields['guardian_additional_phone'] = $this->phone($fields['guardian_additional_phone'], 'guardian_additional_phone');
+            }
             $waitlists->submit($token, $fields);
         } catch (ValidationException $exception) {
             $list = $this->openList($token);
-            $values = array_filter(Arr::except($input, ['consent', 'notice_version']), 'is_string');
+            $values = array_filter(Arr::only($input, [
+                'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_additional_phone',
+                'guardian_email', 'address', 'child_name', 'birth_date', 'child_sex',
+            ]), 'is_string');
 
             return response()->view('waitlist.form', [
                 'list' => $list, 'unit' => $list->localUnit,
@@ -75,7 +101,7 @@ final class PublicWaitlistController extends Controller
         return UnitWaitlist::where('public_token', $token)->where('is_open', true)->with('localUnit.region')->firstOrFail();
     }
 
-    private function phone(string $input): string
+    private function phone(string $input, string $field): string
     {
         $compact = preg_replace('/[(). -]/', '', $input);
         $phone = match (true) {
@@ -84,7 +110,9 @@ final class PublicWaitlistController extends Controller
             default => $compact,
         };
         if (preg_match('/\A\+[1-9]\d{9,14}\z/', $phone) !== 1) {
-            throw ValidationException::withMessages(['guardian_phone' => 'Informe um telefone com DDD.']);
+            throw ValidationException::withMessages([
+                $field => $field === 'guardian_phone' ? 'Informe um telefone com DDD.' : 'Informe um segundo telefone com DDD.',
+            ]);
         }
 
         return $phone;

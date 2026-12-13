@@ -12,6 +12,8 @@ class UnitWaitlistEntry extends Model
 
     public const RELATIONSHIPS = ['mother' => 'Mãe', 'father' => 'Pai', 'guardian' => 'Responsável legal'];
 
+    public const SEXES = ['female' => 'Feminino', 'male' => 'Masculino', 'other' => 'Outro'];
+
     public $timestamps = false;
 
     protected $fillable = ['deduplication_key', 'details', 'created_at', 'expires_at'];

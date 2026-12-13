@@ -43,6 +43,17 @@ final class UnitWaitlistController extends Controller
         return view('waitlist.settings', $data);
     }
 
+    public function show(Request $request, int $unit, int $entry): View
+    {
+        $data = $this->data($request, $unit, 'Solicitação da lista de espera', 'read');
+        $list = $data['list'];
+        abort_unless($list->exists, 404);
+        $record = $list->entries()->unexpired()->findOrFail($entry);
+        AuditTrail::record(AuditAction::WaitlistEntryViewed, $request->user()->id, $record->id, $data['unit'], $data['currentContext']);
+
+        return view('waitlist.show', $data + ['entry' => $record, 'details' => $record->details]);
+    }
+
     public function update(Request $request, int $unit): RedirectResponse
     {
         $data = $this->data($request, $unit, 'Configurar divulgação', 'manage');
@@ -85,6 +96,15 @@ final class UnitWaitlistController extends Controller
         return $this->back($data, 'Solicitação retirada da lista.');
     }
 
+    public function withdrawConsent(Request $request, int $unit, int $entry, string $purpose): RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Solicitação da lista de espera', 'read');
+        $this->waitlists->withdrawConsent($request->user(), $data['currentContext'], $data['unit'], $entry, $purpose);
+
+        return redirect()->route('waitlist.entries.show', ['entry' => $entry] + $data['listRoute'])
+            ->with('status', 'Dados removidos a pedido da família. A solicitação permanece na lista.');
+    }
+
     private function data(Request $request, int $id, string $title, ?string $ability = null): array
     {
         $actor = $request->user();
@@ -96,10 +116,12 @@ final class UnitWaitlistController extends Controller
         abort_unless($ability !== null ? $permissions[$ability] : in_array(true, $permissions, true), 403);
         $list = UnitWaitlist::where('local_unit_id', $unit->id)->first() ?? new UnitWaitlist;
 
+        $unitRoute = ['unit' => $unit->id, 'region' => $unit->region_id];
+
         return [
             'structurePageTitle' => $title, 'pageKey' => 'units', 'unit' => $unit, 'region' => $unit->region, 'regions' => collect(),
             'currentContext' => $context, 'contextLabel' => $this->contexts->label($actor, $context),
-            'unitRoute' => ['unit' => $unit->id, 'region' => $unit->region_id],
+            'unitRoute' => $unitRoute, 'listRoute' => $unitRoute + Arr::only($filters, ['page']),
             'permissions' => $permissions, 'list' => $list,
         ];
     }
