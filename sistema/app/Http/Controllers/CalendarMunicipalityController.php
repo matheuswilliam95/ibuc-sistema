@@ -11,7 +11,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use UnexpectedValueException;
@@ -36,13 +35,12 @@ final class CalendarMunicipalityController extends Controller
     {
         $data = $this->data($request, 'Adicionar município');
         abort_unless($data['holidayRegion'], 404);
-        $uf = $request->validate(['uf' => ['nullable', Rule::in(array_keys(IbgeMunicipalities::STATES))]])['uf'] ?? null;
-        $municipalities = $uf ? $this->municipalities($uf) : [];
-        $available = $municipalities === null ? [] : array_diff_key(
+        $municipalities = $this->municipalities();
+        $available = $municipalities === null ? null : array_diff_key(
             $municipalities, $data['holidayRegion']->calendarMunicipalities()->pluck('id', 'ibge_code')->all(),
         );
 
-        return view('calendar.holidays.create', $data + compact('uf', 'municipalities', 'available'));
+        return view('calendar.holidays.create', $data + compact('available'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -51,20 +49,20 @@ final class CalendarMunicipalityController extends Controller
         $region = $data['holidayRegion'];
         abort_unless($region, 404);
         $input = $request->validate([
-            'uf' => ['required', Rule::in(array_keys(IbgeMunicipalities::STATES))],
             'ibge_code' => ['required', 'integer', 'between:1000000,9999999'],
         ], ['ibge_code.required' => 'Escolha um município.']);
-        $municipalities = $this->municipalities($input['uf']);
-        $name = $municipalities[$input['ibge_code']] ?? null;
-        if ($name === null) {
+        $municipalities = $this->municipalities();
+        $municipality = $municipalities[$input['ibge_code']] ?? null;
+        if ($municipality === null) {
             throw ValidationException::withMessages(['ibge_code' => $municipalities === null
                 ? 'O IBGE está temporariamente indisponível. Tente novamente.'
-                : 'Escolha um município do estado selecionado.']);
+                : 'Escolha um município da lista.']);
         }
 
-        $region->calendarMunicipalities()->firstOrCreate(['ibge_code' => $input['ibge_code']], ['name' => $name, 'uf' => $input['uf']]);
+        $region->calendarMunicipalities()->firstOrCreate(['ibge_code' => $input['ibge_code']], $municipality);
 
-        return redirect()->route('calendar.holidays.index', $data['filters'])->with('status', "{$name} foi vinculado aos feriados da regional.");
+        return redirect()->route('calendar.holidays.index', $data['filters'])
+            ->with('status', $municipality['name'].' foi vinculado aos feriados da regional.');
     }
 
     public function destroy(Request $request, int $municipality): RedirectResponse
@@ -94,10 +92,10 @@ final class CalendarMunicipalityController extends Controller
         return $data + ['holidayRegion' => $holidayRegion, 'holidaySetupRegions' => $regions];
     }
 
-    private function municipalities(string $uf): ?array
+    private function municipalities(): ?array
     {
         try {
-            return $this->ibge->inState($uf);
+            return $this->ibge->all();
         } catch (ConnectionException|RequestException|UnexpectedValueException) {
             return null;
         }

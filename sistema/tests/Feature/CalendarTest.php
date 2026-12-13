@@ -176,18 +176,29 @@ class CalendarTest extends PostgresTestCase
         $other = Region::whereKeyNot($region->id)->sole();
         $foreign = $other->calendarMunicipalities()->create(['ibge_code' => 3550308, 'name' => 'São Paulo', 'uf' => 'SP']);
         Http::preventStrayRequests();
-        Http::fake(['servicodados.ibge.gov.br/api/v1/localidades/estados/MG/municipios*' => Http::response([
-            ['id' => 3106200, 'nome' => 'Belo Horizonte'], ['id' => 3131307, 'nome' => 'Ipatinga'],
+        Http::fake(['servicodados.ibge.gov.br/api/v1/localidades/municipios?*' => Http::response([
+            ['municipio-id' => 3106200, 'municipio-nome' => 'Belo Horizonte', 'UF-sigla' => 'MG'],
+            ['municipio-id' => 3131307, 'municipio-nome' => 'Ipatinga', 'UF-sigla' => 'MG'],
+            ['municipio-id' => 3550308, 'municipio-nome' => 'São Paulo', 'UF-sigla' => 'SP'],
+            ['municipio-id' => 5219803, 'municipio-nome' => 'São Domingos', 'UF-sigla' => 'GO'],
+            ['municipio-id' => 2928950, 'municipio-nome' => 'São Domingos', 'UF-sigla' => 'BA'],
         ])]);
 
-        $this->get(route('calendar.holidays.create', ['uf' => 'MG']))->assertOk()->assertSee('Belo Horizonte')->assertSee('Ipatinga');
+        $create = route('calendar.holidays.create');
+        $this->get($create)->assertOk()->assertSee('Buscar município')->assertSee('Belo Horizonte · MG')
+            ->assertSee('São Paulo · SP')->assertSee('São Domingos · GO')->assertSee('São Domingos · BA')
+            ->assertDontSee('Carregar municípios');
         $store = route('calendar.holidays.store');
-        $this->post($store, ['uf' => 'MG', 'ibge_code' => 3550308])->assertSessionHasErrors('ibge_code');
+        $this->post($store, ['ibge_code' => 3999999])->assertSessionHasErrors('ibge_code');
         foreach ([3106200, 3131307, 3106200] as $code) {
-            $this->post($store, ['uf' => 'MG', 'ibge_code' => $code])->assertRedirect()->assertSessionHasNoErrors();
+            $this->post($store, ['ibge_code' => $code])->assertRedirect()->assertSessionHasNoErrors();
         }
-        $this->assertSame(2, $region->calendarMunicipalities()->count());
+        $this->post($store, ['ibge_code' => 3550308, 'uf' => 'MG'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(3, $region->calendarMunicipalities()->count());
         $this->assertDatabaseHas('calendar_municipalities', ['region_id' => $region->id, 'ibge_code' => 3131307, 'name' => 'Ipatinga', 'uf' => 'MG']);
+        $this->assertDatabaseHas('calendar_municipalities', ['region_id' => $region->id, 'ibge_code' => 3550308, 'name' => 'São Paulo', 'uf' => 'SP']);
+        $this->get($create)->assertOk()->assertDontSee('Belo Horizonte · MG')->assertDontSee('São Paulo · SP')
+            ->assertSee('São Domingos · GO');
         $this->get(route('calendar.holidays.index', ['holiday_region' => $other->id]))->assertNotFound();
         $this->delete(route('calendar.holidays.destroy', ['municipality' => $foreign->id]))->assertNotFound();
         $city = $region->calendarMunicipalities()->where('ibge_code', 3131307)->sole();
@@ -197,11 +208,11 @@ class CalendarTest extends PostgresTestCase
 
         $this->staff('ana');
         $this->get(route('calendar.holidays.index'))->assertForbidden();
-        $this->post($store, ['uf' => 'MG', 'ibge_code' => 3131307])->assertForbidden();
+        $this->post($store, ['ibge_code' => 3131307])->assertForbidden();
 
         $this->staff('fabio');
         $this->get(route('calendar.holidays.index', ['holiday_region' => $other->id]))->assertOk()->assertSee('São Paulo');
-        $this->assertSame(2, CalendarMunicipality::count());
+        $this->assertSame(3, CalendarMunicipality::count());
         Http::assertSentCount(1);
     }
 

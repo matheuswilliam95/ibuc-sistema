@@ -172,6 +172,31 @@
 .calendar-holiday-list > li > .icon { color: var(--color-primary); flex-shrink: 0; }
 .calendar-holiday-note { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
+.calendar-municipality-options {
+    max-block-size: min(18rem, 40vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-1);
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+}
+.calendar-municipality-options > li {
+    display: grid;
+    align-content: center;
+    min-block-size: var(--control-height-compact);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.calendar-municipality-options > li:hover,
+.calendar-municipality-options > li[aria-selected="true"] { background: var(--color-primary-soft); color: var(--color-primary); }
+.calendar-municipality-status:empty { margin: 0; }
+
 .calendar-day-panel, .calendar-event-list { scroll-margin-block-start: var(--space-12); }
 .calendar-day-heading h2, .calendar-event-list h2 { font-size: var(--font-size-lg); }
 .calendar-day-heading h2, .calendar-event { overflow-wrap: anywhere; }

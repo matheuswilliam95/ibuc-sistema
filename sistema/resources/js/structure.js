@@ -1,7 +1,10 @@
 import { all, one, initDialogs, initPasswordToggles } from './ui';
+import { initMunicipalityPicker } from './municipality-picker';
 
 initDialogs();
 initPasswordToggles();
+const municipalityPicker = one('[data-municipality-picker]');
+if (municipalityPicker) initMunicipalityPicker(municipalityPicker);
 all('a[href^="#"]').forEach((link) => link.addEventListener('click', () => {
     link.closest('dialog')?.close();
 }));
