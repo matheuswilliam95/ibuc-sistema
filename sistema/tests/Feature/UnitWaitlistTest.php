@@ -110,6 +110,45 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->assertArrayNotHasKey('health', $denominationOnly->details);
     }
 
+    public function test_the_public_form_accepts_masked_dates_and_phones_and_checks_every_invalid_value(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->get($public)->assertOk()->assertSee('inputmode="numeric"', false)->assertDontSee('type="date"', false);
+
+        $invalid = array_replace($this->fields(), [
+            'birth_date' => '29/02/2017', 'guardian_phone' => '+55 (31) 9999-000',
+            'guardian_additional_phone' => '(31) 12', 'guardian_email' => 'endereço-incompleto',
+        ]);
+        $this->post($public, $invalid)->assertUnprocessable()->assertSee('Informe uma data de nascimento válida.')
+            ->assertSee('Informe um telefone com DDD.')->assertSee('Informe um segundo telefone com DDD.')
+            ->assertSee('Informe um e-mail válido.')->assertSee('value="29/02/2017"', false);
+        $this->assertSame(0, $list->entries()->count());
+
+        $this->post($public, array_replace($this->fields(), [
+            'birth_date' => '29/02/2016', 'guardian_phone' => '+55 (31) 99999-0000', 'guardian_additional_phone' => '+1 (202) 555-0100',
+        ]))->assertStatus(303);
+        $details = $list->entries()->sole()->details;
+        $this->assertSame('2016-02-29', $details['birth_date']);
+        $this->assertSame('+5531999990000', $details['guardian_phone']);
+        $this->assertSame('+12025550100', $details['guardian_additional_phone']);
+        $this->post($public, array_replace($this->fields(), ['birth_date' => '29022016']))->assertStatus(303);
+        $this->assertSame(1, $list->entries()->count());
+    }
+
+    public function test_the_public_server_lists_all_required_items_when_a_form_is_incomplete(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+
+        $this->post($public, ['notice_version' => 1, 'notice_text_version' => UnitWaitlists::NOTICE_TEXT_VERSION])
+            ->assertUnprocessable()->assertSee('Confira os campos antes de enviar')->assertSee('Preencha o nome completo do responsável.')
+            ->assertSee('Selecione seu vínculo com a criança ou adolescente.')->assertSee('Informe um telefone com DDD.')
+            ->assertSee('Preencha o nome completo da criança ou adolescente.')->assertSee('Preencha a data de nascimento da criança ou adolescente.')
+            ->assertSee('Confirme que é responsável legal');
+        $this->assertSame(0, $list->entries()->count());
+    }
+
     public function test_another_purpose_or_a_consent_in_the_query_cannot_authorize_sensitive_data(): void
     {
         $list = $this->openList();

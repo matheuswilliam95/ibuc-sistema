@@ -84,7 +84,6 @@
 
 .waitlist-card {
     --waitlist-section-background: var(--color-primary-soft);
-    --waitlist-section-accent: var(--color-primary);
     --waitlist-section-padding: clamp(var(--space-4), 3vw, var(--space-6));
     padding: 0;
     border-radius: var(--radius-xl);
@@ -92,12 +91,10 @@
 
 .waitlist-card--guardian {
     --waitlist-section-background: var(--color-level-4-soft);
-    --waitlist-section-accent: var(--color-level-4);
 }
 
 .waitlist-card--child {
     --waitlist-section-background: var(--color-level-2-soft);
-    --waitlist-section-accent: var(--color-level-2);
 }
 
 .waitlist-card-heading {
@@ -110,12 +107,12 @@
     background: var(--waitlist-section-background);
 }
 
-.waitlist-card-heading .icon-tile {
-    width: 46px;
-    height: 46px;
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-    color: var(--waitlist-section-accent);
+.waitlist-section-art {
+    --waitlist-art-size: clamp(64px, 14vw, 80px);
+    width: var(--waitlist-art-size);
+    height: var(--waitlist-art-size);
+    flex: none;
+    object-fit: contain;
 }
 
 .waitlist-card-heading h2 {
@@ -221,7 +218,62 @@
 }
 
 .waitlist-form .waitlist-required-consent {
-    background: var(--color-primary-soft);
+    border-inline-start: var(--space-1) solid var(--color-primary);
+    background: var(--color-surface-subtle);
+}
+
+.waitlist-consent-copy {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.waitlist-consent-copy strong {
+    color: var(--color-ink);
+}
+
+.waitlist-form [data-waitlist-state='valid'] {
+    --waitlist-field-background: var(--color-primary-soft);
+    --waitlist-field-border: var(--color-primary);
+}
+
+.waitlist-form [data-waitlist-state='optional'] {
+    --waitlist-field-background: var(--color-level-2-soft);
+    --waitlist-field-border: var(--color-level-2);
+}
+
+.waitlist-form [data-waitlist-state='error'] {
+    --waitlist-field-background: var(--color-danger-soft);
+    --waitlist-field-border: var(--color-danger);
+}
+
+.waitlist-form .field[data-waitlist-state] .input,
+.waitlist-form .representation-choice[data-waitlist-state] {
+    background: var(--waitlist-field-background);
+    border-color: var(--waitlist-field-border);
+}
+
+.waitlist-form .input[aria-invalid='true'],
+.waitlist-form .representation-choice:has(input[aria-invalid='true']) {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+}
+
+.waitlist-form [data-waitlist-state='valid'] [data-waitlist-choice='female'] {
+    --waitlist-field-background: #fce7f1;
+}
+
+.waitlist-form [data-waitlist-state='valid'] [data-waitlist-choice='male'] {
+    --waitlist-field-background: var(--color-level-4-soft);
+}
+
+.waitlist-error-list {
+    padding-inline-start: var(--space-5);
+    margin-block: var(--space-2) 0;
+}
+
+.waitlist-error-list a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .waitlist-privacy-contact {

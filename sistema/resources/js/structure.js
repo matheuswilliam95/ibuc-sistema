@@ -1,8 +1,11 @@
 import { all, one, initDialogs, initPasswordToggles, notify } from './ui';
 import { initMunicipalityPicker } from './municipality-picker';
+import { initWaitlistForm } from './waitlist-form';
 
 initDialogs();
 initPasswordToggles();
+const waitlistForm = one('[data-waitlist-form]');
+if (waitlistForm) initWaitlistForm(waitlistForm);
 all('[data-copy-field]').forEach((button) => {
     const field = document.getElementById(button.dataset.copyField);
     if (!field) return;
