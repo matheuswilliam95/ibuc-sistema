@@ -105,7 +105,7 @@ final class UnitResponsibilityController extends Controller
         $key = $request->validate(['request_key' => ['required', 'uuid']])['request_key'];
         $this->responsibilities->resend($request->user(), $data['currentContext'], $unit, $designation, $position, $key);
 
-        return $this->backToRecord($data, 'Convite individual reenviado à caixa de demonstração.');
+        return $this->backToRecord($data, 'Um novo convite individual foi gerado para entrega.');
     }
 
     public function editClassrooms(Request $request, int $unit, int $designation): View

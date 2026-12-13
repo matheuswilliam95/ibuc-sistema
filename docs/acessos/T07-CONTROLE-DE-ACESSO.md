@@ -60,7 +60,27 @@ O catálogo é fechado e nega papéis/ações desconhecidos. As capacidades de a
 3. Substituição exige término. Expiração e revogação encerram o acesso na próxima operação, preservando histórico.
 4. Mudanças de atribuição são serializadas com bloqueio transacional PostgreSQL. A revogação manual do último administrador global exige outro titular ativo e vigente. Isso não substitui a futura rotina institucional de recuperação ou o acompanhamento de expirações.
 
-A tela **Atribuições** permite consultar e revogar somente os vínculos administráveis, com confirmação explícita e rótulos de vigente, programada, vencida ou revogada. Formulários de convite/nomeação/aprovação com pessoas reais ficam para T08/T12, depois das decisões aplicáveis. Os métodos de domínio já permitem testar as regras sem abrir essa entrada antecipadamente.
+Em **Administração global**, a tela **Atribuições** lista os vínculos globais e permite registrar a segunda conta aprovadora. Na página de uma regional, **Ver atribuições** reúne os vínculos administráveis daquela regional, e **Nomear Direção regional** abre o formulário para a Administração global. O início e o término usam o fuso indicado no formulário.
+
+### Habilitar a segunda conta e nomear a Direção regional
+
+1. No contexto **Administração global**, abra **Atribuições → Cadastrar segunda conta aprovadora**. Registre a pessoa indicada, o e-mail individual, a vigência e o motivo. **Conferir nomeação** mostra o protocolo da solicitação e o do convite.
+2. A custódia confere o destinatário e emite um código de uso único no terminal privado da aplicação. O comando solicita o endereço indicado. Entregue o código ao próprio destinatário, pelo e-mail conferido. Ele pode criar a senha em **Aceitar convite de direção**, ou aceitar com sua conta existente, e configurar o segundo fator.
+
+   ~~~text
+   php artisan ibuc:entregar-codigo leadership PROTOCOLO_DO_CONVITE
+   ~~~
+
+3. Depois do aceite e do segundo fator, a custódia registra a decisão institucional independente para a segunda conta. O comando solicita o e-mail do destinatário e a referência da decisão. A operação só vale para a solicitação inicial, enquanto houver uma única conta global vigente. A trilha registra a autorização da custódia e o vínculo indica o administrador solicitante como registrador.
+
+   ~~~text
+   php artisan ibuc:autorizar-segunda-conta PROTOCOLO_DA_NOMEACAO
+   ~~~
+
+4. Em **Regionais**, escolha **Abrir regional** no cartão correspondente e use **Nomear Direção regional**. A custódia entrega o convite pelo mesmo procedimento. Após o aceite e o segundo fator, outra conta global, distinta de quem solicitou e do destinatário, abre **Ver atribuições → Conferir nomeação** na página da regional para registrar **Aprovar nomeação**. Na vigência, o destinatário escolhe **Direção regional** em **Trocar contexto**.
+5. A Direção regional abre o núcleo, escolhe **Ver responsáveis → Nova designação** e seleciona **Diretoria do Núcleo**. Na conferência, marque **Aprovar também as permissões operacionais da função** para liberar **Direção local**. [Convite de colaborador com entrega assistida](T12-COLABORADORES.md#entrega-assistida-no-quadro-do-núcleo).
+
+Os códigos assistidos ficam disponíveis para emissão somente no console de custódia. A emissão gera um novo código de uso único e invalida o anterior. A tela exibe os protocolos de atendimento. O destinatário usa sua conta e seu autenticador. A identidade do segundo aprovador e as referências de nomeação dependem da decisão institucional D01.
 
 `people` contém apenas referência fictícia e nome. `classroom_person_links` registra o vínculo demonstrativo de turma. Os exemplos da T07 em `guardian_links` trazem o poder básico de acompanhar. A T09 acrescenta a conferência fictícia e os poderes por finalidade. A ficha completa é prevista na T11. [Representação familiar](T09-REPRESENTACAO.md).
 

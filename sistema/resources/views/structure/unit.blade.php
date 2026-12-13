@@ -4,6 +4,9 @@
 @php($unitQuery = ['region' => $region->id, 'unit' => $unit->id])
 
 @section('structure-actions')
+    @if($canOpenWaitlist)
+        <x-ui.button :href="route('waitlist.index', $unitQuery)" icon="list">Lista de espera</x-ui.button>
+    @endif
     <x-ui.button :href="route('structure.units', ['region' => $region->id])" variant="secondary" icon="arrow-left">Voltar aos núcleos</x-ui.button>
 @endsection
 

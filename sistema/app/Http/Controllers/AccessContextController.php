@@ -58,7 +58,12 @@ final class AccessContextController extends Controller
             return redirect()->route(EvaluationEnvironment::examplesEnabled() ? 'access.demo' : 'accounts.login');
         }
 
-        return view('access.contexts', $this->viewData('Escolher contexto') + ['contexts' => $access->contexts($request->user())]);
+        $user = $request->user();
+
+        return view('access.contexts', $this->viewData('Escolher contexto') + [
+            'contexts' => $access->contexts($user),
+            'pendingLeadership' => $access->hasPendingLeadership($user),
+        ]);
     }
 
     public function start(Request $request, AccessControl $access): RedirectResponse

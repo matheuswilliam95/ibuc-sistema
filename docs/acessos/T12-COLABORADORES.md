@@ -37,3 +37,19 @@ Para repetir os testes, execute `pwsh -NoProfile -File ./sistema/scripts/local-p
 A caixa entrega somente mensagens fictícias. A autoridade de nomeação, a escolha sobre coexistência em substituições reais e o canal de e-mail do piloto seguem para decisão institucional. A próxima entrega é a **T13**, com auditoria e ensaio de restauração. [Matriz de acesso e proposta D01](../governanca/matriz-de-acesso.md).
 
 O quadro de responsáveis usa este fluxo para enviar convites individuais nos cadastros em casal e para várias funções da mesma pessoa. A aprovação da composição é feita pelo quadro após a conferência de todos os integrantes. [Responsáveis do núcleo](../organizacao/RESPONSAVEIS-DO-NUCLEO.md#avaliar-o-quadro).
+
+## Entrega assistida no quadro do núcleo
+
+Para nomeações autorizadas em homologação, **Nova designação** permite informar o e-mail individual. Em **Ver designação**, o protocolo do convite aparece junto ao integrante. A custódia emite o código no terminal privado e envia ao e-mail conferido, junto do código do núcleo.
+
+~~~text
+php artisan ibuc:entregar-codigo staff PROTOCOLO_DO_CONVITE
+~~~
+
+O destinatário é encaminhado para **Aceitar convite de colaborador**. Uma conta nova recebe também um código de confirmação de e-mail. Para emitir a confirmação, a custódia informa o mesmo endereço no comando abaixo. O destinatário abre **Confirmar e-mail** e usa o código recebido.
+
+~~~text
+php artisan ibuc:entregar-codigo verify
+~~~
+
+Com a conta verificada, a direção confere e aprova a designação. Para Diretoria, **Aprovar também as permissões operacionais da função** libera **Direção local** no núcleo após o segundo fator e o início da vigência. Cada integrante de uma designação em casal recebe seus próprios códigos. [Fluxo da segunda conta e da Direção regional](T07-CONTROLE-DE-ACESSO.md#habilitar-a-segunda-conta-e-nomear-a-direção-regional).

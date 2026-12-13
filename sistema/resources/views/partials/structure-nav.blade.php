@@ -38,6 +38,7 @@
     @if($canViewOrganization)
     @foreach([
         'organization' => ['structure.index', 'Organização', 'grid'],
+        'regions' => ['structure.regions', 'Regionais', 'building'],
         'units' => ['structure.units', 'Núcleos', 'building'],
         'classrooms' => ['structure.classrooms', 'Turmas', 'users'],
         'offerings' => ['structure.offerings', 'Ofertas', 'calendar'],

@@ -9,6 +9,8 @@ Em [Organização](http://127.0.0.1:8001/estrutura), escolha a regional e a áre
 | Tela | Endereço local | Finalidade |
 |---|---|---|
 | Organização | `/estrutura` | Acessos às áreas e quantidades de registros da regional |
+| Regionais | `/estrutura/regionais` | Regionais acessíveis no contexto ativo e acesso à página de cada uma |
+| Página da regional | `/estrutura/regionais/{region}` | Código, fuso horário e acessos à direção, às atribuições e às áreas da organização |
 | Núcleos | `/estrutura/nucleos` | Unidades da regional, com acesso à página de cada núcleo |
 | Página do núcleo | `/estrutura/nucleos/{unit}` | Dados do cadastro e acessos a responsáveis, turmas e ofertas |
 | Turmas | `/estrutura/turmas` | Busca por nome e filtro por núcleo, sem formulário de criação |
@@ -20,6 +22,8 @@ Em [Organização](http://127.0.0.1:8001/estrutura), escolha a regional e a áre
 Nas telas de formulário, o título, as ações e os painéis ocupam a mesma coluna, com largura máxima de 850 px. A seção **Vínculos do cadastro** reúne a regional e as escolhas aplicáveis ao item, como a edição de um módulo ou a oferta e o nível de uma turma. A criação de regional começa pelos dados da própria regional.
 
 Os links mantêm a regional selecionada. O menu destaca a seção atual; “Nova turma” abre somente seu formulário. Cancelar retorna aos filtros de origem; salvar leva à listagem da área correspondente. Links antigos com `?form=...`, busca ou núcleo são encaminhados para a nova página adequada.
+
+Em **Regionais**, use **Abrir regional** no cartão. A página mantém a regional selecionada ao abrir núcleos, turmas, ofertas ou currículo. O quadro **Direção e atribuições** reúne as ações permitidas pelo contexto. [Nomeação e conferência da Direção regional](../acessos/T07-CONTROLE-DE-ACESSO.md#habilitar-a-segunda-conta-e-nomear-a-direção-regional).
 
 Em **Núcleos**, o seletor em verde-lima identifica a regional. Use **Abrir núcleo** no cartão para ver código, regional e fuso horário da regional. **Ver responsáveis** abre o quadro quando o contexto atual autoriza sua consulta. Os atalhos **Ver turmas** e **Ver ofertas** mantêm o núcleo e a regional selecionados. Quando a regional está sem núcleos, a ilustração apresenta o cadastro e a ação **Novo núcleo** aparece para quem tem permissão. O formulário explica como preencher nome e código, sinaliza duplicidade no próprio campo e retorna à lista da regional ao salvar ou cancelar.
 

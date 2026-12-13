@@ -6,6 +6,7 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
+use App\Models\AccessAssignment;
 use App\Models\AccountLink;
 use App\Models\LocalUnit;
 use App\Models\RegistrationRequest;
@@ -119,6 +120,8 @@ final class AccountLinks
 
     public function issue(LinkPurpose $purpose, string $recipient, array $references): AccountLink
     {
+        $demo = str_ends_with($recipient, '@example.invalid');
+        abort_unless($demo || $this->supportsAssistedDelivery($purpose), 404);
         $token = bin2hex(random_bytes(32));
         $link = AccountLink::create($references + [
             'purpose' => $purpose,
@@ -126,10 +129,31 @@ final class AccountLinks
             'digest' => hash('sha256', $token),
             'expires_at' => now()->addMinutes($purpose->minutes()),
         ]);
-        $this->mailbox->deliver($link, $token);
-        $this->mailbox->discardUnavailable();
+        if ($demo) {
+            $this->mailbox->deliver($link, $token);
+            $this->mailbox->discardUnavailable();
+        }
 
         return $link;
+    }
+
+    public function issueAssistedCode(LinkPurpose $purpose, string $recipient, ?int $id): string
+    {
+        abort_unless(app()->runningInConsole() && $this->supportsAssistedDelivery($purpose), 403);
+        abort_if(str_ends_with($recipient, '@example.invalid') || ($purpose !== LinkPurpose::Verification && $id === null), 422);
+
+        return DB::transaction(function () use ($purpose, $recipient, $id) {
+            $link = AccountLink::available()->where('purpose', $purpose)->where('recipient', $recipient)
+                ->when($id, fn (Builder $query) => $query->whereKey($id))->latest('id')->lockForUpdate()->firstOrFail();
+            if ($purpose === LinkPurpose::LeadershipInvitation) {
+                abort_unless(AccessAssignment::where('leadership_link_id', $link->id)->where('status', 'pending')->exists(), 404);
+            }
+            $token = bin2hex(random_bytes(32));
+            $link->update(['digest' => hash('sha256', $token), 'assisted_issued_at' => now()]);
+            AuditTrail::record(AuditAction::AssistedCodeIssued, null, $link->id, $link->localUnit);
+
+            return $token;
+        }, 3);
     }
 
     private function replace(LinkPurpose $purpose, User $user): void
@@ -144,7 +168,8 @@ final class AccountLinks
 
     public function find(LinkPurpose $purpose, #[\SensitiveParameter] string $token): Builder
     {
-        return AccountLink::available()->where('purpose', $purpose)->where('digest', hash('sha256', $token));
+        return AccountLink::available()->where('purpose', $purpose)->where('digest', hash('sha256', $token))
+            ->where(fn (Builder $link) => $link->whereNotNull('assisted_issued_at')->orWhere('recipient', 'like', '%@example.invalid'));
     }
 
     private function useForAccount(LinkPurpose $purpose, #[\SensitiveParameter] string $token, callable $action): void
@@ -173,5 +198,10 @@ final class AccountLinks
     private function unavailable(): ValidationException
     {
         return ValidationException::withMessages(['link_token' => self::UNAVAILABLE]);
+    }
+
+    private function supportsAssistedDelivery(LinkPurpose $purpose): bool
+    {
+        return in_array($purpose, [LinkPurpose::LeadershipInvitation, LinkPurpose::StaffInvitation, LinkPurpose::Verification], true);
     }
 }

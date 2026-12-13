@@ -50,7 +50,7 @@
                             :value="old('members.'.$position.'.name')" :error="$errors->first('members.'.$position.'.name')" maxlength="120" />
                         <x-ui.input :name="'members['.$position.'][email]'" :id="'members-'.$position.'-email'" label="E-mail do convite" type="email"
                             :value="old('members.'.$position.'.email')" :error="$errors->first('members.'.$position.'.email')" maxlength="254"
-                            hint="Use um endereço fictício terminado em @example.invalid." />
+                            hint="A equipe de custódia entrega o código individual ao endereço informado." />
                     </div>
                 </fieldset>
             </article>

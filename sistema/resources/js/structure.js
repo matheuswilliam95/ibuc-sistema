@@ -1,8 +1,26 @@
-import { all, one, initDialogs, initPasswordToggles } from './ui';
+import { all, one, initDialogs, initPasswordToggles, notify } from './ui';
 import { initMunicipalityPicker } from './municipality-picker';
+import { initWaitlistForm } from './waitlist-form';
 
 initDialogs();
 initPasswordToggles();
+const waitlistForm = one('[data-waitlist-form]');
+if (waitlistForm) initWaitlistForm(waitlistForm);
+all('[data-copy-field]').forEach((button) => {
+    const field = document.getElementById(button.dataset.copyField);
+    if (!field) return;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(field.value);
+            notify('Link copiado.');
+        } catch {
+            field.focus();
+            field.select();
+            notify('O link foi selecionado. Copie o endereço para compartilhar.');
+        }
+    });
+});
 const municipalityPicker = one('[data-municipality-picker]');
 if (municipalityPicker) initMunicipalityPicker(municipalityPicker);
 all('a[href^="#"]').forEach((link) => link.addEventListener('click', () => {

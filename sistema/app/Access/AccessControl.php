@@ -222,10 +222,25 @@ final class AccessControl
             $assignments->where(fn (Builder $professional) => $professional
                 ->whereHas('staffInvitation', fn (Builder $invite) => $invite
                     ->whereHas('link', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at')))
+                ->orWhereHas('leadershipLink', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at'))
                 ->orWhereHas('responsibilityMember', fn (Builder $member) => $member->where('user_id', $account->id)));
         }
 
         return $assignments;
+    }
+
+    public function requiresProfessionalMfa(User $account): bool
+    {
+        return $this->professionalAssignments($account)->inEffect()->exists() || $this->hasPendingLeadership($account);
+    }
+
+    public function hasPendingLeadership(User $account): bool
+    {
+        return $this->professionalAssignments($account)->where('status', 'pending')
+            ->whereIn('role', ['global_admin', 'regional_director'])
+            ->whereHas('leadershipLink', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at'))
+            ->where(fn (Builder $appointment) => $appointment->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->exists();
     }
 
     private function familyLinks(User $account): Builder

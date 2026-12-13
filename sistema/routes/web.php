@@ -29,6 +29,7 @@ if (EvaluationEnvironment::enabled()) {
     require __DIR__.'/accounts.php';
     require __DIR__.'/representation.php';
     require __DIR__.'/enrollment.php';
+    require __DIR__.'/waitlist.php';
     require __DIR__.'/library.php';
     require __DIR__.'/announcements.php';
     require __DIR__.'/topics.php';
@@ -48,10 +49,25 @@ if (EvaluationEnvironment::enabled()) {
         Route::get('/minha-familia', [CommunityHomeController::class, 'family'])->name('home.family');
         Route::get('/meu-trabalho', [CommunityHomeController::class, 'work'])->name('home.work');
         Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');
+        Route::get('/acessos/atribuicoes/{kind}/nova', [AssignmentsController::class, 'create'])
+            ->whereIn('kind', ['segunda-conta', 'direcao-regional'])->name('access.leadership.create');
+        Route::post('/acessos/atribuicoes/{kind}/nova', [AssignmentsController::class, 'store'])
+            ->whereIn('kind', ['segunda-conta', 'direcao-regional'])->middleware('throttle:accounts.links')->name('access.leadership.store');
+        Route::get('/acessos/atribuicoes/{assignment}/conferir', [AssignmentsController::class, 'review'])
+            ->whereNumber('assignment')->name('access.leadership.review');
+        Route::post('/acessos/atribuicoes/{assignment}/aprovar', [AssignmentsController::class, 'approve'])
+            ->whereNumber('assignment')->middleware('throttle:accounts.links')->name('access.leadership.approve');
+        Route::post('/acessos/atribuicoes/{assignment}/novo-convite', [AssignmentsController::class, 'renew'])
+            ->whereNumber('assignment')->middleware('throttle:accounts.links')->name('access.leadership.renew');
         Route::post('/acessos/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revoke'])->whereNumber('assignment')->name('access.revoke');
         Route::get('/estrutura/turmas/{classroom}/alunos', [ProtectedPeopleController::class, 'roster'])->whereNumber('classroom')->name('access.roster');
         Route::get('/familia/dependente', [ProtectedPeopleController::class, 'family'])->name('access.family');
         Route::get('/estrutura', [StructureController::class, 'index'])->name('structure.index');
+        Route::get('/estrutura/regionais', [StructureController::class, 'regions'])->name('structure.regions');
+        Route::get('/estrutura/regionais/{region}', [StructureController::class, 'showRegion'])->whereNumber('region')->name('structure.regions.show');
+        Route::get('/estrutura/regionais/{region}/atribuicoes', [AssignmentsController::class, 'regional'])->whereNumber('region')->name('access.assignments.regional');
+        Route::post('/estrutura/regionais/{region}/atribuicoes/{assignment}/revogar', [AssignmentsController::class, 'revokeRegional'])
+            ->whereNumber(['region', 'assignment'])->name('access.revoke.regional');
         Route::get('/estrutura/nucleos', [StructureController::class, 'units'])->name('structure.units');
         Route::get('/estrutura/nucleos/{unit}', [StructureController::class, 'showUnit'])->whereNumber('unit')->name('structure.units.show');
         Route::get('/estrutura/turmas', [StructureController::class, 'classrooms'])->name('structure.classrooms');

@@ -1,6 +1,7 @@
 @extends('layouts.structure', ['focusRegionalSelection' => true])
 @section('structure-description', 'Escolha a área que deseja consultar ou organizar nesta regional.')
 @section('structure-actions')
+<x-ui.button :href="route('structure.regions', ['region' => $region?->id])" icon="arrow-right">Ver regionais</x-ui.button>
 @can('create', [\App\Models\Region::class, $currentContext, 'region', $region])
 <x-ui.button :href="route('structure.create', ['type' => 'region', 'region' => $region?->id])" variant="secondary" icon="building">Nova regional</x-ui.button>
 @endcan

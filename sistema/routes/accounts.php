@@ -17,6 +17,7 @@ Route::prefix('conta')->name('accounts.')->middleware([EnsureStructureDemo::clas
     Route::post('/entrar', [AccountLoginController::class, 'authenticate'])->middleware('throttle:accounts.login')->name('authenticate');
     Route::get('/convite', [AccountLinkController::class, 'invitation'])->name('invitation');
     Route::get('/convite-equipe', [AccountLinkController::class, 'staffInvitation'])->name('staff-invitation');
+    Route::get('/convite-direcao', [AccountLinkController::class, 'leadershipInvitation'])->name('leadership-invitation');
     Route::get('/verificar', [AccountLinkController::class, 'verification'])->name('verification');
     Route::get('/recuperar', [AccountLinkController::class, 'forgot'])->name('forgot');
     Route::get('/redefinir', [AccountLinkController::class, 'resetForm'])->name('reset');
@@ -24,6 +25,7 @@ Route::prefix('conta')->name('accounts.')->middleware([EnsureStructureDemo::clas
     Route::middleware('throttle:accounts.links')->group(function () {
         Route::post('/convite', [AccountLinkController::class, 'accept'])->name('accept');
         Route::post('/convite-equipe', [AccountLinkController::class, 'acceptStaff'])->name('accept-staff');
+        Route::post('/convite-direcao', [AccountLinkController::class, 'acceptLeadership'])->name('accept-leadership');
         Route::post('/verificar', [AccountLinkController::class, 'verify'])->name('verify');
         Route::post('/recuperar', [AccountLinkController::class, 'sendReset'])->name('send-reset');
         Route::post('/redefinir', [AccountLinkController::class, 'reset'])->name('reset-password');

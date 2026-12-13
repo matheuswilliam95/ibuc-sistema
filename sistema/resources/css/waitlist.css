@@ -1,0 +1,349 @@
+.waitlist-page {
+    background: radial-gradient(ellipse at top right, var(--color-level-2-soft), transparent 40rem),
+        linear-gradient(155deg, var(--color-primary-soft), var(--color-canvas) 36rem);
+}
+
+.waitlist-topbar {
+    justify-content: center;
+    padding-block: var(--space-2);
+}
+
+.waitlist-topbar .account-brand {
+    font-size: var(--font-size-label);
+}
+
+.waitlist-topbar .account-brand img {
+    width: 64px;
+    flex: none;
+}
+
+.waitlist-shell {
+    display: grid;
+    align-self: start;
+    gap: var(--space-5);
+    width: min(100% - 2 * var(--space-4), 880px);
+    margin: var(--space-6) auto var(--space-12);
+}
+
+.waitlist-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    overflow: hidden;
+    padding: 0;
+    border-radius: var(--radius-xl);
+    background: linear-gradient(120deg, var(--color-level-2-soft), var(--color-surface) 68%);
+}
+
+.waitlist-hero-copy {
+    display: grid;
+    align-content: center;
+    gap: var(--space-3);
+    padding: clamp(var(--space-5), 4vw, var(--space-10));
+}
+
+.waitlist-hero h1 {
+    font-size: clamp(30px, 4.5vw, 42px);
+    line-height: 1.1;
+    letter-spacing: -.04em;
+}
+
+.waitlist-location {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-primary);
+    font-size: var(--font-size-label);
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.waitlist-hero-visual {
+    position: relative;
+    min-height: 228px;
+    background: var(--color-primary-soft);
+}
+
+.waitlist-hero-visual img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 39%;
+}
+
+.waitlist-form, .waitlist-fields, .waitlist-field-grid, .waitlist-extras, .waitlist-disclosure-body {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-4);
+}
+
+.waitlist-form {
+    gap: var(--space-5);
+}
+
+.waitlist-card {
+    --waitlist-section-background: var(--color-primary-soft);
+    --waitlist-section-padding: clamp(var(--space-4), 3vw, var(--space-6));
+    padding: 0;
+    border-radius: var(--radius-xl);
+}
+
+.waitlist-card--guardian {
+    --waitlist-section-background: var(--color-level-4-soft);
+}
+
+.waitlist-card--child {
+    --waitlist-section-background: var(--color-level-2-soft);
+}
+
+.waitlist-card-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--waitlist-section-padding);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
+    background: var(--waitlist-section-background);
+}
+
+.waitlist-section-art {
+    --waitlist-art-size: clamp(64px, 14vw, 80px);
+    width: var(--waitlist-art-size);
+    height: var(--waitlist-art-size);
+    flex: none;
+    object-fit: contain;
+}
+
+.waitlist-card-heading h2 {
+    font-size: var(--font-size-lg);
+    line-height: 1.25;
+}
+
+.waitlist-card-heading p {
+    margin-top: var(--space-1);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+.waitlist-fields {
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--waitlist-section-padding);
+    border: 0;
+}
+
+.waitlist-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.waitlist-fields .field__label {
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+
+.waitlist-fields .textarea {
+    min-height: 78px;
+}
+
+.waitlist-extras {
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+
+.waitlist-extras > p {
+    font-size: var(--font-size-sm);
+}
+
+.waitlist-disclosure {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-canvas);
+}
+
+.waitlist-disclosure > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border-radius: inherit;
+    cursor: pointer;
+    list-style: none;
+    color: var(--color-ink);
+    font-size: var(--font-size-label);
+    font-weight: 700;
+}
+
+.waitlist-disclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.waitlist-disclosure > summary:hover {
+    background: var(--color-level-2-soft);
+}
+
+.waitlist-disclosure > summary .icon {
+    color: var(--color-level-2);
+}
+
+.waitlist-disclosure small {
+    margin-inline-start: var(--space-1);
+    color: var(--color-muted);
+    font-size: var(--font-size-caption);
+    font-weight: 500;
+}
+
+.waitlist-disclosure[open] .waitlist-chevron {
+    transform: rotate(180deg);
+}
+
+.waitlist-disclosure-body {
+    padding: var(--space-3);
+    border-top: 1px solid var(--color-border);
+}
+
+.waitlist-form .representation-choice {
+    align-items: flex-start;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+}
+
+.waitlist-form .representation-choice input {
+    margin: 2px 0 0;
+}
+
+.waitlist-form .waitlist-required-consent {
+    border-inline-start: var(--space-1) solid var(--color-primary);
+    background: var(--color-surface-subtle);
+}
+
+.waitlist-consent-copy {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.waitlist-consent-copy strong {
+    color: var(--color-ink);
+}
+
+.waitlist-form [data-waitlist-state='valid'] {
+    --waitlist-field-background: var(--color-primary-soft);
+    --waitlist-field-border: var(--color-primary);
+}
+
+.waitlist-form [data-waitlist-state='optional'] {
+    --waitlist-field-background: var(--color-level-2-soft);
+    --waitlist-field-border: var(--color-level-2);
+}
+
+.waitlist-form [data-waitlist-state='error'] {
+    --waitlist-field-background: var(--color-danger-soft);
+    --waitlist-field-border: var(--color-danger);
+}
+
+.waitlist-form .field[data-waitlist-state] .input,
+.waitlist-form .representation-choice[data-waitlist-state] {
+    background: var(--waitlist-field-background);
+    border-color: var(--waitlist-field-border);
+}
+
+.waitlist-form .input[aria-invalid='true'],
+.waitlist-form .representation-choice:has(input[aria-invalid='true']) {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+}
+
+.waitlist-form [data-waitlist-state='valid'] [data-waitlist-choice='female'] {
+    --waitlist-field-background: #fce7f1;
+}
+
+.waitlist-form [data-waitlist-state='valid'] [data-waitlist-choice='male'] {
+    --waitlist-field-background: var(--color-level-4-soft);
+}
+
+.waitlist-error-list {
+    padding-inline-start: var(--space-5);
+    margin-block: var(--space-2) 0;
+}
+
+.waitlist-error-list a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.waitlist-error-notice[data-waitlist-floating] {
+    position: fixed;
+    z-index: 40;
+    inset-block-start: max(var(--space-4), env(safe-area-inset-top));
+    inset-inline-end: var(--space-4);
+    width: min(440px, 100% - 2 * var(--space-4));
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-float);
+}
+
+.waitlist-error-notice[data-waitlist-floating] .alert {
+    max-height: min(16rem, 38vh);
+    max-height: min(16rem, 38dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-inline-end: var(--space-12);
+}
+
+.waitlist-error-dismiss {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    color: var(--color-danger);
+}
+
+.waitlist-privacy-contact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-level-4-soft);
+}
+
+.waitlist-privacy-contact > .icon {
+    margin-top: 3px;
+    color: var(--color-info);
+}
+
+.waitlist-privacy a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+.waitlist-privacy > .button {
+    justify-self: start;
+}
+
+@media (max-width: 600px) {
+    .waitlist-shell {
+        margin-top: var(--space-4);
+    }
+
+    .waitlist-hero, .waitlist-field-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .waitlist-hero-visual {
+        min-height: 0;
+        height: clamp(124px, 36vw, 174px);
+    }
+
+    .waitlist-card-heading {
+        align-items: flex-start;
+    }
+
+    .waitlist-privacy > .button {
+        justify-self: stretch;
+    }
+}

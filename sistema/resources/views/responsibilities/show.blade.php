@@ -40,6 +40,9 @@
                     @endif
                 </div>
                 @if($canManage && $state === 'pending' && !$member->user_id && $member->invitation)
+                    @unless(str_ends_with($member->invitation->link->recipient, '@example.invalid'))
+                        <p>Convite {{ $member->invitation->link->id }} para entrega pela custódia.</p>
+                    @endunless
                     <form method="POST" action="{{ route('responsibilities.resend', $recordRoute + ['position' => $member->position]) }}">
                         @csrf
                         <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">

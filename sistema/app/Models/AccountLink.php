@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AccountLink extends Model
 {
-    protected $fillable = ['purpose', 'digest', 'recipient', 'user_id', 'local_unit_id', 'issued_by', 'expires_at', 'consumed_at', 'revoked_at'];
+    protected $fillable = ['purpose', 'digest', 'recipient', 'user_id', 'local_unit_id', 'issued_by', 'expires_at', 'consumed_at', 'revoked_at', 'assisted_issued_at'];
 
     protected $hidden = ['digest'];
 
@@ -21,6 +21,7 @@ class AccountLink extends Model
             'expires_at' => 'immutable_datetime',
             'consumed_at' => 'immutable_datetime',
             'revoked_at' => 'immutable_datetime',
+            'assisted_issued_at' => 'immutable_datetime',
         ];
     }
 

@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "test": "node --test tests/js/journeys.test.js tests/js/pwa.test.js tests/js/municipality-picker.test.js",
+        "test": "node --test tests/js/journeys.test.js tests/js/pwa.test.js tests/js/municipality-picker.test.js tests/js/waitlist-form.test.js",
         "build": "vite build",
         "dev": "vite"
     },
