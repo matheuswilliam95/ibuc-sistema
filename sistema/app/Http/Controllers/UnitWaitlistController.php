@@ -7,6 +7,7 @@ use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Models\LocalUnit;
 use App\Models\UnitWaitlist;
+use App\Models\UnitWaitlistEntry;
 use App\Waitlist\UnitWaitlists;
 use App\Waitlist\WaitlistAccess;
 use Illuminate\Http\RedirectResponse;
@@ -22,18 +23,44 @@ final class UnitWaitlistController extends Controller
         private readonly UnitWaitlists $waitlists,
     ) {}
 
-    public function index(Request $request, int $unit): View
+    public function index(Request $request, int $unit): View|RedirectResponse
     {
         $data = $this->data($request, $unit, 'Lista de espera do núcleo');
-        $list = $data['list'];
-        $entries = null;
-        if ($data['permissions']['read'] && $list->exists) {
-            AuditTrail::record(AuditAction::WaitlistViewed, $request->user()->id, $list->id, $data['unit'], $data['currentContext']);
-            $entries = $list->entries()->unexpired()->oldest('created_at')->orderBy('id')->simplePaginate(20)
-                ->appends(['region' => $data['region']->id]);
+        if (! $data['permissions']['manage']) {
+            return redirect()->route('waitlist.queue', $data['listRoute']);
         }
 
-        return view('waitlist.index', $data + compact('entries'));
+        return view('waitlist.index', $data);
+    }
+
+    public function queue(Request $request, int $unit): View
+    {
+        $data = $this->data($request, $unit, 'Fila de espera');
+        $list = $data['list'];
+        $entries = null;
+        $total = $contacted = 0;
+        $filter = $data['listRoute']['situacao'] ?? null;
+        if ($list->exists) {
+            $active = $list->entries()->unexpired()->toBase();
+            $counts = (clone $active)->selectRaw('count(*) as total, count(contacted_at) as contacted')->first();
+            $total = (int) $counts->total;
+            $contacted = (int) $counts->contacted;
+
+            if ($data['permissions']['read']) {
+                AuditTrail::record(AuditAction::WaitlistViewed, $request->user()->id, $list->id, $data['unit'], $data['currentContext']);
+                $ranked = $active->select('unit_waitlist_entries.*')->selectRaw('row_number() over (order by created_at, id) as queue_position');
+                $query = UnitWaitlistEntry::query()->fromSub($ranked, 'unit_waitlist_entries');
+                match ($filter) {
+                    'aguardando' => $query->whereNull('contacted_at'),
+                    'contato' => $query->whereNotNull('contacted_at'),
+                    default => null,
+                };
+                $entries = $query->orderBy('queue_position')->simplePaginate(20)
+                    ->appends(Arr::only($data['listRoute'], ['region', 'situacao']));
+            }
+        }
+
+        return view('waitlist.queue', $data + compact('entries', 'total', 'contacted', 'filter'));
     }
 
     public function edit(Request $request, int $unit): View
@@ -93,7 +120,18 @@ final class UnitWaitlistController extends Controller
         $data = $this->data($request, $unit, 'Lista de espera do núcleo', 'read');
         $this->waitlists->remove($request->user(), $data['currentContext'], $data['unit'], $entry);
 
-        return $this->back($data, 'Solicitação retirada da lista.');
+        return redirect()->route('waitlist.queue', $data['listRoute'])->with('status', 'Solicitação retirada da lista.');
+    }
+
+    public function updateContact(Request $request, int $unit, int $entry): RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Fila de espera', 'read');
+        $request->validate(['contacted' => ['required', 'boolean']]);
+        $contacted = $request->boolean('contacted');
+        $this->waitlists->updateContact($request->user(), $data['currentContext'], $data['unit'], $entry, $contacted);
+
+        return redirect()->route('waitlist.queue', $data['listRoute'])
+            ->with('status', $contacted ? 'Contato registrado.' : 'Solicitação voltou a aguardar contato.');
     }
 
     public function withdrawConsent(Request $request, int $unit, int $entry, string $purpose): RedirectResponse
@@ -109,7 +147,11 @@ final class UnitWaitlistController extends Controller
     {
         $actor = $request->user();
         $context = $this->contexts->current($actor);
-        $filters = $request->validate(['region' => ['nullable', 'integer', 'min:1'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $filters = $request->validate([
+            'region' => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'situacao' => ['nullable', 'in:aguardando,contato'],
+        ]);
         $unit = $this->contexts->query($actor, $context, LocalUnit::class)->with('region')->findOrFail($id);
         abort_if(isset($filters['region']) && (int) $filters['region'] !== $unit->region_id, 404);
         $permissions = $this->access->permissions($actor, $context, $unit);
@@ -121,7 +163,7 @@ final class UnitWaitlistController extends Controller
         return [
             'structurePageTitle' => $title, 'pageKey' => 'units', 'unit' => $unit, 'region' => $unit->region, 'regions' => collect(),
             'currentContext' => $context, 'contextLabel' => $this->contexts->label($actor, $context),
-            'unitRoute' => $unitRoute, 'listRoute' => $unitRoute + Arr::only($filters, ['page']),
+            'unitRoute' => $unitRoute, 'listRoute' => $unitRoute + Arr::only($filters, ['page', 'situacao']),
             'permissions' => $permissions, 'list' => $list,
         ];
     }

@@ -325,6 +325,48 @@
     justify-self: start;
 }
 
+.waitlist-queue-heading {
+    flex-wrap: wrap;
+}
+
+.waitlist-queue-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.waitlist-queue-metrics > div {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-subtle);
+}
+
+.waitlist-queue-metrics dd {
+    color: var(--color-ink);
+    font-size: var(--font-size-heading);
+    font-weight: 750;
+}
+
+.waitlist-queue-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 18rem) auto;
+    justify-content: start;
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.waitlist-queue-records {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.waitlist-queue-record h3 {
+    font-size: var(--font-size-lg);
+}
+
+.waitlist-queue-record .button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+
 @media (max-width: 600px) {
     .waitlist-shell {
         margin-top: var(--space-4);
@@ -345,5 +387,24 @@
 
     .waitlist-privacy > .button {
         justify-self: stretch;
+    }
+
+    .waitlist-queue-filter, .waitlist-queue-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .waitlist-queue-filter {
+        justify-content: stretch;
+    }
+
+    .waitlist-queue-metrics > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+    }
+
+    .waitlist-queue-record .structure-record-details {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

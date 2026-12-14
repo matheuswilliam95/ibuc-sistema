@@ -2,7 +2,7 @@
 @section('structure-description', $unit->name.' · '.$region->name)
 
 @section('structure-actions')
-    <x-ui.button :href="route('waitlist.index', $listRoute)" variant="secondary" icon="arrow-left">Voltar à lista de espera</x-ui.button>
+    <x-ui.button :href="route('waitlist.queue', $listRoute)" variant="secondary" icon="arrow-left">Voltar à fila</x-ui.button>
 @endsection
 
 @section('structure-content')
@@ -21,6 +21,7 @@
             <div><dt>E-mail</dt><dd>{{ $details['guardian_email'] ?? 'Não informado' }}</dd></div>
             <div><dt>Endereço residencial</dt><dd>{{ $details['address'] ?? 'Não informado' }}</dd></div>
             <div><dt>Recebida em</dt><dd>{{ $entry->created_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
+            <div><dt>Contato com a família</dt><dd>{{ $entry->contacted_at?->setTimezone($region->timezone)->format('d/m/Y H:i') ?? 'Aguardando contato' }}</dd></div>
             <div><dt>Prazo de guarda até</dt><dd>{{ $entry->expires_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
         </dl>
     </section>

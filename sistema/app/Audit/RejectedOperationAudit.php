@@ -86,6 +86,7 @@ final class RejectedOperationAudit
             'waitlist.settings.update' => AuditAction::WaitlistConfigured,
             'waitlist.pause' => AuditAction::WaitlistPaused,
             'waitlist.entries.show' => AuditAction::WaitlistEntryViewed,
+            'waitlist.entries.contact' => AuditAction::WaitlistEntryContactUpdated,
             'waitlist.entries.consent.withdraw' => AuditAction::WaitlistConsentWithdrawn,
             'waitlist.entries.remove' => AuditAction::WaitlistEntryRemoved,
             'access.person', 'profiles.students.show', 'profiles.students.edit' => AuditAction::StudentProfileViewed,

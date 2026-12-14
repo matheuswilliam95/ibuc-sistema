@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Waitlist\UnitWaitlists;
 use Database\Seeders\StructureDemoSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\PostgresTestCase;
 
 final class UnitWaitlistTest extends PostgresTestCase
@@ -214,12 +215,15 @@ final class UnitWaitlistTest extends PostgresTestCase
         $entry = $list->entries()->sole();
         $scope = ['unit' => $this->unit->id, 'region' => $this->unit->region_id];
         $index = route('waitlist.index', $scope);
+        $queue = route('waitlist.queue', $scope);
         $remove = route('waitlist.entries.remove', ['entry' => $entry->id] + $scope);
         $show = route('waitlist.entries.show', ['entry' => $entry->id] + $scope);
         $this->getJson($index)->assertUnauthorized();
+        $this->getJson($queue)->assertUnauthorized();
 
         $this->enter('global_admin');
-        $this->get($index)->assertOk()->assertDontSee('Criança de Ensaio');
+        $this->get($index)->assertOk()->assertSee($queue)->assertDontSee('Criança de Ensaio');
+        $this->get($queue)->assertOk()->assertSee('Total na fila')->assertDontSee('Criança de Ensaio');
         $this->get($show)->assertForbidden();
         $this->delete($remove)->assertForbidden();
         $this->enter('local_director', $this->unit);
@@ -227,9 +231,11 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->get($show)->assertForbidden();
         $this->enter('secretary', $this->otherUnit);
         $this->get($index)->assertNotFound();
+        $this->get($queue)->assertNotFound();
         $this->get($show)->assertNotFound();
         $this->enter('secretary', $this->unit);
-        $this->get($index)->assertOk()->assertSee('Criança de Ensaio')->assertSee('Responsável de Ensaio')->assertDontSee('Copiar link');
+        $this->get($index)->assertRedirect($queue);
+        $this->get($queue)->assertOk()->assertSee('Criança de Ensaio')->assertSee('Responsável de Ensaio')->assertDontSee('Copiar link');
         $details = $entry->details;
         unset($details['guardian_additional_phone'], $details['address'], $details['child_sex']);
         $details['notice']['text_version'] = 1;
@@ -239,13 +245,57 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->get($show)->assertOk()->assertSee('Outro');
         $this->get(route('waitlist.settings.edit', $scope))->assertForbidden();
 
-        $this->delete($remove)->assertRedirect($index);
+        $this->delete($remove)->assertRedirect($queue);
         $this->assertDatabaseMissing('unit_waitlist_entries', ['id' => $entry->id]);
         $this->post($public, $this->fields())->assertStatus(303);
         $this->travel(91)->days();
         $this->assertSame(0, $list->entries()->unexpired()->count());
         $this->artisan('model:prune', ['--model' => [UnitWaitlistEntry::class]])->assertSuccessful();
         $this->assertSame(0, $list->entries()->count());
+    }
+
+    public function test_the_secretary_can_filter_and_register_contact_without_changing_the_queue_order(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->post($public, $this->fields())->assertStatus(303);
+        $this->travel(1)->seconds();
+        $this->post($public, array_replace($this->fields(), ['child_name' => 'Outra inscrição de Ensaio']))->assertStatus(303);
+        $second = $list->entries()->latest('created_at')->firstOrFail();
+        $scope = ['unit' => $this->unit->id, 'region' => $this->unit->region_id];
+        $queue = route('waitlist.queue', $scope);
+        $contactedScope = $scope + ['situacao' => 'contato'];
+        $filtered = route('waitlist.queue', $contactedScope);
+        $contact = route('waitlist.entries.contact', ['entry' => $second->id] + $contactedScope);
+
+        $this->enter('local_director', $this->unit);
+        $this->get($queue)->assertOk()->assertDontSee('Outra inscrição de Ensaio')->assertDontSee('Registrar contato');
+        $this->patch($contact, ['contacted' => '1'])->assertForbidden();
+        $this->enter('secretary', $this->otherUnit);
+        $this->patch($contact, ['contacted' => '1'])->assertNotFound();
+
+        $this->enter('secretary', $this->unit);
+        $this->get($queue)->assertOk()->assertSeeInOrder(['Criança de Ensaio', 'Posição 1', 'Outra inscrição de Ensaio', 'Posição 2']);
+        $this->patch($contact, ['contacted' => '1'])->assertRedirect($filtered);
+        $this->get($filtered)->assertOk()->assertSee('Outra inscrição de Ensaio')->assertSee('Posição 2')
+            ->assertSee('Marcar como pendente')->assertDontSee('Criança de Ensaio');
+        $this->get(route('waitlist.queue', $scope + ['situacao' => 'aguardando']))->assertOk()
+            ->assertSee('Criança de Ensaio')->assertDontSee('Outra inscrição de Ensaio');
+        $this->get(route('waitlist.entries.show', ['entry' => $second->id] + $contactedScope))->assertOk()->assertSee($filtered);
+
+        $recorded = $second->fresh();
+        $this->assertTrue($recorded->contacted_at->equalTo(now()));
+        $this->assertTrue($recorded->created_at->equalTo($second->created_at));
+        $this->assertTrue($recorded->expires_at->equalTo($second->expires_at));
+        $this->travel(5)->minutes();
+        $this->patch($contact, ['contacted' => '1'])->assertRedirect($filtered);
+        $this->assertTrue($second->fresh()->contacted_at->equalTo($recorded->contacted_at));
+        $this->assertSame(1, DB::table('audit_events')->where('action', AuditAction::WaitlistEntryContactUpdated->value)
+            ->where('resource_id', $second->id)->where('result', 'succeeded')->count());
+
+        $this->patch($contact, ['contacted' => '0'])->assertRedirect($filtered);
+        $this->assertNull($second->fresh()->contacted_at);
+        $this->get($queue)->assertOk()->assertSeeInOrder(['Criança de Ensaio', 'Posição 1', 'Outra inscrição de Ensaio', 'Posição 2']);
     }
 
     public function test_the_secretary_can_view_sensitive_details_and_honor_only_one_revocation(): void
@@ -263,7 +313,7 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->enter('local_director', $this->unit);
         $this->delete($withdraw)->assertForbidden();
         $this->enter('secretary', $this->unit);
-        $this->get(route('waitlist.index', $scope))->assertOk()->assertSee($show)->assertDontSee('Cuidado de Ensaio')->assertDontSee('Denominação de Ensaio');
+        $this->get(route('waitlist.queue', $scope))->assertOk()->assertSee($show)->assertDontSee('Cuidado de Ensaio')->assertDontSee('Denominação de Ensaio');
         $this->get($show)->assertOk()->assertSee('Cuidado de Ensaio')->assertSee('Denominação de Ensaio');
         $this->assertDatabaseHas('audit_events', ['action' => AuditAction::WaitlistEntryViewed->value, 'resource_id' => $entry->id]);
         $this->delete($withdraw)->assertRedirect($show);

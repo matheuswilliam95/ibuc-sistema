@@ -7,6 +7,7 @@ use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Models\LocalUnit;
 use App\Models\UnitWaitlist;
+use App\Models\UnitWaitlistEntry;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -100,11 +101,22 @@ final class UnitWaitlists
     {
         DB::transaction(function () use ($actor, $context, $unit, $entryId): void {
             abort_unless($this->access->permissions($actor, $context, $unit)['read'], 403);
-            $list = UnitWaitlist::where('local_unit_id', $unit->id)->firstOrFail();
-            $entry = $list->entries()->unexpired()->lockForUpdate()->findOrFail($entryId);
+            $entry = $this->lockedEntry($unit, $entryId);
             $entry->delete();
             AuditTrail::record(AuditAction::WaitlistEntryRemoved, $actor->id, $entry->id, $unit, $context);
         });
+    }
+
+    public function updateContact(User $actor, AccessContext $context, LocalUnit $unit, int $entryId, bool $contacted): void
+    {
+        DB::transaction(function () use ($actor, $context, $unit, $entryId, $contacted): void {
+            abort_unless($this->access->permissions($actor, $context, $unit)['read'], 403);
+            $entry = $this->lockedEntry($unit, $entryId);
+            if (($entry->contacted_at !== null) !== $contacted) {
+                $entry->update(['contacted_at' => $contacted ? now() : null]);
+                AuditTrail::record(AuditAction::WaitlistEntryContactUpdated, $actor->id, $entry->id, $unit, $context);
+            }
+        }, 3);
     }
 
     public function withdrawConsent(User $actor, AccessContext $context, LocalUnit $unit, int $entryId, string $purpose): void
@@ -116,8 +128,7 @@ final class UnitWaitlists
 
         DB::transaction(function () use ($actor, $context, $unit, $entryId, $key): void {
             abort_unless($this->access->permissions($actor, $context, $unit)['read'], 403);
-            $list = UnitWaitlist::where('local_unit_id', $unit->id)->firstOrFail();
-            $entry = $list->entries()->unexpired()->lockForUpdate()->findOrFail($entryId);
+            $entry = $this->lockedEntry($unit, $entryId);
             $details = $entry->details;
             if (isset($details[$key])) {
                 unset($details[$key]);
@@ -125,5 +136,12 @@ final class UnitWaitlists
                 AuditTrail::record(AuditAction::WaitlistConsentWithdrawn, $actor->id, $entry->id, $unit, $context);
             }
         }, 3);
+    }
+
+    private function lockedEntry(LocalUnit $unit, int $entryId): UnitWaitlistEntry
+    {
+        $list = UnitWaitlist::where('local_unit_id', $unit->id)->firstOrFail();
+
+        return $list->entries()->unexpired()->lockForUpdate()->findOrFail($entryId);
     }
 }

@@ -16,13 +16,16 @@ class UnitWaitlistEntry extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['deduplication_key', 'details', 'created_at', 'expires_at'];
+    protected $fillable = ['deduplication_key', 'details', 'created_at', 'expires_at', 'contacted_at'];
 
     protected $hidden = ['deduplication_key', 'details'];
 
     protected function casts(): array
     {
-        return ['details' => 'encrypted:array', 'created_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime'];
+        return [
+            'details' => 'encrypted:array', 'created_at' => 'immutable_datetime',
+            'expires_at' => 'immutable_datetime', 'contacted_at' => 'immutable_datetime',
+        ];
     }
 
     public function scopeUnexpired(Builder $query): Builder
