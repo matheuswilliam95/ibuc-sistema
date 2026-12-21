@@ -23,7 +23,7 @@ final class StaffInvitationsController extends Controller
     {
         $data = $this->data($request, 'Convites de colaboradores');
         $invitations = $this->staff->inScope($request->user(), $data['currentContext'])
-            ->with(['link.localUnit', 'assignment.user:id,name,email_verified_at', 'classroom:id,name'])->latest('id')->simplePaginate(20)->withQueryString();
+            ->with(['link.localUnit', 'assignment.user:id,name,email_verified_at,pilot_provisioned_by', 'classroom:id,name'])->latest('id')->simplePaginate(20)->withQueryString();
 
         return view('staff.index', $data + compact('invitations'));
     }
@@ -69,7 +69,7 @@ final class StaffInvitationsController extends Controller
     {
         $data = $this->data($request, 'Aprovar atribuição');
         $record = $this->staff->inScope($request->user(), $data['currentContext'])->whereNotNull('assignment_id')
-            ->with(['link.localUnit', 'assignment.user:id,name,email_verified_at', 'replaces.user:id,name', 'classroom:id,name'])->findOrFail($invitation);
+            ->with(['link.localUnit', 'assignment.user:id,name,email_verified_at,pilot_provisioned_by', 'replaces.user:id,name', 'classroom:id,name'])->findOrFail($invitation);
 
         return view('staff.review', $data + compact('record'));
     }

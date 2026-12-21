@@ -42,6 +42,9 @@
     <footer class="account-footer">
         <span>Instituto Bíblico Único Caminho</span>
         @if(session()->has(\App\Accounts\AccountSession::KEY))
+            @if(auth()->user()?->isPilotProvisioned() && !request()->routeIs('accounts.credentials'))
+                <x-ui.button :href="route('accounts.credentials')" variant="ghost" size="sm" icon="user">Minha conta</x-ui.button>
+            @endif
             <form method="POST" action="{{ route('access.logout') }}">
                 @csrf
                 <x-ui.button type="submit" variant="ghost" size="sm">Sair da conta</x-ui.button>

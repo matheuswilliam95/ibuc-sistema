@@ -116,7 +116,7 @@ final class CalendarAccess
         return AccessAssignment::inEffect()->where('local_unit_id', $unit->id)->where('scope', 'unit')->where('role', 'local_director')
             ->whereHas('user', fn (Builder $user) => $user->where('is_active', true)->where(fn (Builder $account) => $account
                 ->whereIn('demo_code', array_keys(DemoAccounts::NAMES))
-                ->orWhere(fn (Builder $native) => $native->whereNull('demo_code')->whereNotNull('email_verified_at'))))
+                ->orWhere(fn (Builder $native) => $native->whereNull('demo_code')->withAccessEmail())))
             ->with('user:id,name')->orderBy('id');
     }
 

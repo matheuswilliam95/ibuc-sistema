@@ -6,6 +6,7 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Access\DemoAccounts;
 use App\Accounts\AccountSession;
+use App\Accounts\HomologationAccess;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Models\AccessAssignment;
@@ -16,6 +17,7 @@ use App\Support\EvaluationEnvironment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -114,10 +116,16 @@ final class AccessContextController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         $accountLogin = config('accounts.demo_enabled') && $request->session()->has(AccountSession::KEY);
+        $accountGate = app(HomologationAccess::class)->grantedByAccount($request);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route(! $accountLogin && EvaluationEnvironment::examplesEnabled() ? 'access.demo' : 'accounts.login');
+        $response = redirect()->route(! $accountLogin && EvaluationEnvironment::examplesEnabled() ? 'access.demo' : 'accounts.login');
+        if ($accountGate) {
+            $response->withCookie(Cookie::forget(HomologationAccess::COOKIE, '/'));
+        }
+
+        return $response;
     }
 }

@@ -6,11 +6,8 @@ use App\Accounts\AccountInput;
 use App\Accounts\AccountSession;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -29,11 +26,7 @@ final class AccountLoginController extends Controller
     {
         $request->merge(['email' => AccountInput::email($request->input('email'))]);
         $data = $request->validate(['email' => AccountInput::loginEmailRules(), 'password' => ['required', 'string', 'max:72']]);
-        $user = (new Timebox)->call(function () use ($data) {
-            $candidate = User::where('email', $data['email'])->whereNull('demo_code')->where('is_active', true)->first();
-
-            return $candidate && strlen($data['password']) <= 72 && Hash::check($data['password'], $candidate->password) ? $candidate : null;
-        }, 300_000);
+        $user = $this->session->authenticate($data['email'], $data['password']);
         if (! $user) {
             throw ValidationException::withMessages(['email' => 'Confira o e-mail e a senha.']);
         }

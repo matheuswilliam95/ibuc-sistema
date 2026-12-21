@@ -24,13 +24,24 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Se a porta 8001 estiv
 
 ![Formulário de convite no celular](convite-t08-mobile.jpg)
 
+## Cadastro direto de contas durante o piloto
+
+A direção pode cadastrar acessos de teste em **Atribuições → Cadastrar conta do piloto** ou pelo menu **Contas do piloto**. Informe o nome, um e-mail individual, a senha inicial, a função e o local de atuação. O sistema aceita endereços em formato de e-mail sem confirmação nesta etapa. A Administração global pode cadastrar os contextos regionais e locais. A Direção regional e a Direção local atuam de acordo com seus respectivos escopos.
+
+- As atribuições profissionais cadastradas diretamente ficam vigentes desde o cadastro. **Adicionar contexto** permite acumular funções na mesma conta, com a opção de revogar cada atribuição separadamente. A função **Administração global** do piloto fica disponível à administração global já confirmada e a nomeação institucional de uma conta aprovadora mantém seu fluxo próprio.
+- Para **Equipe do núcleo**, escolha a conta cadastrada no quadro de responsáveis e confirme a designação correspondente. A conta **Responsável familiar** abre o pedido de vínculo no núcleo indicado, que segue a conferência de representação da T09.
+- A pessoa pode usar suas credenciais individuais na [entrada da homologação](https://ibuc.vitrineshow.com/homologacao/entrar). Os contextos profissionais exigem configuração e uso do autenticador.
+- Em **Minha conta**, o usuário pode trocar a senha e solicitar a confirmação de outro e-mail. O novo endereço passa a ser usado na entrada após a confirmação por código. A custódia usa o canal assistido de confirmação enquanto o envio transacional estiver pendente.
+
+O sistema registra a origem da conta e das atribuições do piloto, mantém o e-mail marcado como provisório até sua confirmação e registra as operações na auditoria. O cadastro direto é condicionado ao ambiente de avaliação e à opção `IBUC_ACCOUNTS_DIRECT_PILOT`. Ao configurar essa opção como `false`, os acessos ainda provisórios passam a exigir confirmação de e-mail. As contas que já concluíram a confirmação continuam utilizando seus contextos vigentes.
+
 ## Regras aplicadas
 
 | Operação | Regra |
 |---|---|
 | Emissão e destino | A direção regional, a direção local e a secretaria podem emitir convites no seu escopo vigente após a autenticação. O convite guarda o e-mail, o núcleo e quem o emitiu. O código do núcleo confere o destino registrado e pode se repetir em regionais diferentes. |
 | Convite | Validade de 48 horas e consumo por POST. Reemitir para a mesma combinação de núcleo e e-mail substitui o convite disponível. A operação registra conta e pedido em uma transação. Um e-mail já existente recebe a mesma resposta e conserva sua conta. |
-| Confirmação de contato | Código de e-mail de uma hora e uso único. A confirmação habilita a consulta do próprio pedido e a solicitação de vínculo da T09. |
+| Confirmação de contato | Código de e-mail de uma hora e uso único. A confirmação habilita a consulta do próprio pedido e a solicitação de vínculo da T09. O cadastro direto do piloto concede acesso provisório quando a opção correspondente está habilitada. |
 | Recuperação de senha | Código de 30 minutos e uso único. A tela exibe a mesma resposta para endereços elegíveis e desconhecidos. A nova senha encerra as sessões anteriores e preserva o autenticador e os códigos disponíveis. |
 | MFA | Qualquer atribuição profissional vigente exige o segundo fator antes da escolha de contexto. Após a ativação, a conta continua exigindo MFA nos próximos acessos. O autenticador usa TOTP de seis dígitos. O sistema mostra oito códigos de recuperação, cada um com um uso. |
 | Pedido pendente | A conta autenticada e com e-mail confirmado pode abrir a situação do próprio pedido. A autorização no servidor bloqueia turmas, listas nominais e administração até que o vínculo aplicável seja conferido. |

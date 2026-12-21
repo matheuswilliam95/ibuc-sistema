@@ -41,7 +41,7 @@ final class RegistrationAccess
     {
         abort_unless(config('calendar.delegated_registration_enabled'), 403);
         $account = User::whereKey($actor->id)->where('is_active', true)->whereNull('demo_code')
-            ->whereNotNull('email_verified_at')->whereNotNull('person_id')
+            ->withAccessEmail()->whereNotNull('person_id')
             ->when(DB::transactionLevel() > 0, fn (Builder $query) => $query->sharedLock())->first();
         abort_unless($account, 403);
         $grant = EventRegistrationDelegation::inEffect()->where('public_id', $key)

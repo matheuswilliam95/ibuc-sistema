@@ -141,7 +141,7 @@ final class AudienceResolver
     public function activeAccounts(Builder $query): Builder
     {
         return $query->where('is_active', true)->where(fn (Builder $account) => $account
-            ->where(fn (Builder $native) => $native->whereNull('demo_code')->whereNotNull('email_verified_at'))
+            ->where(fn (Builder $native) => $native->whereNull('demo_code')->withAccessEmail())
             ->orWhereIn('demo_code', array_keys(DemoAccounts::NAMES)));
     }
 

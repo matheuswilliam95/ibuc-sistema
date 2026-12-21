@@ -30,7 +30,7 @@ final class StaffInvitations
     public function source(User $actor, AccessContext $context): AccessAssignment
     {
         $source = $this->access->resolve($actor, $context);
-        abort_unless($actor->demo_code === null && $actor->hasVerifiedEmail() && $source instanceof AccessAssignment
+        abort_unless($actor->demo_code === null && $actor->hasAccessEmail() && $source instanceof AccessAssignment
             && in_array('staff-invitations.manage', RoleCatalog::permissions($source->role), true), 403);
 
         return $source;
@@ -116,7 +116,7 @@ final class StaffInvitations
             $account = User::where('email', $link->recipient)->lockForUpdate()->first();
             if ($account) {
                 if (! $signedIn || $signedIn->id !== $account->id || $signedIn->auth_version !== $account->auth_version
-                    || $account->demo_code !== null || ! $account->is_active || ! $account->hasVerifiedEmail()) {
+                    || $account->demo_code !== null || ! $account->is_active || ! $account->hasAccessEmail()) {
                     throw $this->unavailable();
                 }
             } else {
@@ -168,8 +168,8 @@ final class StaffInvitations
     {
         $account = User::whereKey($target->user_id)->sharedLock()->firstOrFail();
         $placement = $target->only(['role', 'scope', 'region_id', 'local_unit_id', 'classroom_id']);
-        abort_unless($actor->demo_code === null && $actor->hasVerifiedEmail() && $account->is_active && $account->demo_code === null, 403);
-        if (! $account->hasVerifiedEmail() || $account->email !== $invite->link->recipient || $invite->link->consumed_at === null) {
+        abort_unless($actor->demo_code === null && $actor->hasAccessEmail() && $account->is_active && $account->demo_code === null, 403);
+        if (! $account->hasAccessEmail() || (! $account->isPilotProvisioned() && $account->email !== $invite->link->recipient) || $invite->link->consumed_at === null) {
             throw ValidationException::withMessages(['reference' => 'O colaborador precisa aceitar o convite e confirmar o e-mail.']);
         }
         if ($target->ends_at && $target->ends_at <= now()) {

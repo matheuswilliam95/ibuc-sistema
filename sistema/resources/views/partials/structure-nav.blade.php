@@ -69,6 +69,9 @@
     @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'assignments.manage'))
     <a href="{{ route('access.assignments', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'assignments']) @if($pageKey === 'assignments') aria-current="page" @endif><x-ui.icon name="lock" /><span>Atribuições</span></a>
     @endif
+    @if(auth()->user() && app(\App\Accounts\PilotAccounts::class)->canManage(auth()->user(), $currentContext))
+        <a href="{{ route('accounts.pilot.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'pilot-accounts']) @if($pageKey === 'pilot-accounts') aria-current="page" @endif><x-ui.icon name="users" /><span>Contas do piloto</span></a>
+    @endif
     @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'invitations.manage'))
         <a href="{{ route('accounts.invitations', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'invitations']) @if($pageKey === 'invitations') aria-current="page" @endif>
             <x-ui.icon name="mail" /><span>Convites</span>
@@ -103,6 +106,9 @@
         </a>
     @endif
     @if(auth()->check())
+    @if(auth()->user()->isPilotProvisioned())
+        <a href="{{ route('accounts.credentials') }}" class="nav-link"><x-ui.icon name="user" /><span>Minha conta</span></a>
+    @endif
     <a href="{{ route('access.contexts') }}" @class(['nav-link', 'is-active' => $pageKey === 'contexts']) @if($pageKey === 'contexts') aria-current="page" @endif><x-ui.icon name="users" /><span>Trocar contexto</span></a>
     @endif
     @if($showExamples)

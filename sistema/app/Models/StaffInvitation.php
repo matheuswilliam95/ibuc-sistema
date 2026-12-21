@@ -60,7 +60,7 @@ class StaffInvitation extends Model
             $this->assignment?->status === 'revoked' => 'Atribuição revogada',
             $this->ends_at !== null && $this->ends_at <= now() => 'Período encerrado',
             $this->assignment?->status === 'active' => $this->starts_at > now() ? 'Programado' : 'Vigente',
-            $this->assignment !== null => $this->assignment->user->hasVerifiedEmail() ? 'Aguardando aprovação' : 'Aguardando confirmação de e-mail',
+            $this->assignment !== null => $this->assignment->user->hasAccessEmail() ? 'Aguardando aprovação' : 'Aguardando confirmação de e-mail',
             $this->link->expires_at <= now() => 'Convite vencido',
             $this->link->assisted_issued_at === null && ! str_ends_with($this->link->recipient, '@example.invalid') => 'Aguardando entrega do convite',
             default => 'Aguardando aceite',

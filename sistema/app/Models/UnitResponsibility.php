@@ -68,7 +68,7 @@ class UnitResponsibility extends Model
         return $query->whereRaw('(select count(*) from unit_responsibility_members
             where unit_responsibility_id = unit_responsibilities.id) = unit_responsibilities.member_count')
             ->whereDoesntHave('members', fn (Builder $member) => $member->whereDoesntHave('user',
-                fn (Builder $user) => $user->where('is_active', true)->whereNotNull('email_verified_at')));
+                fn (Builder $user) => $user->where('is_active', true)->withAccessEmail()));
     }
 
     public function scopeInEffect(Builder $query): Builder

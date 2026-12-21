@@ -2,6 +2,10 @@
 @section('structure-description', $globalAssignments ? 'Vínculos de Administração global.' : 'Vínculos que este contexto pode administrar em '.$region->name.'.')
 
 @section('structure-actions')
+    @if(app(\App\Accounts\PilotAccounts::class)->canManage(auth()->user(), $currentContext))
+        <x-ui.button :href="route('accounts.pilot.create', ['region' => $region?->id])" icon="plus">Cadastrar conta do piloto</x-ui.button>
+        <x-ui.button :href="route('accounts.pilot.index', ['region' => $region?->id])" variant="secondary" icon="users">Ver contas do piloto</x-ui.button>
+    @endif
     @if($canRegisterApprover)
         <x-ui.button :href="route('access.leadership.create', ['kind' => 'segunda-conta', 'region' => $region?->id])" icon="users">Cadastrar segunda conta aprovadora</x-ui.button>
     @endif
@@ -19,7 +23,10 @@
     @forelse($assignments as $assignment)
     <article class="panel structure-record"><h2>{{ $assignment->user->name }}</h2><p>{{ \App\Access\RoleCatalog::LABELS[$assignment->role] }} · {{ implode(' · ', array_filter([$assignment->region?->name, $assignment->localUnit?->name, $assignment->classroom?->name])) ?: 'Estrutura global' }}</p>
         <p>Estado: {{ match(true) { $assignment->status === 'revoked' => 'Revogada', $assignment->status === 'pending' => 'Pendente de aprovação', $assignment->ends_at && $assignment->ends_at <= now() => 'Vencida', $assignment->starts_at > now() => 'Programada', default => 'Vigente' } }}. Início: {{ $assignment->starts_at->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }}. Fim: {{ $assignment->ends_at?->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') ?? 'Sem término definido' }}.</p>
-        @if($canManageLeadership && ($assignment->initial_approver || $assignment->role === 'regional_director'))
+        @if($assignment->pilot_grant)
+            <div><x-ui.badge tone="info">Atribuição do piloto</x-ui.badge></div>
+        @endif
+        @if($canManageLeadership && !$assignment->pilot_grant && ($assignment->initial_approver || $assignment->role === 'regional_director'))
             <div class="structure-record-actions">
                 <x-ui.button :href="route('access.leadership.review', ['assignment' => $assignment->id, 'region' => $assignment->region_id ?? $region?->id])"
                     variant="secondary" size="sm" icon="arrow-right">Conferir nomeação</x-ui.button>

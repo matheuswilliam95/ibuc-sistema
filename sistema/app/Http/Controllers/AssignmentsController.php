@@ -99,6 +99,7 @@ final class AssignmentsController extends Controller
         $actor = $request->user();
         abort_unless($this->leadership->canManage($actor, $data['currentContext']), 403);
         $appointment = $this->manager->manageable($actor, $data['currentContext'])
+            ->where('pilot_grant', false)
             ->where(fn ($query) => $query->where('initial_approver', true)->orWhere('role', 'regional_director'))
             ->with(['user', 'region', 'leadershipLink'])->findOrFail($assignment);
         if ($appointment->region_id !== null) {

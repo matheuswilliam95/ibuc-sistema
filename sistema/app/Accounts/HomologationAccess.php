@@ -2,6 +2,8 @@
 
 namespace App\Accounts;
 
+use App\Http\Middleware\EnsureStructureDemo;
+use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -27,37 +29,73 @@ final class HomologationAccess
             return null;
         }
 
-        $expiresAt = now()->addHours(8);
-        $value = Crypt::encryptString(json_encode([
+        return $this->cookie([
             'username' => $username,
-            'expires_at' => $expiresAt->timestamp,
             'credential' => hash('sha256', $hash),
-        ], JSON_THROW_ON_ERROR));
+        ]);
+    }
 
-        return new Cookie(self::COOKIE, $value, $expiresAt, '/', null, true, true, false, Cookie::SAMESITE_LAX);
+    public function grantAccount(User $account): Cookie
+    {
+        abort_unless(config('accounts.demo_enabled') && $account->isPilotProvisioned() && $account->is_active, 403);
+
+        return $this->cookie([
+            'account_id' => $account->id,
+            'credential' => hash('sha256', $account->password),
+        ]);
     }
 
     public function allows(Request $request): bool
     {
-        $value = $request->cookie(self::COOKIE);
-        if (! is_string($value)) {
+        $payload = $this->payload($request);
+        if (! $payload) {
             return false;
         }
 
+        if (is_int($payload['account_id'] ?? null) && config('accounts.demo_enabled')) {
+            app(EnsureStructureDemo::class)->assertDedicatedDatabase();
+            $account = User::whereKey($payload['account_id'])->whereNull('demo_code')->whereNotNull('pilot_provisioned_by')
+                ->where('is_active', true)->first();
+
+            return $account !== null && hash_equals(hash('sha256', $account->password), $payload['credential']);
+        }
+
+        $hash = is_string($payload['username'] ?? null) ? $this->passwordHash($payload['username']) : null;
+
+        return $hash !== null && hash_equals(hash('sha256', $hash), $payload['credential']);
+    }
+
+    public function grantedByAccount(Request $request): bool
+    {
+        return is_int($this->payload($request)['account_id'] ?? null);
+    }
+
+    private function payload(Request $request): ?array
+    {
+        $value = $request->cookie(self::COOKIE);
+        if (! is_string($value)) {
+            return null;
+        }
         try {
             $payload = json_decode(Crypt::decryptString($value), true, flags: JSON_THROW_ON_ERROR);
         } catch (DecryptException|JsonException) {
-            return false;
+            return null;
         }
 
-        if (! is_string($payload['username'] ?? null) || ! is_string($payload['credential'] ?? null)
+        if (! is_array($payload) || ! is_string($payload['credential'] ?? null)
             || ! is_int($payload['expires_at'] ?? null) || $payload['expires_at'] <= now()->timestamp) {
-            return false;
+            return null;
         }
 
-        $hash = $this->passwordHash($payload['username']);
+        return $payload;
+    }
 
-        return $hash !== null && hash_equals(hash('sha256', $hash), $payload['credential']);
+    private function cookie(array $payload): Cookie
+    {
+        $expiresAt = now()->addHours(8);
+        $value = Crypt::encryptString(json_encode($payload + ['expires_at' => $expiresAt->timestamp], JSON_THROW_ON_ERROR));
+
+        return new Cookie(self::COOKIE, $value, $expiresAt, '/', null, true, true, false, Cookie::SAMESITE_LAX);
     }
 
     private function passwordHash(string $username): ?string

@@ -13,12 +13,12 @@ class AccessAssignment extends Model
 
     protected $dateFormat = 'Y-m-d H:i:sP';
 
-    protected $fillable = ['user_id', 'role', 'scope', 'region_id', 'local_unit_id', 'classroom_id', 'starts_at', 'ends_at', 'is_substitute', 'status', 'requested_by', 'approved_by', 'approved_at', 'revoked_by', 'revoked_at', 'reason', 'decision_reference', 'request_key', 'request_fingerprint', 'unit_responsibility_member_id', 'leadership_link_id', 'initial_approver'];
+    protected $fillable = ['user_id', 'role', 'scope', 'region_id', 'local_unit_id', 'classroom_id', 'starts_at', 'ends_at', 'is_substitute', 'status', 'requested_by', 'approved_by', 'approved_at', 'revoked_by', 'revoked_at', 'reason', 'decision_reference', 'request_key', 'request_fingerprint', 'unit_responsibility_member_id', 'leadership_link_id', 'initial_approver', 'pilot_grant'];
 
     protected function casts(): array
     {
         return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'is_substitute' => 'boolean',
-            'representation_designated_at' => 'immutable_datetime', 'initial_approver' => 'boolean'];
+            'representation_designated_at' => 'immutable_datetime', 'initial_approver' => 'boolean', 'pilot_grant' => 'boolean'];
     }
 
     public function scopeInEffect(Builder $query): Builder

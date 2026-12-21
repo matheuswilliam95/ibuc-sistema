@@ -20,7 +20,7 @@ final class EnrollmentAccess
     public function family(User $actor, AccessContext $context): GuardianLink
     {
         $binding = $this->access->resolve($actor, $context);
-        abort_unless($actor->demo_code === null && $actor->hasVerifiedEmail() && $binding instanceof GuardianLink
+        abort_unless($actor->demo_code === null && $actor->hasAccessEmail() && $binding instanceof GuardianLink
             && $binding->allows(FamilyPower::Enroll), 403);
 
         return $binding;
@@ -29,7 +29,7 @@ final class EnrollmentAccess
     public function secretary(User $actor, AccessContext $context): AccessAssignment
     {
         $binding = $this->access->resolve($actor, $context);
-        abort_unless($actor->demo_code === null && $actor->hasVerifiedEmail() && $binding instanceof AccessAssignment
+        abort_unless($actor->demo_code === null && $actor->hasAccessEmail() && $binding instanceof AccessAssignment
             && $binding->scope === 'unit' && $this->access->permits($actor, $context, 'enrollments.manage'), 403);
 
         return $binding;

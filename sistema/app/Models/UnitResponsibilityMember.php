@@ -33,7 +33,7 @@ class UnitResponsibilityMember extends Model
 
     public function ready(): bool
     {
-        return $this->user?->is_active === true && $this->user->hasVerifiedEmail();
+        return $this->user?->is_active === true && $this->user->hasAccessEmail();
     }
 
     public function displayName(): string

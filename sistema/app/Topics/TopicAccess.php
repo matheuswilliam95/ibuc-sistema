@@ -58,7 +58,7 @@ final class TopicAccess
     public function familyStillEligible(TopicConversation $conversation, ClassroomTopic $topic): bool
     {
         $family = $conversation->familyUser()->firstOrFail();
-        if (! $family->hasVerifiedEmail() && ! isset(DemoAccounts::NAMES[$family->demo_code])) {
+        if (! $family->hasAccessEmail() && ! isset(DemoAccounts::NAMES[$family->demo_code])) {
             return false;
         }
 

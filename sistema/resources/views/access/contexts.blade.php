@@ -1,6 +1,12 @@
 @extends('layouts.structure')
 @section('structure-description', 'Escolha uma função ou um dependente. Os acessos de cada contexto permanecem separados.')
 @section('structure-actions')
+@if(auth()->user()->isPilotProvisioned())
+    <x-ui.button :href="route('accounts.credentials')" variant="secondary" icon="user">Minha conta</x-ui.button>
+    @if(auth()->user()->registrationRequest()->exists())
+        <x-ui.button :href="route('accounts.request')" variant="secondary" icon="users">Meu pedido familiar</x-ui.button>
+    @endif
+@endif
 <form method="POST" action="{{ route('access.logout') }}">@csrf<x-ui.button type="submit" variant="secondary" icon="lock">Sair da conta</x-ui.button></form>
 @endsection
 @section('structure-content')

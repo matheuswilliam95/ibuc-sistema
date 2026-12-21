@@ -31,7 +31,7 @@ final class LeadershipAppointments
 
         return config('accounts.demo_enabled') && $actor->demo_code === null && $actor->hasVerifiedEmail()
             && $actor->mfa_confirmed_at !== null
-            && $source instanceof AccessAssignment && $source->role === 'global_admin';
+            && $source instanceof AccessAssignment && $source->role === 'global_admin' && ! $source->pilot_grant;
     }
 
     public function canRegisterInitialApprover(User $actor): bool
@@ -189,7 +189,7 @@ final class LeadershipAppointments
 
     private function globalApprovers(): Builder
     {
-        return AccessAssignment::inEffect()->where('role', 'global_admin')->whereHas('user', fn (Builder $user) => $user
+        return AccessAssignment::inEffect()->where('role', 'global_admin')->where('pilot_grant', false)->whereHas('user', fn (Builder $user) => $user
             ->where('is_active', true)->whereNull('demo_code')->whereNotNull('email_verified_at')->whereNotNull('mfa_confirmed_at'));
     }
 
@@ -215,7 +215,8 @@ final class LeadershipAppointments
         $account = User::whereKey($appointment->user_id)->sharedLock()->firstOrFail();
         $link = $appointment->leadershipLink;
         if (! $account->is_active || $account->demo_code !== null || ! $account->hasVerifiedEmail() || $account->mfa_confirmed_at === null
-            || ($link && ($link->consumed_at === null || $link->recipient !== $account->email))) {
+            || ($link && ($link->consumed_at === null || $link->user_id !== $account->id
+                || (! $account->isPilotProvisioned() && $link->recipient !== $account->email)))) {
             throw ValidationException::withMessages(['reference' => 'A conta indicada precisa confirmar o e-mail e configurar o segundo fator.']);
         }
 

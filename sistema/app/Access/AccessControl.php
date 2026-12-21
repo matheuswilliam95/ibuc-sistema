@@ -33,7 +33,8 @@ final class AccessControl
             $accountQuery->sharedLock();
         }
         $account = $accountQuery->first();
-        abort_unless($account && ($account->demo_code === null || EvaluationEnvironment::examplesEnabled()), 403);
+        abort_unless($account && ($account->demo_code === null || EvaluationEnvironment::examplesEnabled())
+            && (! $account->isPilotProvisioned() || $account->hasAccessEmail()), 403);
         if ($context->kind === 'assignment') {
             $query = $this->professionalAssignments($account)->inEffect()->whereKey($context->id);
         } else {
@@ -70,7 +71,7 @@ final class AccessControl
             return $power !== null && $binding->allows($power);
         }
         if ($ability === 'representation.verify') {
-            return $user->demo_code === null && $user->hasVerifiedEmail() && $binding->role === 'secretary'
+            return $user->demo_code === null && $user->hasAccessEmail() && $binding->role === 'secretary'
                 && $binding->representation_designated_at !== null && $binding->representation_designated_at <= now();
         }
 
@@ -221,9 +222,15 @@ final class AccessControl
         if ($account->registrationRequest()->exists()) {
             $assignments->where(fn (Builder $professional) => $professional
                 ->whereHas('staffInvitation', fn (Builder $invite) => $invite
-                    ->whereHas('link', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at')))
-                ->orWhereHas('leadershipLink', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at'))
-                ->orWhereHas('responsibilityMember', fn (Builder $member) => $member->where('user_id', $account->id)));
+                    ->whereHas('link', fn (Builder $link) => $link
+                        ->when(! $account->isPilotProvisioned(), fn (Builder $original) => $original->where('recipient', $account->email))
+                        ->whereNotNull('consumed_at')))
+                ->orWhereHas('leadershipLink', fn (Builder $link) => $link
+                    ->where('user_id', $account->id)
+                    ->when(! $account->isPilotProvisioned(), fn (Builder $original) => $original->where('recipient', $account->email))
+                    ->whereNotNull('consumed_at'))
+                ->orWhereHas('responsibilityMember', fn (Builder $member) => $member->where('user_id', $account->id))
+                ->orWhere('pilot_grant', true));
         }
 
         return $assignments;
@@ -238,7 +245,9 @@ final class AccessControl
     {
         return $this->professionalAssignments($account)->where('status', 'pending')
             ->whereIn('role', ['global_admin', 'regional_director'])
-            ->whereHas('leadershipLink', fn (Builder $link) => $link->where('recipient', $account->email)->whereNotNull('consumed_at'))
+            ->whereHas('leadershipLink', fn (Builder $link) => $link->where('user_id', $account->id)
+                ->when(! $account->isPilotProvisioned(), fn (Builder $original) => $original->where('recipient', $account->email))
+                ->whereNotNull('consumed_at'))
             ->where(fn (Builder $appointment) => $appointment->whereNull('ends_at')->orWhere('ends_at', '>', now()))
             ->exists();
     }

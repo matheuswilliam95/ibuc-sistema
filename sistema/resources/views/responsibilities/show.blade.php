@@ -34,7 +34,7 @@
                 <div>
                     <strong>{{ $member->displayName() }}</strong>
                     @if($state === 'pending')
-                        <p>{{ $member->invitation?->statusLabel() ?? ($member->ready() ? 'Conta verificada' : 'Aguardando confirmação de e-mail') }}</p>
+                        <p>{{ $member->invitation?->statusLabel() ?? ($member->ready() ? ($member->user->hasVerifiedEmail() ? 'Conta verificada' : 'Conta do piloto') : 'Aguardando confirmação de e-mail') }}</p>
                     @elseif($state === 'interrupted' && !$member->ready())
                         <p>Conta indisponível</p>
                     @endif

@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\AccountCredentialsController;
 use App\Http\Controllers\AccountLinkController;
 use App\Http\Controllers\AccountLoginController;
 use App\Http\Controllers\AccountMailboxController;
 use App\Http\Controllers\AccountMfaController;
 use App\Http\Controllers\InvitationsController;
+use App\Http\Controllers\PilotAccountsController;
 use App\Http\Middleware\EnsureAccountDemo;
 use App\Http\Middleware\EnsureCommunityAccount;
 use App\Http\Middleware\EnsureStructureDemo;
@@ -35,6 +37,11 @@ Route::prefix('conta')->name('accounts.')->middleware([EnsureStructureDemo::clas
 
     Route::middleware(RequireAccountLogin::class)->group(function () {
         Route::get('/', [AccountLoginController::class, 'home'])->name('home');
+        Route::get('/minha-conta', [AccountCredentialsController::class, 'show'])->name('credentials');
+        Route::post('/minha-conta/senha', [AccountCredentialsController::class, 'password'])
+            ->middleware('throttle:accounts.links')->name('credentials.password');
+        Route::post('/minha-conta/email', [AccountCredentialsController::class, 'email'])
+            ->middleware('throttle:accounts.links')->name('credentials.email');
         Route::get('/pedido', [AccountLoginController::class, 'pending'])->name('request');
         Route::get('/confirmacao', [AccountLinkController::class, 'notice'])->name('verification.notice');
         Route::post('/confirmacao', [AccountLinkController::class, 'resend'])->middleware('throttle:accounts.links')->name('verification.resend');
@@ -52,6 +59,16 @@ Route::prefix('conta')->name('accounts.')->middleware([EnsureStructureDemo::clas
 
     Route::middleware([RequireAccountLogin::class, EnsureCommunityAccount::class, RequireAccessContext::class])->group(function () {
         require __DIR__.'/staff.php';
+        Route::prefix('piloto')->name('pilot.')->group(function (): void {
+            Route::get('/', [PilotAccountsController::class, 'index'])->name('index');
+            Route::get('/nova', [PilotAccountsController::class, 'create'])->name('create');
+            Route::post('/', [PilotAccountsController::class, 'store'])->middleware('throttle:accounts.links')->name('store');
+            Route::get('/{account}/contextos/novo', [PilotAccountsController::class, 'contextForm'])->whereNumber('account')->name('contexts.create');
+            Route::post('/{account}/contextos', [PilotAccountsController::class, 'addContext'])
+                ->whereNumber('account')->middleware('throttle:accounts.links')->name('contexts.store');
+            Route::post('/{account}/contextos/{assignment}/revogar', [PilotAccountsController::class, 'revokeContext'])
+                ->whereNumber(['account', 'assignment'])->name('contexts.revoke');
+        });
         Route::get('/convites', [InvitationsController::class, 'index'])->name('invitations');
         Route::get('/convites/novo', [InvitationsController::class, 'create'])->name('invitations.create');
         Route::post('/convites', [InvitationsController::class, 'store'])->middleware('throttle:accounts.links')->name('invitations.store');

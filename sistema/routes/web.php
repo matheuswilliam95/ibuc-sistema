@@ -19,7 +19,7 @@ if (EvaluationEnvironment::enabled()) {
     Route::withoutMiddleware(EnsureHomologationAccess::class)->group(function (): void {
         Route::get('/homologacao/entrar', [HomologationLoginController::class, 'show'])->name('homologation.login');
         Route::post('/homologacao/entrar', [HomologationLoginController::class, 'enter'])
-            ->middleware('throttle:8,1,ibuc-homologation')->name('homologation.enter');
+            ->middleware('throttle:homologation.login')->name('homologation.enter');
     });
     Route::get('/', fn () => redirect()->route(EvaluationEnvironment::examplesEnabled() ? 'design-system' : 'pwa.start'));
     Route::get('/identidade-visual', fn () => EvaluationEnvironment::examplesEnabled()

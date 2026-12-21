@@ -27,5 +27,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [EnsureHomologationAccess::class], append: [PrivateAccessHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['email', 'link_token', 'mfa_code', 'recovery_code', 'topic_title', 'topic_body', 'message_body', 'report_details', 'homologation_password']);
+        $exceptions->dontFlash(['email', 'new_email', 'current_password', 'password', 'password_confirmation', 'link_token', 'mfa_code', 'recovery_code', 'topic_title', 'topic_body', 'message_body', 'report_details', 'homologation_password', 'homologation_user']);
     })->create();

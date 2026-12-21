@@ -25,7 +25,7 @@ final class ResponsibilityAccess
 
     public function managementAreas(User $actor, AccessAssignment $binding): array
     {
-        if ($actor->demo_code !== null || ! $actor->hasVerifiedEmail()) {
+        if ($actor->demo_code !== null || ! $actor->hasAccessEmail()) {
             return [];
         }
 
@@ -77,9 +77,10 @@ final class ResponsibilityAccess
 
     public function knownAccounts(LocalUnit $unit, User $actor, ?UnitResponsibility $previous = null): Builder
     {
-        return User::where('is_active', true)->whereNull('demo_code')->whereNotNull('email_verified_at')
+        return User::where('is_active', true)->whereNull('demo_code')->withAccessEmail()
             ->whereKeyNot($actor->id)->where(function (Builder $known) use ($unit, $previous) {
                 $known->whereIn('id', AccessAssignment::inEffect()->where('local_unit_id', $unit->id)->select('user_id'));
+                $known->orWhere(fn (Builder $pilot) => $pilot->whereNotNull('pilot_provisioned_by')->where('pilot_local_unit_id', $unit->id));
                 if ($previous) {
                     $known->orWhereIn('id', $previous->members()->select('user_id')->reorder());
                 }

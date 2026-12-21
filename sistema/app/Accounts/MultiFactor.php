@@ -92,9 +92,9 @@ final class MultiFactor
     private function lockAccount(User $actor): User
     {
         $user = User::whereKey($actor->id)->where('auth_version', $actor->auth_version)
-            ->where('is_active', true)->whereNull('demo_code')->whereNotNull('email_verified_at')
+            ->where('is_active', true)->whereNull('demo_code')
             ->lockForUpdate()->first();
-        abort_unless($user, 403);
+        abort_unless($user && ($user->hasAccessEmail() || ($user->isPilotProvisioned() && $user->mfa_confirmed_at)), 403);
 
         return $user;
     }

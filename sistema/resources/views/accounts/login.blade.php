@@ -1,4 +1,4 @@
-@extends('layouts.account-entry', ['title' => 'Entrar no IBUC', 'description' => 'Use o e-mail em que recebeu seu convite.'])
+@extends('layouts.account-entry', ['title' => 'Entrar no IBUC', 'description' => 'Use o e-mail e a senha da sua conta.'])
 
 @section('entry-content')
     <form method="POST" action="{{ route('accounts.authenticate') }}" class="account-form login-form">

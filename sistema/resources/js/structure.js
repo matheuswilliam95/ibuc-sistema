@@ -68,6 +68,32 @@ classroomUnit?.addEventListener('change', filterClassroomOfferings);
 filterClassroomOfferings();
 one('[data-error-summary]')?.focus();
 
+const pilotAccountForm = one('[data-pilot-account-form]');
+if (pilotAccountForm) {
+    const role = one('[data-pilot-role]', pilotAccountForm);
+    const placement = one('[data-pilot-placement]', pilotAccountForm);
+    const destination = one('[data-pilot-scope]', pilotAccountForm);
+
+    function updatePilotPlacement() {
+        const scope = role.selectedOptions[0]?.dataset.scope ?? '';
+        const needsDestination = Boolean(scope && scope !== 'global');
+        const hasOptions = filterOptions(destination, 'scope', scope);
+        placement.hidden = !needsDestination;
+        destination.disabled = !needsDestination;
+        destination.required = needsDestination;
+        one('[data-pilot-no-scope]', pilotAccountForm).hidden = !needsDestination || hasOptions;
+        all('[data-pilot-group]', pilotAccountForm).forEach((group) => {
+            group.hidden = group.dataset.pilotGroup !== scope;
+        });
+        all('[data-pilot-role-hint]', pilotAccountForm).forEach((hint) => {
+            hint.hidden = hint.dataset.pilotRoleHint !== role.value;
+        });
+    }
+
+    role.addEventListener('change', updatePilotPlacement);
+    updatePilotPlacement();
+}
+
 const responsibilityForm = one('[data-responsibility-form]');
 if (responsibilityForm) {
     const area = one('[data-responsibility-area]', responsibilityForm);

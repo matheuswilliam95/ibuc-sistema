@@ -27,7 +27,7 @@ final class RepresentationReviews
     public function submit(User $actor, string $code): void
     {
         DB::transaction(function () use ($actor, $code) {
-            $account = User::whereKey($actor->id)->where('is_active', true)->whereNotNull('email_verified_at')
+            $account = User::whereKey($actor->id)->where('is_active', true)->withAccessEmail()
                 ->whereNull('demo_code')->sharedLock()->first();
             abort_unless($account, 403);
             $registration = $account->registrationRequest()->lockForUpdate()->firstOrFail();
@@ -155,7 +155,7 @@ final class RepresentationReviews
     private function grant(User $actor, RepresentationRequest $case, RegistrationRequest $registration, LocalUnit $unit, array $decision): GuardianLink
     {
         $adult = User::whereKey($registration->user_id)->where('is_active', true)
-            ->whereNotNull('email_verified_at')->whereNull('demo_code')->lockForUpdate()->first();
+            ->withAccessEmail()->whereNull('demo_code')->lockForUpdate()->first();
         abort_unless($adult, 403);
         $dependent = $this->dependentInUnit($case, $unit->id);
         if (! $dependent) {

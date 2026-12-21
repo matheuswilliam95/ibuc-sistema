@@ -15,7 +15,7 @@ final class WaitlistAccess
     public function permissions(User $actor, AccessContext $context, LocalUnit $unit): array
     {
         $binding = $this->access->resolve($actor, $context);
-        if (! config('accounts.demo_enabled') || $actor->demo_code !== null || ! $actor->hasVerifiedEmail() || ! $binding instanceof AccessAssignment) {
+        if (! config('accounts.demo_enabled') || $actor->demo_code !== null || ! $actor->hasAccessEmail() || ! $binding instanceof AccessAssignment) {
             return ['manage' => false, 'read' => false];
         }
 

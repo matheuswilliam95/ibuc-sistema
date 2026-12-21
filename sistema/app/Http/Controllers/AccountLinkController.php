@@ -106,7 +106,7 @@ final class AccountLinkController extends Controller
         $this->links->resendVerification($user);
 
         return redirect()->route('accounts.verification.notice')
-            ->with('status', str_ends_with($user->email, '@example.invalid')
+            ->with('status', str_ends_with($user->pending_email ?? $user->email, '@example.invalid')
                 ? 'Confira a mensagem mais recente para confirmar seu e-mail.'
                 : 'Solicite à custódia a entrega do código mais recente.');
     }

@@ -22,7 +22,16 @@ final class AssignmentManager
     {
         $source = app(AccessControl::class)->resolve($actor, $context);
         abort_unless($source instanceof AccessAssignment && in_array('assignments.manage', RoleCatalog::permissions($source->role), true), 403);
-        $query = AccessAssignment::whereIn('role', RoleCatalog::delegates($source->role))->whereNull('unit_responsibility_member_id');
+        $query = AccessAssignment::whereNull('unit_responsibility_member_id')
+            ->where(function (Builder $roles) use ($source) {
+                $roles->whereIn('role', RoleCatalog::delegates($source->role));
+                if ($source->role === 'global_admin') {
+                    $roles->orWhere(fn (Builder $pilot) => $pilot->where('pilot_grant', true));
+                }
+            });
+        if ($source->role === 'global_admin' && $source->pilot_grant) {
+            $query->where('pilot_grant', true);
+        }
         if ($source->scope !== 'global') {
             $query->where('region_id', $source->region_id);
         }
@@ -130,6 +139,7 @@ final class AssignmentManager
                 $successor = AccessAssignment::where('role', 'global_admin')->where('status', 'active')->whereNull('revoked_at')
                     ->where('id', '<>', $target->id)->where('user_id', '<>', $target->user_id)->where('approved_at', '<=', now())
                     ->where('starts_at', '<=', now())->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                    ->when(! $target->pilot_grant, fn (Builder $assignments) => $assignments->where('pilot_grant', false))
                     ->whereHas('user', fn ($q) => $q->where('is_active', true))->exists();
                 if (! $successor) {
                     throw ValidationException::withMessages(['assignment' => 'Nomeie um sucessor vigente antes de encerrar o último acesso global.']);

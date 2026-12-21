@@ -49,6 +49,14 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('ip:'.$request->ip()),
             Limit::perMinute(5)->by('address:'.hash('sha256', AccountInput::email($request->input('email')))),
         ]);
+        RateLimiter::for('homologation.login', function (Request $request) {
+            $identifier = AccountInput::email($request->input('homologation_user'));
+
+            return str_contains($identifier, '@') ? [
+                Limit::perMinute(30)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('address:'.hash('sha256', $identifier)),
+            ] : Limit::perMinute(8)->by('environment:'.$request->ip());
+        });
         RateLimiter::for('accounts.links', fn (Request $request) => [
             Limit::perMinute(45)->by('ip:'.$request->ip()),
             Limit::perMinute(8)->by($request->route()->getName().':'.($request->user()?->id ?? $request->ip())),

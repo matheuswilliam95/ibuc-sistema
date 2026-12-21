@@ -152,7 +152,7 @@ final class EnrollmentOperations
 
     private function verifyApplicant(EnrollmentRequest $pending): void
     {
-        $requester = User::whereKey($pending->requested_by)->where('is_active', true)->whereNotNull('email_verified_at')
+        $requester = User::whereKey($pending->requested_by)->where('is_active', true)->withAccessEmail()
             ->whereNull('demo_code')->sharedLock()->first();
         $guardian = $pending->guardianLink()->sharedLock()->firstOrFail();
         if (! $requester || $requester->person_id !== $guardian->guardian_person_id || ! $guardian->allows(FamilyPower::Enroll)) {

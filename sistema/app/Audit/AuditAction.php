@@ -22,6 +22,9 @@ enum AuditAction: string
     case ResponsibilityClassroomsAssigned = 'unit_responsibility.assign_classrooms';
     case ResponsibilityEnded = 'unit_responsibility.end';
     case Login = 'account.login';
+    case PilotAccountCreated = 'account.direct_create';
+    case AccountEmailChangeRequested = 'account.email_change_request';
+    case AccountPasswordChanged = 'account.password_change';
     case ContactVerified = 'account.verify_contact';
     case PasswordReset = 'account.reset_password';
     case MfaEnabled = 'account.enable_mfa';

@@ -12,6 +12,7 @@ use App\Models\LocalUnit;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Timebox;
@@ -28,7 +29,7 @@ final class AccountLinks
 
     public function unitsFor(User $actor, AccessContext $context): Builder
     {
-        abort_unless($actor->demo_code === null && $actor->hasVerifiedEmail()
+        abort_unless($actor->demo_code === null && $actor->hasAccessEmail()
             && $this->access->permits($actor, $context, 'invitations.manage'), 403);
 
         return $this->access->query($actor, $context, LocalUnit::class);
@@ -75,9 +76,9 @@ final class AccountLinks
     {
         DB::transaction(function () use ($user) {
             $account = User::whereKey($user->id)->lockForUpdate()->first();
-            if ($account && $account->is_active && ! $account->hasVerifiedEmail()
+            if ($account && $account->is_active && (! $account->hasVerifiedEmail() || $account->pending_email !== null)
                 && $account->auth_version === $user->auth_version) {
-                $this->replace(LinkPurpose::Verification, $account);
+                $this->replace(LinkPurpose::Verification, $account, $account->pending_email);
             }
         }, 3);
     }
@@ -97,11 +98,32 @@ final class AccountLinks
 
     public function verify(#[\SensitiveParameter] string $token): void
     {
-        $this->useForAccount(LinkPurpose::Verification, $token, function (User $user) {
-            if (! $user->hasVerifiedEmail()) {
-                $user->markEmailAsVerified();
-            }
-        });
+        try {
+            $this->useForAccount(LinkPurpose::Verification, $token, function (User $user) {
+                if ($user->pending_email !== null && $user->isPilotProvisioned()) {
+                    if (User::where('email', $user->pending_email)->whereKeyNot($user->id)->exists()) {
+                        throw $this->unavailable();
+                    }
+                    $user->forceFill([
+                        'email' => $user->pending_email, 'pending_email' => null,
+                        'email_verified_at' => now(), 'auth_version' => $user->auth_version + 1,
+                        'remember_token' => null,
+                    ])->save();
+                    AccountLink::available()->where('user_id', $user->id)->where('purpose', LinkPurpose::PasswordReset)
+                        ->update(['revoked_at' => now()]);
+                } elseif (! $user->hasVerifiedEmail()) {
+                    $user->markEmailAsVerified();
+                }
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw $this->unavailable();
+        }
+    }
+
+    public function prepareEmailChange(User $account): void
+    {
+        abort_unless($account->isPilotProvisioned() && $account->pending_email !== null, 403);
+        $this->replace(LinkPurpose::Verification, $account, $account->pending_email);
     }
 
     public function reset(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): void
@@ -156,14 +178,15 @@ final class AccountLinks
         }, 3);
     }
 
-    private function replace(LinkPurpose $purpose, User $user): void
+    private function replace(LinkPurpose $purpose, User $user, ?string $recipient = null): void
     {
+        $recipient ??= $user->email;
         $outstanding = AccountLink::available()->where('user_id', $user->id)->where('purpose', $purpose);
-        if ((clone $outstanding)->where('created_at', '>', now()->subMinute())->exists()) {
+        if ((clone $outstanding)->where('recipient', $recipient)->where('created_at', '>', now()->subMinute())->exists()) {
             return;
         }
         $outstanding->update(['revoked_at' => now()]);
-        $this->issue($purpose, $user->email, ['user_id' => $user->id]);
+        $this->issue($purpose, $recipient, ['user_id' => $user->id]);
     }
 
     public function find(LinkPurpose $purpose, #[\SensitiveParameter] string $token): Builder
@@ -179,7 +202,8 @@ final class AccountLinks
             $userId = $this->find($purpose, $token)->value('user_id');
             $user = $userId ? User::whereKey($userId)->whereNull('demo_code')->where('is_active', true)->lockForUpdate()->first() : null;
             $link = $user ? $this->find($purpose, $token)->where('user_id', $user->id)->lockForUpdate()->first() : null;
-            if (! $link || $link->expires_at <= now() || $link->recipient !== $user->email) {
+            $recipient = $purpose === LinkPurpose::Verification ? ($user?->pending_email ?? $user?->email) : $user?->email;
+            if (! $link || $link->expires_at <= now() || $link->recipient !== $recipient) {
                 throw $this->unavailable();
             }
             $action($user);
