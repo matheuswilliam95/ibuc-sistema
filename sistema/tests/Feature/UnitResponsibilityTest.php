@@ -267,6 +267,27 @@ class UnitResponsibilityTest extends PostgresTestCase
         $this->getJson($this->url('index', extra: ['region' => null]))->assertForbidden();
     }
 
+    public function test_professors_can_be_designated_to_a_sublevel_of_their_unit(): void
+    {
+        $member = $this->professional('professor-de-subnivel', 'secretary')->user;
+        $this->enter($this->director);
+        $parent = Level::forRegion($this->unit->region_id)->where('code', 'N4')->sole();
+        $neighbor = LocalUnit::where('code', 'PONTE')->sole();
+        $shared = [
+            'region_id' => $parent->region_id, 'curriculum_edition_id' => $parent->curriculum_edition_id,
+            'parent_level_id' => $parent->id, 'code' => '4.1', 'position' => 1, 'min_age' => 12, 'max_age' => 14,
+        ];
+        $local = Level::create(['local_unit_id' => $this->unit->id, 'name' => 'Subnível de ensaio'] + $shared);
+        $outside = Level::create(['local_unit_id' => $neighbor->id, 'name' => 'Subnível do núcleo vizinho'] + $shared);
+        $this->get($this->url('create'))->assertOk()->assertSee('4.1 · Subnível de ensaio')->assertDontSee($outside->name);
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Teachers, [$member]) + ['level_id' => $outside->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('level_id');
+
+        $designation = $this->create(ResponsibilityArea::Teachers, [$member], ['level_id' => $local->id]);
+        $this->approve($designation);
+        $this->get($this->url('show', $designation))->assertOk()->assertSee('4.1 · Subnível de ensaio');
+    }
+
     public function test_postgres_rejects_a_second_occupancy_and_an_incompatible_classroom(): void
     {
         $participant = $this->professional('integrante-sql', 'secretary')->user;

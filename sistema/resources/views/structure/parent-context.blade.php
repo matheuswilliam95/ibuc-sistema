@@ -89,7 +89,7 @@
             </x-ui.select>
             <x-ui.select name="level_id" label="Nível da turma" :error="$errors->first('level_id')" required data-edition-options>
                 <option value="">Selecione um nível da edição</option>
-                @foreach($levels as $item)<option value="{{ $item->id }}" data-edition="{{ $item->curriculum_edition_id }}" @selected(old('level_id') == $item->id)>{{ $item->code }} · {{ $item->min_age }}–{{ $item->max_age }} anos · {{ $item->edition->code }} v{{ $item->edition->version }}</option>@endforeach
+                @foreach($levels as $item)<option value="{{ $item->id }}" data-edition="{{ $item->curriculum_edition_id }}" data-unit="{{ $item->local_unit_id }}" @selected(old('level_id') == $item->id)>{{ $item->code }}{{ $item->parent_level_id ? ' · '.$item->name : '' }} · {{ $item->min_age }}–{{ $item->max_age }} anos · {{ $item->edition->code }} v{{ $item->edition->version }}</option>@endforeach
             </x-ui.select>
         </div>
         @if($units->isEmpty())

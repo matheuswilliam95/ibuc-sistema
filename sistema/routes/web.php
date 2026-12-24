@@ -78,6 +78,8 @@ if (EvaluationEnvironment::enabled()) {
         Route::get('/estrutura/turmas', [StructureController::class, 'classrooms'])->name('structure.classrooms');
         Route::get('/estrutura/ofertas', [StructureController::class, 'offerings'])->name('structure.offerings');
         Route::get('/estrutura/curriculo', [StructureController::class, 'curriculum'])->name('structure.curriculum');
+        Route::get('/estrutura/curriculo/niveis/{level}/editar', [StructureController::class, 'editLevel'])->whereNumber('level')->name('structure.levels.edit');
+        Route::patch('/estrutura/curriculo/niveis/{level}', [StructureController::class, 'updateLevel'])->whereNumber('level')->name('structure.levels.update');
         Route::get('/estrutura/novo-cadastro', [StructureController::class, 'createIndex'])->name('structure.create.index');
         Route::get('/estrutura/novo-cadastro/{type}', [StructureController::class, 'create'])->whereIn('type', CreateStructureRecord::TYPES)->name('structure.create');
         Route::post('/estrutura/{type}', [StructureController::class, 'store'])->whereIn('type', CreateStructureRecord::TYPES)->name('structure.store');

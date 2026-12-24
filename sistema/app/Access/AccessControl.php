@@ -119,6 +119,9 @@ final class AccessControl
         if (in_array($model, [Classroom::class, ModuleOffering::class], true) && $binding->local_unit_id) {
             $query->where('local_unit_id', $binding->local_unit_id);
         }
+        if ($model === Level::class && $binding->local_unit_id) {
+            $query->forUnit($binding->local_unit_id);
+        }
         if ($binding->scope === 'classroom') {
             $classroom = Classroom::findOrFail($binding->classroom_id);
             if ($model === Classroom::class) {

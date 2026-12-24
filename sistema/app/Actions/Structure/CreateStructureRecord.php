@@ -27,6 +27,10 @@ final class CreateStructureRecord
 
     public function handle(User $actor, AccessContext $context, string $type, ?Region $region, array $input): Model
     {
+        if ($type === 'level') {
+            return app(SaveLevel::class)->create($actor, $context, $region, $input);
+        }
+
         return DB::transaction(function () use ($actor, $context, $type, $region, $input) {
             Gate::forUser($actor)->authorize('create', [Region::class, $context, $type, $region]);
 
@@ -57,7 +61,6 @@ final class CreateStructureRecord
             'region' => $base + ['timezone' => ['required', 'timezone:all']],
             'unit' => $base,
             'edition' => $base + ['version' => ['required', 'integer', 'between:1,32767'], 'source_reference' => ['nullable', 'string', 'max:500']],
-            'level' => $base + $edition + ['position' => ['required', 'integer', 'between:1,32767'], 'min_age' => ['required', 'integer', 'between:0,120'], 'max_age' => ['required', 'integer', 'between:0,120', 'gte:min_age']],
             'module' => $base + $edition + ['position' => ['required', 'integer', 'between:1,32767'], 'lesson_count' => ['required', 'integer', 'between:1,1000']],
             'rule' => $edition + ['version' => ['required', 'integer', 'between:1,32767']],
             'offering' => $base + $edition + [
@@ -71,7 +74,8 @@ final class CreateStructureRecord
             'classroom' => $base + [
                 'classroom_unit_id' => ['nullable', 'integer'],
                 'module_offering_id' => ['required', 'integer', $inRegion('module_offerings')],
-                'level_id' => ['required', 'integer', $inEdition('levels')],
+                'level_id' => ['required', 'integer', $inEdition('levels')->where(fn ($levels) => $levels
+                    ->whereNull('local_unit_id')->orWhere('local_unit_id', $offering?->local_unit_id))],
                 'capacity' => ['required', 'integer', 'between:1,10000'],
             ],
         };
@@ -81,7 +85,7 @@ final class CreateStructureRecord
             'integer' => 'Informe um número inteiro.', 'exists' => 'Escolha uma opção desta regional e edição.',
             'regex' => 'Use de 2 a 40 letras sem acentos, números, hífen ou sublinhado.',
             'date_format' => 'Informe uma data válida.', 'after_or_equal' => 'O fim deve ser igual ou posterior ao início.',
-            'gte' => 'A idade máxima deve ser igual ou maior que a mínima.',
+            'level_id.exists' => 'Escolha um nível da edição disponível para o núcleo da oferta.',
             'between' => 'Informe um valor entre :min e :max.', 'timezone' => 'Escolha um fuso horário válido.',
             'min' => 'Informe pelo menos :min caracteres.', 'max' => 'Use no máximo :max caracteres.',
         ])->validate();
@@ -108,7 +112,7 @@ final class CreateStructureRecord
         }
         $model = match ($type) {
             'region' => Region::class, 'unit' => LocalUnit::class, 'edition' => CurriculumEdition::class,
-            'level' => Level::class, 'module' => CurriculumModule::class, 'rule' => PedagogicalRule::class,
+            'module' => CurriculumModule::class, 'rule' => PedagogicalRule::class,
             'offering' => ModuleOffering::class, 'classroom' => Classroom::class,
         };
 
@@ -128,7 +132,6 @@ final class CreateStructureRecord
 
             $message = match ($sqlState) {
                 '23505' => 'Já existe um registro com esse código, versão ou posição neste contexto.',
-                '23P01' => 'Esta faixa de idade se sobrepõe a outro nível da mesma edição.',
                 '23503' => 'As opções não pertencem ao mesmo núcleo, regional ou edição. Confira a seleção.',
                 '23514' => 'Os valores não atendem às regras desta estrutura em rascunho.',
                 default => null,
@@ -136,7 +139,7 @@ final class CreateStructureRecord
             if ($message === null) {
                 throw $exception;
             }
-            throw ValidationException::withMessages([$type === 'level' && $sqlState === '23P01' ? 'min_age' : 'structure' => $message]);
+            throw ValidationException::withMessages(['structure' => $message]);
         }
     }
 }

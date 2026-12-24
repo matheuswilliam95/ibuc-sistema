@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Access\AccessContext;
 use App\Access\AccessControl;
+use App\Models\Level;
 use App\Models\Region;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -24,5 +25,10 @@ final class StructurePolicy
     public function create(User $user, AccessContext $context, string $type, ?Region $region): bool
     {
         return app(AccessControl::class)->canCreate($user, $context, $type, $region);
+    }
+
+    public function update(User $user, Model $record, AccessContext $context): bool
+    {
+        return $record instanceof Level && $this->create($user, $context, 'level', $record->region);
     }
 }

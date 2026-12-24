@@ -226,7 +226,7 @@ final class UnitResponsibilityController extends Controller
 
     private function levels(array $data): Collection
     {
-        return Level::where('region_id', $data['unit']->region_id)->with('edition')->orderBy('curriculum_edition_id')->orderBy('position')->get();
+        return Level::forRegion($data['unit']->region_id)->forUnit($data['unit']->id)->with('edition')->inCurriculumOrder()->get();
     }
 
     private function classrooms(array $data, ?int $level = null): Collection

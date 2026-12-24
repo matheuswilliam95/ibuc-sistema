@@ -1,5 +1,5 @@
 @extends('layouts.structure', ['focusRegionalSelection' => true])
-@section('structure-description', 'Consulte e organize as edições do currículo da regional.')
+@section('structure-description', $curriculumUnit ? 'Níveis disponíveis para '.$curriculumUnit->name : 'Consulte e organize as edições do currículo da regional.')
 
 @php
     $newEditionUrl = route('structure.create', ['type' => 'edition', 'region' => $region?->id, 'back' => 'curriculum']);
@@ -22,7 +22,9 @@
     <section id="curriculo" class="structure-curriculum" aria-label="Edições do currículo">
         @forelse($editions as $edition)
             @php
-                $editionQuery = ['region' => $region->id, 'back' => 'curriculum', 'edition' => $edition->id];
+                $editionQuery = ['region' => $region->id, 'back' => 'curriculum', 'edition' => $edition->id, 'unit' => $curriculumUnit?->id];
+                $mainLevels = $edition->levels->whereNull('parent_level_id');
+                $sublevels = $edition->levels->whereNotNull('parent_level_id')->groupBy('parent_level_id');
             @endphp
             <article id="edicao-{{ $edition->id }}" class="panel structure-record" aria-labelledby="edicao-{{ $edition->id }}-nome">
                 <div class="structure-record-heading">
@@ -44,15 +46,21 @@
                             <x-ui.button :href="route('structure.create', ['type' => 'level'] + $editionQuery)" variant="secondary" size="sm" icon="plus">Novo nível</x-ui.button>
                         @endcan
                     </div>
-                    @if($edition->levels->isEmpty())
+                    @if($mainLevels->isEmpty())
                         <p class="structure-curriculum-note">Nenhum nível cadastrado nesta edição.</p>
                     @else
                         <ul class="structure-levels" role="list">
-                            @foreach($edition->levels as $level)
+                            @foreach($mainLevels as $level)
                                 <li>
-                                    <x-ui.badge :tone="'level-'.min(4, max(1, $level->position))">{{ $level->code }}</x-ui.badge>
-                                    <strong>{{ $level->name }}</strong>
-                                    <span>{{ $level->min_age }}–{{ $level->max_age }} anos</span>
+                                    @php($levelTone = 'level-'.min(4, max(1, $level->position)))
+                                    @include('structure.level-summary')
+                                    @if($sublevels->has($level->id))
+                                        <ul class="structure-sublevels" role="list" aria-label="Subníveis de {{ $level->name }}">
+                                            @foreach($sublevels->get($level->id) as $child)
+                                                <li>@include('structure.level-summary', ['level' => $child])</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>

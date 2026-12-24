@@ -6,6 +6,7 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Access\LeadershipAppointments;
 use App\Actions\Structure\CreateStructureRecord;
+use App\Actions\Structure\SaveLevel;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
 use App\Models\CurriculumEdition;
@@ -123,11 +124,15 @@ final class StructureController extends Controller
     public function curriculum(Request $request): View
     {
         $data = $this->context($request, 'curriculum');
+        $unitId = $data['filters']['unit'] ?? null;
+        $visibleLevels = $this->allowed(Level::class)->select('levels.id')
+            ->when($unitId, fn (Builder $levels) => $levels->forUnit($unitId));
 
         return view('structure.curriculum', $data + [
+            'curriculumUnit' => $unitId ? $data['units']->firstWhere('id', $unitId) : null,
             'editions' => $data['region'] ? $this->allowed(CurriculumEdition::class)->where('region_id', $data['region']->id)
                 ->with([
-                    'levels' => fn ($q) => $q->orderBy('position'),
+                    'levels' => fn ($q) => $q->whereIn('levels.id', $visibleLevels)->with(['localUnit:id,name', 'region:id'])->inCurriculumOrder(),
                     'modules' => fn ($q) => $q->orderBy('position'),
                     'rules' => fn ($q) => $q->orderBy('version'),
                 ])
@@ -159,23 +164,28 @@ final class StructureController extends Controller
             ? $this->allowed(CurriculumEdition::class)->where('region_id', $regionId)->orderBy('id')->get()
             : collect();
         $backUrl = route(self::PAGES[$back][0], ['region' => $regionId] + array_intersect_key($data['filters'], array_flip(['unit', 'q'])));
-        $selectedEdition = null;
-        if ($isEditionChild && $request->filled('edition')) {
+        $parentLevel = null;
+        if ($type === 'level' && $request->filled('parent')) {
+            $parentId = $request->validate(['parent' => ['required', 'integer', 'min:1']])['parent'];
+            $parentLevel = $this->allowed(Level::class)->where('region_id', $regionId)->whereNull('parent_level_id')->with('edition')->findOrFail($parentId);
+        }
+        $selectedEdition = $parentLevel?->edition;
+        if (! $selectedEdition && $isEditionChild && $request->filled('edition')) {
             $editionId = $request->validate(['edition' => ['required', 'integer']])['edition'];
             $selectedEdition = $editions->firstWhere('id', (int) $editionId);
             abort_unless($selectedEdition, 404);
-            if ($back === 'curriculum') {
-                $backUrl .= '#edicao-'.$selectedEdition->id;
-            }
+        }
+        if ($selectedEdition && $back === 'curriculum') {
+            $backUrl .= '#edicao-'.$selectedEdition->id;
         }
 
         return view('structure.create', array_replace($data, [
-            'structurePageTitle' => $titles[$type], 'contextRoute' => 'structure.create', 'contextParameters' => ['type' => $type],
+            'structurePageTitle' => $parentLevel ? 'Novo subnível' : $titles[$type], 'contextRoute' => 'structure.create', 'contextParameters' => ['type' => $type],
             'formType' => $type, 'formLabels' => self::FORM_LABELS, 'backPage' => $back,
-            'backUrl' => $backUrl, 'editions' => $editions, 'selectedEdition' => $selectedEdition, 'isEditionChild' => $isEditionChild,
+            'backUrl' => $backUrl, 'editions' => $editions, 'selectedEdition' => $selectedEdition, 'isEditionChild' => $isEditionChild, 'parentLevel' => $parentLevel,
             'modules' => $regionId && $type === 'offering' ? $this->allowed(CurriculumModule::class)->where('region_id', $regionId)->with('edition')->orderBy('position')->get() : collect(),
             'rules' => $regionId && $type === 'offering' ? $this->allowed(PedagogicalRule::class)->where('region_id', $regionId)->with('edition')->orderBy('version')->get() : collect(),
-            'levels' => $regionId && $type === 'classroom' ? $this->allowed(Level::class)->where('region_id', $regionId)->with('edition')->orderBy('position')->get() : collect(),
+            'levels' => $regionId && $type === 'classroom' ? $this->allowed(Level::class)->where('region_id', $regionId)->with('edition')->inCurriculumOrder()->get() : collect(),
             'offerings' => $regionId && $type === 'classroom' ? $this->allowed(ModuleOffering::class)->where('region_id', $regionId)->with(['localUnit', 'module', 'edition'])->orderBy('starts_on')->get() : collect(),
         ]));
     }
@@ -185,6 +195,9 @@ final class StructureController extends Controller
         $request->validate(['region_id' => ['nullable', 'integer']]);
         $region = $request->filled('region_id') ? $this->allowed(Region::class)->findOrFail($request->integer('region_id')) : null;
         $record = $create->handle($request->user(), $this->accessContext(), $type, $region, $request->all());
+        if ($record instanceof Level && $record->parent_level_id) {
+            return redirect()->to($this->levelCurriculumUrl($record, $record->local_unit_id))->with('status', 'Subnível cadastrado com sucesso.');
+        }
         $status = match ($type) {
             'region' => 'Regional cadastrada com sucesso.',
             'unit' => 'Núcleo cadastrado em '.$region->name.'.',
@@ -203,6 +216,34 @@ final class StructureController extends Controller
 
         return redirect()->route(self::PAGES[$this->destination($type)][0], $destination)
             ->with('status', $status);
+    }
+
+    public function editLevel(Request $request, int $level): View
+    {
+        $record = $this->allowed(Level::class)->with(['edition', 'parentLevel', 'localUnit'])->findOrFail($level);
+        $data = $this->context($request, 'curriculum', $record->region_id);
+        Gate::forUser($request->user())->authorize('update', [$record, $this->accessContext()]);
+
+        return view('structure.level-edit', [
+            'structurePageTitle' => $record->parent_level_id ? 'Editar subnível' : 'Editar nível',
+            'level' => $record, 'parentLevel' => $record->parentLevel, 'selectedEdition' => $record->edition,
+            'backUrl' => $this->levelCurriculumUrl($record, $data['filters']['unit'] ?? null),
+        ] + $data);
+    }
+
+    public function updateLevel(Request $request, int $level, SaveLevel $save): RedirectResponse
+    {
+        $record = $this->allowed(Level::class)->findOrFail($level);
+        $data = $this->context($request, 'curriculum', $record->region_id);
+        $saved = $save->update($request->user(), $this->accessContext(), $record, $request->all());
+
+        return redirect()->to($this->levelCurriculumUrl($saved, $data['filters']['unit'] ?? null))
+            ->with('status', $saved->parent_level_id ? 'Subnível atualizado com sucesso.' : 'Nível atualizado com sucesso.');
+    }
+
+    private function levelCurriculumUrl(Level $level, ?int $unitId): string
+    {
+        return route('structure.curriculum', ['region' => $level->region_id, 'unit' => $unitId]).'#edicao-'.$level->curriculum_edition_id;
     }
 
     private function destination(string $type): string

@@ -17,8 +17,10 @@
         <x-ui.input name="code" label="Código da oferta" icon="hash" placeholder="Ex. HISTORIAS-MAR-MAI" autocapitalize="characters" spellcheck="false"
             hint="Escolha um código único no núcleo. Comece com uma letra ou número e use letras sem acento, números, hífen ou sublinhado."
             :value="old('code')" :error="$errors->first('code')" maxlength="40" required />
+        @elseif($formType === 'level')
+        @include('structure.level-fields', ['level' => null])
         @elseif($formType !== 'rule')
-        <x-ui.input name="name" label="Nome" :icon="match($formType) { 'region' => 'building', 'level' => 'users', default => 'book' }" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
+        <x-ui.input name="name" label="Nome" :icon="$formType === 'region' ? 'building' : 'book'" :value="old('name')" :error="$errors->first('name')" maxlength="120" required />
         <x-ui.input name="code" label="Código" :value="old('code')" :error="$errors->first('code')" hint="Identificação curta, com letras sem acentos e números. Ex.: SEMENTES-N1." maxlength="40" icon="hash" required />
         @endif
 
@@ -35,17 +37,8 @@
         <x-ui.textarea name="source_reference" label="Referência da edição" :error="$errors->first('source_reference')" hint="Fonte ou documento a conferir pela coordenação." maxlength="500" rows="3" optional>{{ old('source_reference') }}</x-ui.textarea>
         @endif
 
-        @if(in_array($formType, ['level', 'module']))
-        <x-ui.input name="position" label="Ordem na edição" type="number" min="1" max="32767" :value="old('position')" :error="$errors->first('position')" required />
-        @endif
-        @if($formType === 'level')
-        <div class="structure-form-row">
-            <x-ui.input name="min_age" label="Idade mínima" type="number" min="0" max="120" :value="old('min_age')" :error="$errors->first('min_age')" required />
-            <x-ui.input name="max_age" label="Idade máxima" type="number" min="0" max="120" :value="old('max_age')" :error="$errors->first('max_age')" required />
-        </div>
-        <p class="structure-form-hint">Faixas de uma mesma edição não podem se sobrepor. Uma edição em rascunho pode estar incompleta; não enquadra alunos.</p>
-        @endif
         @if($formType === 'module')
+        <x-ui.input name="position" label="Ordem na edição" type="number" min="1" max="32767" :value="old('position')" :error="$errors->first('position')" required />
         <x-ui.input name="lesson_count" label="Quantidade de lições" type="number" min="1" max="1000" :value="old('lesson_count')" :error="$errors->first('lesson_count')" required />
         @endif
         @if($formType === 'rule')
@@ -70,11 +63,12 @@
                 $canSave = match($formType) {
                     'classroom' => $offerings->isNotEmpty(),
                     'offering' => $units->isNotEmpty() && $offeringEditions->isNotEmpty(),
+                    'level' => $parentLevel ? $units->isNotEmpty() : $editions->isNotEmpty(),
                     default => !$isEditionChild || $editions->isNotEmpty(),
                 };
             @endphp
             <div class="structure-record-actions">
-                <x-ui.button type="submit" icon="check" :disabled="!$canSave">Salvar {{ mb_strtolower($formLabels[$formType]) }}</x-ui.button>
+                <x-ui.button type="submit" icon="check" :disabled="!$canSave">Salvar {{ $parentLevel ? 'subnível' : mb_strtolower($formLabels[$formType]) }}</x-ui.button>
                 <x-ui.button :href="$backUrl" variant="secondary">Cancelar e voltar</x-ui.button>
             </div>
         @else

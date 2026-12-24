@@ -4,6 +4,7 @@ Para implementar ou retomar o sistema, abra [IMPLEMENTACAO.md](IMPLEMENTACAO.md)
 
 - Comece na primeira entrega elegível da fase. Preserve os IDs `T01`–`T46` e `D01`–`D14` do backlog. O pedido atual do usuário define até onde executar.
 - Faça as mudanças e os testes da entrega; registre o resultado na seção **Registro de execução** do roteiro. Diferencie código verificado, decisão pendente e aceite da direção.
+- Confira as atualizações do GitHub antes de iniciar o trabalho e envie as alterações do projeto ao concluir cada entrega. Preserve as contribuições já publicadas, pois o repositório é usado em mais de um computador.
 - Na ausência de uma decisão institucional, prepare a proposta com dados fictícios e avance no trabalho independente. Não habilite a função dependente com uma autorização presumida.
 - Preserve o PDF e a planilha de referência. Nunca coloque cadastros reais, credenciais, documentos de crianças ou fotos de famílias no repositório, nos testes ou no histórico de execução.
 

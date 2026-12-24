@@ -12,7 +12,7 @@ Em [Organização](http://127.0.0.1:8001/estrutura), escolha a regional e a áre
 | Regionais | `/estrutura/regionais` | Regionais acessíveis no contexto ativo e acesso à página de cada uma |
 | Página da regional | `/estrutura/regionais/{region}` | Código, fuso horário e acessos à direção, às atribuições e às áreas da organização |
 | Núcleos | `/estrutura/nucleos` | Unidades da regional, com acesso à página de cada núcleo |
-| Página do núcleo | `/estrutura/nucleos/{unit}` | Dados do cadastro e acessos a responsáveis, turmas e ofertas |
+| Página do núcleo | `/estrutura/nucleos/{unit}` | Dados do cadastro e acessos a responsáveis, turmas, ofertas e níveis |
 | Turmas | `/estrutura/turmas` | Busca por nome e filtro por núcleo, sem formulário de criação |
 | Ofertas | `/estrutura/ofertas` | Módulo, edição, regulamento, período e capacidade propostos |
 | Currículo | `/estrutura/curriculo` | Edições, níveis, faixas, módulos e regulamentos em rascunho |
@@ -32,6 +32,8 @@ Em **Turmas**, os seletores da regional e do núcleo ficam em destaque. Os cart�
 Em **Ofertas**, cada cartão mostra o módulo planejado, o núcleo, o período previsto e o total de vagas para as turmas. **Nova oferta** mantém em destaque a regional e o núcleo escolhido na lista. O formulário da Direção local seleciona o núcleo da atribuição ativa e oferece os módulos cadastrados no currículo da regional. Para criar uma oferta, a edição do currículo precisa ter um módulo e um regulamento cadastrados. Após salvar o rascunho, use a oferta para vincular as turmas do período.
 
 Em **Currículo**, a regional fica em destaque e cada edição em rascunho reúne suas faixas etárias, módulos com a quantidade de lições e versões do regulamento. Os atalhos **Novo nível**, **Novo módulo** e **Novo regulamento** abrem formulários separados com a edição selecionada. Ao cancelar, o formulário volta ao cartão da edição. A lista vazia orienta o cadastro da primeira edição.
+
+Com permissão de gestão do currículo, use **Novo subnível** no nível principal e escolha o núcleo, o código e a faixa etária. O subnível aparece nas turmas e nas designações de professores do núcleo escolhido. Use **Editar** para alterar nome, código, ordem ou idades de um nível ou subnível. A edição preserva as turmas e designações vinculadas.
 
 Há oito formulários: regional, núcleo, edição, nível, módulo, regulamento, oferta e turma. Eles enviam ao Laravel, validam no servidor e persistem no PostgreSQL. Recarregar a página preserva os registros. As prévias `/identidade-visual` e `/jornadas` continuam usando seus próprios exemplos; a T06 não converte ciência, chamada ou entrega da T04 em operações reais.
 
@@ -82,7 +84,7 @@ flowchart LR
 | `regions` | Código único, nome e fuso IANA | Contexto explícito para os demais cadastros |
 | `local_units` | Regional, código e nome | Código único dentro da regional |
 | `curriculum_editions` | Regional dona, código, versão, nome e referência | Código/versão únicos por regional; estado rascunho |
-| `levels` | Regional/edição, código, ordem, idade mínima/máxima | Ordem/código únicos na edição; limites válidos e sem sobreposição de faixas na mesma edição |
+| `levels` | Regional e edição, código, ordem, faixa etária e, para subníveis, nível principal e núcleo | Níveis principais têm código e ordem únicos por edição. Subníveis têm código único por edição e núcleo, ordem única por nível principal e núcleo e idades contidas na faixa principal. |
 | `curriculum_modules` | Regional/edição, código, ordem e quantidade de lições | Identidade por edição e contagem positiva |
 | `pedagogical_rules` | Regional/edição e versão | Rascunho sem corte, transição, 29/02 ou vigência escolhidos automaticamente |
 | `module_offerings` | Regional/núcleo/edição/módulo/regulamento, período, fuso e capacidade | Módulo e regulamento pertencem à mesma edição/regional; início efetivo permanece vazio |
@@ -96,7 +98,7 @@ A edição tem dona regional explícita nesta entrega. Um futuro catálogo nacio
 
 O PostgreSQL também verifica as relações por **chaves estrangeiras compostas**: trocar apenas o ID de regional, núcleo, edição, oferta ou nível não produz um registro válido. Excluir uma referência em uso ou mudar o núcleo de regional com ofertas vinculadas é recusado. Restrições `CHECK` protegem estado de rascunho, datas, quantidades, faixas e identidade dos registros.
 
-Uma restrição de exclusão GiST impede faixas etárias sobrepostas por edição. Ela usa os tipos de intervalo nativos para a edição e as idades, sem depender de `btree_gist` ou de permissão para instalar extensão. A integridade é aplicada pelo banco, inclusive fora do formulário; não é uma consulta prévia seguida de gravação sem proteção. [Restrições do PostgreSQL 17](https://www.postgresql.org/docs/17/ddl-constraints.html).
+Restrições de exclusão GiST impedem faixas etárias sobrepostas entre níveis principais de uma edição e entre subníveis do mesmo nível principal no mesmo núcleo. Elas usam os tipos de intervalo nativos do PostgreSQL. O banco também confere a faixa do nível principal e o núcleo ao gravar turmas e designações de professores. [Restrições do PostgreSQL 17](https://www.postgresql.org/docs/17/ddl-constraints.html).
 
 `ClassroomDirectory` exige a regional e confere o núcleo opcional dentro dela. A busca trata `%` e `_` como caracteres literais, usa parâmetros e retorna até 100 turmas por consulta. Os seletores usam IDs e identificam os contextos; nomes não funcionam como chave de vínculo.
 

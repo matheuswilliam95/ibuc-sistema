@@ -23,7 +23,7 @@
                     <x-ui.select name="level_id" label="Nível de ensino" icon="book" :error="$errors->first('level_id')">
                         <option value="">Selecione o nível dos professores</option>
                         @foreach($levels as $level)
-                            <option value="{{ $level->id }}" @selected((int) old('level_id', $previous?->level_id ?? ($teamOrigin ? ($boardFilters['level_filter'] ?? 0) : 0)) === $level->id)>{{ $level->name }} · {{ $level->edition->name }} v{{ $level->edition->version }}</option>
+                            <option value="{{ $level->id }}" @selected((int) old('level_id', $previous?->level_id ?? ($teamOrigin ? ($boardFilters['level_filter'] ?? 0) : 0)) === $level->id)>{{ $level->displayName() }} · {{ $level->edition->name }} v{{ $level->edition->version }}</option>
                         @endforeach
                     </x-ui.select>
                 </div>

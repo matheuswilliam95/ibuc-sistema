@@ -6,7 +6,7 @@
         <label class="responsibility-choice" data-responsibility-class="{{ $classroom->level_id }}">
             <input type="checkbox" name="classrooms[]" value="{{ $classroom->id }}"
                 @checked(in_array((string) $classroom->id, array_map('strval', (array) $selected), true)) />
-            <span>{{ $classroom->name }} <small>{{ $classroom->level->name }} · {{ $classroom->offering->name }}</small></span>
+            <span>{{ $classroom->name }} <small>{{ $classroom->level->displayName() }} · {{ $classroom->offering->name }}</small></span>
         </label>
     @endforeach
     <p class="structure-record-code" data-responsibility-no-classrooms @if($classrooms->isNotEmpty()) hidden @endif>Nenhuma turma disponível para esta seleção. A lotação pode ser indicada depois.</p>

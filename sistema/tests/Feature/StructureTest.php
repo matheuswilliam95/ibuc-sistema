@@ -201,6 +201,101 @@ class StructureTest extends PostgresTestCase
         $this->assertSame(4, Level::forRegion($region->id)->count());
     }
 
+    public function test_curriculum_creates_and_edits_a_sublevel_and_preserves_existing_links(): void
+    {
+        [$region] = $this->scenario();
+        $this->signInStructureAdmin();
+        $unit = $region->localUnits()->where('code', 'JARDIM')->sole();
+        $parent = Level::forRegion($region->id)->where('code', 'N4')->sole();
+        $context = ['region' => $region->id, 'unit' => $unit->id];
+        $curriculum = route('structure.curriculum', $context);
+        $returnUrl = $curriculum.'#edicao-'.$parent->curriculum_edition_id;
+
+        $this->get($curriculum)->assertOk()->assertSee('Novo subnível')->assertSee('Editar nível N4');
+        $this->get(route('structure.create', ['type' => 'level', 'parent' => $parent->id] + $context))
+            ->assertOk()->assertSee('Núcleo do subnível')->assertSee('name="parent_level_id" value="'.$parent->id.'"', false)
+            ->assertSee($returnUrl);
+        $this->post(route('structure.store', ['type' => 'level']), $this->sublevelInput($parent, $unit->id))
+            ->assertRedirect($returnUrl)->assertSessionHasNoErrors();
+        $level = Level::where('parent_level_id', $parent->id)->sole();
+        $this->assertDatabaseHas('levels', ['id' => $level->id, 'code' => '4.1', 'local_unit_id' => $unit->id, 'min_age' => 12, 'max_age' => 14]);
+        $this->get($curriculum)->assertOk()->assertSee('Subníveis de Nível 4')->assertSee('Editar subnível 4.1');
+
+        $offering = ModuleOffering::where('local_unit_id', $unit->id)->sole();
+        $class = $this->createStructure('classroom', $region, [
+            'code' => 'SUB-01', 'name' => 'Turma fictícia do subnível', 'module_offering_id' => $offering->id,
+            'level_id' => $level->id, 'capacity' => 20,
+        ]);
+        $this->get(route('structure.levels.edit', ['level' => $level->id] + $context))
+            ->assertOk()->assertSee('Editar subnível')->assertSee('value="4.1"', false)->assertSee('Núcleo Jardim');
+        $this->patch(route('structure.levels.update', ['level' => $level->id] + $context), [
+            'name' => 'Faixa inicial revisada', 'code' => '4.1', 'position' => 2, 'min_age' => 13, 'max_age' => 14,
+        ])->assertRedirect($returnUrl)->assertSessionHasNoErrors();
+        $this->patch(route('structure.levels.update', ['level' => $parent->id] + $context), [
+            'name' => 'Nível principal revisado', 'code' => 'N4', 'position' => 4, 'min_age' => 12, 'max_age' => 17,
+        ])->assertRedirect($returnUrl)->assertSessionHasNoErrors();
+
+        $this->assertSame('Nível principal revisado', $parent->fresh()->name);
+        $this->assertSame('Faixa inicial revisada', $class->fresh()->level->name);
+        $this->assertSame($level->id, $class->fresh()->level_id);
+        $this->assertSame($parent->id, $level->fresh()->parent_level_id);
+    }
+
+    public function test_sublevel_age_ranges_stay_inside_the_parent_and_are_independent_between_units(): void
+    {
+        [$region] = $this->scenario();
+        $this->signInStructureAdmin();
+        $parent = Level::forRegion($region->id)->where('code', 'N4')->sole();
+        $jardim = $region->localUnits()->where('code', 'JARDIM')->sole();
+        $ponte = $region->localUnits()->where('code', 'PONTE')->sole();
+        $store = route('structure.store', ['type' => 'level']);
+        $first = $this->createStructure('level', $region, $this->sublevelInput($parent, $jardim->id));
+        $this->createStructure('level', $region, $this->sublevelInput($parent, $ponte->id));
+
+        $this->postJson($store, $this->sublevelInput($parent, $jardim->id, ['code' => '4.2', 'position' => 2, 'min_age' => 14, 'max_age' => 17]))
+            ->assertUnprocessable()->assertJsonValidationErrors('min_age');
+        $this->postJson($store, $this->sublevelInput($parent, $jardim->id, ['code' => '4.2', 'position' => 2, 'min_age' => 11, 'max_age' => 12]))
+            ->assertUnprocessable()->assertJsonValidationErrors('min_age');
+        $this->postJson($store, $this->sublevelInput($parent, $jardim->id, ['parent_level_id' => $first->id, 'code' => '4.2']))
+            ->assertUnprocessable()->assertJsonValidationErrors('parent_level_id');
+        $this->patchJson(route('structure.levels.update', ['level' => $parent->id, 'region' => $region->id]), [
+            'code' => 'N4', 'name' => 'Nível 4', 'position' => 4, 'min_age' => 13, 'max_age' => 17,
+        ])->assertUnprocessable()->assertJsonValidationErrors('min_age');
+        $this->createStructure('level', $region, $this->sublevelInput($parent, $jardim->id, ['code' => '4.2', 'position' => 2, 'min_age' => 15, 'max_age' => 17]));
+
+        $this->assertSame(3, Level::where('parent_level_id', $parent->id)->count());
+        $this->assertSame(12, $parent->fresh()->min_age);
+    }
+
+    public function test_another_unit_cannot_use_a_sublevel_in_classroom_registration_or_in_the_database(): void
+    {
+        [$region] = $this->scenario();
+        $this->signInStructureAdmin();
+        $parent = Level::forRegion($region->id)->where('code', 'N4')->sole();
+        $jardim = $region->localUnits()->where('code', 'JARDIM')->sole();
+        $ponte = $region->localUnits()->where('code', 'PONTE')->sole();
+        $level = $this->createStructure('level', $region, $this->sublevelInput($parent, $jardim->id));
+        $offering = ModuleOffering::where('local_unit_id', $ponte->id)->sole();
+        $this->get(route('structure.curriculum', ['region' => $region->id, 'unit' => $ponte->id]))->assertOk()->assertDontSee('Faixa inicial do núcleo');
+        $this->postJson(route('structure.store', ['type' => 'classroom']), [
+            'region_id' => $region->id, 'code' => 'WRONG-UNIT', 'name' => 'Turma fictícia de outro núcleo',
+            'module_offering_id' => $offering->id, 'level_id' => $level->id, 'capacity' => 20,
+        ])->assertUnprocessable()->assertJsonValidationErrors('level_id');
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionCode('23503');
+        DB::table('classrooms')->where('id', Classroom::where('module_offering_id', $offering->id)->firstOrFail()->id)->update(['level_id' => $level->id]);
+    }
+
+    private function sublevelInput(Level $parent, int $unit, array $overrides = []): array
+    {
+        return $overrides + [
+            'region_id' => $parent->region_id, 'curriculum_edition_id' => $parent->curriculum_edition_id,
+            'parent_level_id' => $parent->id, 'local_unit_id' => $unit, 'code' => '4.1',
+            'name' => 'Faixa inicial do núcleo', 'position' => 1, 'min_age' => 12, 'max_age' => 14,
+        ];
+    }
+
     public static function invalidDatabaseValues(): array
     {
         return [
@@ -465,9 +560,10 @@ class StructureTest extends PostgresTestCase
         $query = ['region' => $horizonte->id, 'unit' => $unit->id];
 
         $this->get(route('structure.units.show', ['unit' => $unit->id]))->assertOk()
-            ->assertSeeInOrder([$unit->name, 'Informações do núcleo', $unit->code, $horizonte->timezone, 'Responsáveis do núcleo'])
+            ->assertSeeInOrder([$unit->name, 'Informações do núcleo', $unit->code, $horizonte->timezone, 'Equipe e acessos'])
             ->assertSee(route('structure.units', ['region' => $horizonte->id]))
             ->assertSee(route('structure.classrooms', $query))
+            ->assertSee(route('structure.curriculum', $query))
             ->assertSee(route('structure.offerings', $query))
             ->assertSee('Trocar contexto')
             ->assertDontSee('Ver responsáveis')

@@ -45,11 +45,11 @@ const edition = form ? one('[data-edition-selector]', form) : null;
 const offering = form ? one('[data-offering-selector]', form) : null;
 const classroomUnit = form ? one('[data-classroom-unit]', form) : null;
 
-function filterOptions(select, key, value) {
+function filterOptions(select, key, value, isAvailable = () => true) {
     let hasOptions = false;
     [...select.options].forEach((option) => {
         if (!option.value) return;
-        const compatible = option.dataset[key] === value;
+        const compatible = option.dataset[key] === value && isAvailable(option);
         option.hidden = !compatible;
         option.disabled = !compatible;
         if (!compatible && option.selected) select.value = '';
@@ -60,9 +60,10 @@ function filterOptions(select, key, value) {
 
 function filterEditionOptions() {
     if (!form) return;
-    const selected = edition?.value ?? offering?.selectedOptions[0]?.dataset.edition ?? '';
+    const selectedOffering = offering?.selectedOptions[0]?.dataset;
+    const selected = edition?.value ?? selectedOffering?.edition ?? '';
     all('[data-edition-options]', form).forEach((select) => {
-        filterOptions(select, 'edition', selected);
+        filterOptions(select, 'edition', selected, (option) => !option.dataset.unit || option.dataset.unit === selectedOffering?.unit);
     });
 }
 

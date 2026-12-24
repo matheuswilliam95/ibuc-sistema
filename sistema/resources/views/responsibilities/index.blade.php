@@ -24,7 +24,7 @@
             <x-ui.select name="level_filter" label="Nível de ensino" icon="book">
                 <option value="">Todos os níveis</option>
                 @foreach($levels as $level)
-                    <option value="{{ $level->id }}" @selected((int) ($boardFilters['level_filter'] ?? 0) === $level->id)>{{ $level->name }} · {{ $level->edition->name }} v{{ $level->edition->version }}</option>
+                    <option value="{{ $level->id }}" @selected((int) ($boardFilters['level_filter'] ?? 0) === $level->id)>{{ $level->displayName() }} · {{ $level->edition->name }} v{{ $level->edition->version }}</option>
                 @endforeach
             </x-ui.select>
             <x-ui.select name="state" label="Situação" icon="list">
@@ -66,7 +66,7 @@
                                 @php($byLevel = $records->groupBy('level_id'))
                                 @forelse($levels->when(isset($boardFilters['level_filter']), fn ($all) => $all->where('id', (int) $boardFilters['level_filter'])) as $level)
                                     <div class="responsibility-level">
-                                        <h4>{{ $level->name }}</h4>
+                                        <h4>{{ $level->displayName() }}</h4>
                                         <p class="structure-record-code">{{ $level->edition->name }} · versão {{ $level->edition->version }}</p>
                                         @include('responsibilities.designations', ['records' => $byLevel->get($level->id, collect())])
                                     </div>

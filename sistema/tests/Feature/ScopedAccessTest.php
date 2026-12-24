@@ -9,6 +9,7 @@ use App\Actions\Structure\CreateStructureRecord;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
 use App\Models\GuardianLink;
+use App\Models\Level;
 use App\Models\Person;
 use App\Models\Region;
 use App\Models\User;
@@ -322,6 +323,31 @@ class ScopedAccessTest extends PostgresTestCase
         $this->assertDatabaseHas('module_offerings', [
             'code' => $input['code'], 'local_unit_id' => $unit->id, 'curriculum_module_id' => $module->id, 'status' => 'draft',
         ]);
+    }
+
+    public function test_local_context_sees_only_its_sublevels_and_curriculum_management_controls_edits(): void
+    {
+        $context = $this->enter('dora');
+        $unit = AccessAssignment::findOrFail($context->id)->localUnit;
+        $neighbor = $unit->region->localUnits()->where('code', 'PONTE')->sole();
+        $parent = Level::forRegion($unit->region_id)->where('code', 'N4')->sole();
+        $shared = [
+            'region_id' => $unit->region_id, 'curriculum_edition_id' => $parent->curriculum_edition_id,
+            'parent_level_id' => $parent->id, 'code' => '4.1', 'position' => 1, 'min_age' => 12, 'max_age' => 14,
+        ];
+        $local = Level::create(['local_unit_id' => $unit->id, 'name' => 'Faixa de ensaio do Jardim'] + $shared);
+        $outside = Level::create(['local_unit_id' => $neighbor->id, 'name' => 'Faixa de ensaio da Ponte'] + $shared);
+
+        $this->get(route('structure.curriculum', ['region' => $unit->region_id]))->assertOk()
+            ->assertSeeText($local->name)->assertDontSeeText($outside->name)->assertDontSeeText('Novo subnível');
+        $this->get(route('structure.create', ['type' => 'classroom', 'region' => $unit->region_id]))->assertOk()
+            ->assertSeeText($local->name)->assertDontSeeText($outside->name);
+        $this->get(route('structure.levels.edit', $local))->assertForbidden();
+        $this->patchJson(route('structure.levels.update', $local), ['name' => 'Edição fora da permissão'])->assertForbidden();
+        $this->get(route('structure.levels.edit', $outside))->assertNotFound();
+
+        $this->enter('renata');
+        $this->get(route('structure.levels.edit', $outside))->assertOk()->assertSeeText($outside->name);
     }
 
     public function test_nomination_is_pending_repeatable_and_cannot_be_self_approved_for_privilege(): void

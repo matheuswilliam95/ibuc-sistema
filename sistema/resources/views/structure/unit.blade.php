@@ -52,6 +52,7 @@
             </div>
             <div class="structure-record-actions structure-record-footer">
                 <x-ui.button :href="route('structure.classrooms', $unitQuery)" variant="secondary" icon="arrow-right">Ver turmas</x-ui.button>
+                <x-ui.button :href="route('structure.curriculum', $unitQuery)" variant="secondary" icon="book">Ver níveis</x-ui.button>
             </div>
         </section>
 

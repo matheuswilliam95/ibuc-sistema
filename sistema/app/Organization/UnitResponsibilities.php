@@ -213,7 +213,7 @@ final class UnitResponsibilities
     private function level(LocalUnit $unit, ResponsibilityArea $area, ?int $levelId): ?Level
     {
         if ($area === ResponsibilityArea::Teachers && $levelId !== null) {
-            $level = Level::where('region_id', $unit->region_id)->find($levelId);
+            $level = Level::forRegion($unit->region_id)->forUnit($unit->id)->find($levelId);
             if ($level) {
                 return $level;
             }
@@ -221,7 +221,7 @@ final class UnitResponsibilities
             return null;
         }
 
-        throw ValidationException::withMessages(['level_id' => 'Selecione um nível da regional somente para a equipe de professores.']);
+        throw ValidationException::withMessages(['level_id' => 'Selecione um nível disponível para este núcleo somente para a equipe de professores.']);
     }
 
     private function previous(LocalUnit $unit, ResponsibilityArea $area, ?int $level, ?int $id): ?UnitResponsibility

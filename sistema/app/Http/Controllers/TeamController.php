@@ -135,7 +135,7 @@ final class TeamController extends Controller
         $ineligible = $this->board->knownAccounts($unit, $request->user())->whereKey($person->id)->exists()
             ? null : 'Conta indisponível para nova designação';
         $levels = in_array(ResponsibilityArea::Teachers, $areas, true)
-            ? Level::where('region_id', $unit->region_id)->with('edition:id,name,version')->orderBy('curriculum_edition_id')->orderBy('position')->get()
+            ? Level::forRegion($unit->region_id)->forUnit($unit->id)->with('edition:id,name,version')->inCurriculumOrder()->get()
             : collect();
         $levelNames = $levels->countBy('name');
         $options = [];
@@ -149,7 +149,7 @@ final class TeamController extends Controller
             }
             foreach ($levels as $level) {
                 $levelKey = $key.':'.$level->id;
-                $label = $area->label().' · '.$level->name;
+                $label = $area->label().' · '.$level->displayName();
                 if ($levelNames[$level->name] > 1) {
                     $label .= ' · '.$level->edition->name.' v'.$level->edition->version;
                 }

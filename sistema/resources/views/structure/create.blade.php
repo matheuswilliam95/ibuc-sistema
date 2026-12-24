@@ -5,7 +5,7 @@
     'classroom' => 'Escolha o núcleo e a oferta para cadastrar a turma.',
     'offering' => 'Planeje a realização de um módulo do IBUC em um núcleo.',
     'edition' => 'Crie uma versão do currículo para reunir níveis, módulos e regulamentos.',
-    'level' => 'Defina uma faixa etária para uma edição do currículo.',
+    'level' => $parentLevel ? 'Defina uma faixa etária do nível principal para o núcleo escolhido.' : 'Defina uma faixa etária para uma edição do currículo.',
     'module' => 'Agrupe as lições de uma etapa do currículo.',
     'rule' => 'Prepare uma versão do regulamento pedagógico da edição.',
 })
@@ -22,7 +22,7 @@
     @include('structure.offering-help')
 @endif
 
-@if($formType !== 'region' && $region)
+@if($formType !== 'region' && $region && !$parentLevel)
     <form id="structure-region-switch" method="GET" action="{{ route($contextRoute, $contextParameters) }}" hidden>
         <input type="hidden" name="back" value="{{ $backPage }}">
         @isset($filters['q'])
@@ -35,13 +35,17 @@
     @csrf
     @if($formType !== 'region' && $region)
         <input type="hidden" name="region_id" value="{{ $region->id }}">
-        @include('structure.parent-context')
+        @if($parentLevel)
+            @include('structure.level-placement', ['level' => null])
+        @else
+            @include('structure.parent-context')
+        @endif
     @endif
 
     <section class="panel structure-create" id="cadastro" aria-label="Formulário de cadastro">
         <x-ui.form-header :title="match($formType) {
                 'unit' => 'Dados do núcleo', 'classroom' => 'Dados da turma', 'offering' => 'Dados da oferta',
-                'edition' => 'Dados da edição', 'level' => 'Dados do nível', 'module' => 'Dados do módulo', 'rule' => 'Dados do regulamento',
+                'edition' => 'Dados da edição', 'level' => $parentLevel ? 'Dados do subnível' : 'Dados do nível', 'module' => 'Dados do módulo', 'rule' => 'Dados do regulamento',
                 default => $structurePageTitle,
             }"
             eyebrow="CADASTRO" class="structure-create-heading">

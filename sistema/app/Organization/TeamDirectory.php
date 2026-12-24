@@ -126,7 +126,7 @@ final class TeamDirectory
         $items = $members->map(function (UnitResponsibilityMember $member) use ($detailFilters): array {
             $record = $member->responsibility;
             $state = $record->state();
-            $name = $record->area->label().($record->level ? ' · '.$record->level->name : '');
+            $name = $record->area->label().($record->level ? ' · '.$record->level->displayName() : '');
             $origin = $detailFilters === null ? [] : TeamNavigation::fromFilters($detailFilters, $member->user_id);
 
             return [

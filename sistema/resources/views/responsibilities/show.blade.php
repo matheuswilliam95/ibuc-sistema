@@ -21,7 +21,7 @@
                 <div><dt>Responde a</dt><dd>{{ $designation->area->branch()->label() }}</dd></div>
             @endif
             @if($designation->level)
-                <div><dt>Nível e edição</dt><dd>{{ $designation->level->name }} · {{ $designation->level->edition->name }} v{{ $designation->level->edition->version }}</dd></div>
+                <div><dt>Nível e edição</dt><dd>{{ $designation->level->displayName() }} · {{ $designation->level->edition->name }} v{{ $designation->level->edition->version }}</dd></div>
             @endif
             <div><dt>Início</dt><dd>{{ $designation->starts_at->setTimezone($region->timezone)->format('d/m/Y \à\s H:i') }}</dd></div>
             <div><dt>Fim previsto</dt><dd>{{ $designation->ends_at?->setTimezone($region->timezone)->format('d/m/Y \à\s H:i') ?? 'Por tempo indeterminado' }}</dd></div>

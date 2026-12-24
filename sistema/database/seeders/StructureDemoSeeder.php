@@ -32,7 +32,7 @@ class StructureDemoSeeder extends Seeder
                 $region = Region::firstOrCreate(['code' => 'DEMO-'.$code], ['name' => $name, 'timezone' => 'America/Sao_Paulo']);
                 $edition = CurriculumEdition::firstOrCreate(['region_id' => $region->id, 'code' => 'PILOTO', 'version' => 1], ['name' => 'Currículo do piloto — proposta', 'source_reference' => 'Faixas escolhidas pelo usuário; edição completa e vigência pendentes em D02.']);
                 $levels = collect([[2, 5], [6, 8], [9, 11], [12, 17]])->map(fn ($ages, $i) => Level::firstOrCreate([
-                    'region_id' => $region->id, 'curriculum_edition_id' => $edition->id, 'code' => 'N'.($i + 1),
+                    'region_id' => $region->id, 'curriculum_edition_id' => $edition->id, 'parent_level_id' => null, 'code' => 'N'.($i + 1),
                 ], ['name' => 'Nível '.($i + 1), 'position' => $i + 1, 'min_age' => $ages[0], 'max_age' => $ages[1]]));
                 $module = CurriculumModule::firstOrCreate(['region_id' => $region->id, 'curriculum_edition_id' => $edition->id, 'code' => 'MOD-01'], ['name' => 'Módulo de demonstração', 'position' => 1, 'lesson_count' => 12]);
                 $rule = PedagogicalRule::firstOrCreate(['region_id' => $region->id, 'curriculum_edition_id' => $edition->id, 'version' => 1]);
