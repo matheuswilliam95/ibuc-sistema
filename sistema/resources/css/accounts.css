@@ -45,6 +45,77 @@
 .account-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: var(--space-3); padding: 0; list-style: none; }
 .account-codes li { padding: var(--space-3); background: var(--color-surface-subtle); border-radius: var(--radius-sm); }
 
+.pilot-accounts-panel { container-type: inline-size; padding: 0; }
+.pilot-accounts-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+    font-size: var(--font-size-base);
+}
+.pilot-accounts-table th, .pilot-accounts-table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+    vertical-align: top;
+}
+.pilot-accounts-table thead th {
+    color: var(--color-ink);
+    background: var(--color-surface-subtle);
+    font-size: var(--font-size-label);
+}
+.pilot-accounts-table thead th:first-child {
+    width: 22%;
+    border-start-start-radius: calc(var(--radius-card) - 1px);
+}
+.pilot-accounts-table thead th:nth-child(2) { width: 27%; }
+.pilot-accounts-table thead th:last-child {
+    width: 22%;
+    border-start-end-radius: calc(var(--radius-card) - 1px);
+}
+.pilot-accounts-table tbody tr:last-child > * { border-bottom: 0; }
+.pilot-accounts-table tbody th { color: var(--color-ink); font-weight: 750; }
+.pilot-account-meta {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 450;
+}
+.pilot-account-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.pilot-account-line > span { min-width: 0; }
+.pilot-account-contexts { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.pilot-account-actions > summary { list-style: none; }
+.pilot-account-actions > summary::-webkit-details-marker { display: none; }
+.pilot-account-actions .button { max-width: 100%; white-space: normal; text-align: center; }
+.pilot-account-action-list { display: grid; justify-items: start; gap: var(--space-3); margin-top: var(--space-3); }
+.pilot-account-action-list form { border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
+.pilot-account-action-list form .button { margin-top: var(--space-2); }
+
+@container (max-width: 640px) {
+    .pilot-accounts-table, .pilot-accounts-table tbody { display: block; }
+    .pilot-accounts-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .pilot-accounts-table tbody tr {
+        display: grid;
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--color-border);
+    }
+    .pilot-accounts-table tbody tr:last-child { border-bottom: 0; }
+    .pilot-accounts-table tbody th, .pilot-accounts-table tbody td {
+        min-width: 0;
+        padding: 0;
+        border-bottom: 0;
+    }
+}
+
 .login-page { align-items: center; }
 .login-layout {
     display: grid;
