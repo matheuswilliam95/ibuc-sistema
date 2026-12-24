@@ -45,6 +45,11 @@ final class EnrollmentAccess
         return Classroom::where('local_unit_id', $unitId)->whereHas('offering', fn (Builder $offering) => $offering->enrollmentDemo());
     }
 
+    public function waitlistClassrooms(int $unitId): Builder
+    {
+        return Classroom::where('local_unit_id', $unitId)->whereRelation('offering', 'enrollment_demo', false);
+    }
+
     public function requests(int $unitId): Builder
     {
         return EnrollmentRequest::whereIn('classroom_id', $this->classrooms($unitId)->select('id'));
@@ -52,7 +57,12 @@ final class EnrollmentAccess
 
     public function enrollments(int $unitId): Builder
     {
-        return Enrollment::whereIn('classroom_id', $this->classrooms($unitId)->select('id'));
+        return Enrollment::whereRelation('classroom', 'local_unit_id', $unitId);
+    }
+
+    public function transferableEnrollments(int $unitId): Builder
+    {
+        return $this->enrollments($unitId)->where('enrollment_demo', true);
     }
 
     public function transferDestinations(Enrollment $enrollment, int $unitId): Builder

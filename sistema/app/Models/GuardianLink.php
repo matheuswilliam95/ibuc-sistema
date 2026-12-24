@@ -93,4 +93,9 @@ class GuardianLink extends Model
     {
         return $this->hasMany(self::class, 'sponsor_link_id');
     }
+
+    public function intakeEnrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class, 'intake_guardian_link_id');
+    }
 }

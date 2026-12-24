@@ -112,6 +112,7 @@ final class UnitWaitlists
         DB::transaction(function () use ($actor, $context, $unit, $entryId, $contacted): void {
             abort_unless($this->access->permissions($actor, $context, $unit)['read'], 403);
             $entry = $this->lockedEntry($unit, $entryId);
+            abort_if($entry->enrollment()->exists(), 409);
             if (($entry->contacted_at !== null) !== $contacted) {
                 $entry->update(['contacted_at' => $contacted ? now() : null]);
                 AuditTrail::record(AuditAction::WaitlistEntryContactUpdated, $actor->id, $entry->id, $unit, $context);

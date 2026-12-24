@@ -6,17 +6,24 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Accounts\AccountSession;
 use App\Audit\AuditAction;
+use App\Library\LibraryDownloads;
 use App\Models\AccessAssignment;
+use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\EnrollmentSignedDocument;
+use App\Models\GuardianLink;
 use App\Models\LocalUnit;
 use App\Models\Person;
+use App\Models\StudentProfile;
 use App\Models\UnitWaitlist;
 use App\Models\UnitWaitlistEntry;
 use App\Models\User;
 use App\Waitlist\UnitWaitlists;
 use Database\Seeders\StructureDemoSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\PostgresTestCase;
 
 final class UnitWaitlistTest extends PostgresTestCase
@@ -329,6 +336,171 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->get($show)->assertNotFound();
     }
 
+    public function test_preparation_only_becomes_an_enrollment_after_receiving_the_signed_document(): void
+    {
+        Storage::fake('library');
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->post($public, $this->fields() + ['health' => 'Cuidado de Ensaio', 'health_consent' => '1'])->assertStatus(303);
+        $entry = $list->entries()->sole();
+        $scope = ['unit' => $this->unit->id, 'region' => $this->unit->region_id];
+        $entryScope = ['entry' => $entry->id] + $scope;
+        $classroom = Classroom::where('local_unit_id', $this->unit->id)->firstOrFail();
+        $prepare = route('waitlist.entries.prepare', $entryScope);
+        $signature = route('waitlist.entries.enroll', $entryScope);
+        $signatureForm = route('waitlist.entries.signature.form', $entryScope);
+        $show = route('waitlist.entries.show', $entryScope);
+
+        $this->enter('secretary', $this->unit);
+        $accounts = User::count();
+        $this->get($show)->assertOk()->assertSee('Preparar matrícula');
+        $this->get(route('waitlist.entries.enroll.form', $entryScope))->assertOk()->assertSeeText($classroom->name);
+        $this->post($prepare, ['classroom_id' => $classroom->id])->assertRedirect($signatureForm);
+        $this->get($signatureForm)->assertOk()->assertSee('Digitalização assinada')->assertDontSee('Cuidado de Ensaio');
+        $this->get(route('waitlist.queue', $scope + ['situacao' => 'assinatura']))->assertOk()->assertSee('Registrar assinatura');
+        $version = $entry->fresh()->preparation_version;
+        $this->post($signature, ['preparation_version' => $version, 'confirmed' => '1'])->assertSessionHasErrors('file');
+        $this->post($signature, ['preparation_version' => $version, 'file' => $this->signedPaper()])->assertSessionHasErrors('confirmed');
+        $this->post($signature, ['preparation_version' => $version, 'confirmed' => '1',
+            'file' => UploadedFile::fake()->createWithContent('ensaio.pdf', 'Arquivo de ensaio sem formato PDF')])->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('enrollments', 0);
+        $this->assertDatabaseCount('people', 0);
+        $this->assertDatabaseCount('enrollment_signed_documents', 0);
+        $this->assertSame([], Storage::disk('library')->allFiles());
+
+        $this->post($signature, ['preparation_version' => $version, 'confirmed' => '1', 'file' => $this->signedPaper()])->assertRedirect($show);
+        $enrollment = $entry->fresh()->enrollment;
+        $document = $enrollment->signedDocument;
+        $profile = StudentProfile::where('person_id', $enrollment->dependent_person_id)->sole();
+        $this->assertFalse($enrollment->enrollment_demo);
+        $this->assertSame($classroom->id, $enrollment->classroom_id);
+        $this->assertSame('2018-04-10', $profile->birth_date);
+        $this->assertSame('+5531999990000', $profile->contacts()->sole()->phone);
+        $this->assertFalse(GuardianLink::forFamilyContext()->whereKey($enrollment->intake_guardian_link_id)->exists());
+        $this->assertSame($accounts, User::count());
+        $this->assertStringNotContainsString('%PDF', Storage::disk('library')->get($document->path));
+        $this->assertDatabaseHas('audit_events', ['action' => AuditAction::WaitlistEntryEnrolled->value,
+            'resource_id' => $entry->id, 'classroom_id' => $classroom->id, 'result' => 'succeeded']);
+
+        $this->get($show)->assertOk()->assertSee('Assinatura registrada')->assertSeeText($classroom->name);
+        $this->get(route('waitlist.queue', $scope))->assertOk()->assertDontSeeText('Criança de Ensaio');
+        $this->get(route('waitlist.queue', $scope + ['situacao' => 'matriculadas']))->assertOk()->assertSeeText('Criança de Ensaio');
+        $this->get(route('profiles.students.show', ['person' => $enrollment->dependent_person_id, 'region' => $this->unit->region_id]))
+            ->assertOk()->assertSeeText($classroom->name)->assertSeeText('+5531999990000')->assertDontSeeText('Cuidado de Ensaio');
+        $this->get(route('enrollment.staff.memberships'))->assertOk()->assertSee('Baixar documento assinado');
+
+        $context = app(AccessControl::class)->current(auth()->user());
+        $link = app(LibraryDownloads::class)->url('enrollment.staff.signed-document', ['enrollment' => $enrollment->id], auth()->user(), $context);
+        $download = $this->get($link)->assertOk()->assertDownload('matricula-assinada.pdf')->assertHeaderContains('Cache-Control', 'no-store');
+        $this->assertStringStartsWith('%PDF-1.4', $download->streamedContent());
+        $this->get(route('enrollment.staff.signed-document', ['enrollment' => $enrollment->id]))->assertForbidden();
+        $this->post($signature, ['preparation_version' => $version, 'confirmed' => '1', 'file' => $this->signedPaper()])->assertRedirect($show);
+        $this->assertDatabaseCount('enrollments', 1);
+        $this->assertDatabaseCount('enrollment_signed_documents', 1);
+        $this->assertCount(1, Storage::disk('library')->allFiles());
+
+        $this->enter('secretary', $this->otherUnit);
+        $this->get($link)->assertForbidden();
+        $this->travel(91)->days();
+        $this->artisan('model:prune', ['--model' => [UnitWaitlistEntry::class]])->assertSuccessful();
+        $this->assertModelMissing($entry);
+        $this->assertModelExists($enrollment);
+        $this->assertModelExists($document);
+    }
+
+    public function test_a_preparation_is_scoped_to_the_secretarys_unit_and_signature_uses_the_current_selection(): void
+    {
+        Storage::fake('library');
+        $list = $this->openList();
+        $this->post(route('waitlist.public.show', ['token' => $list->public_token]), $this->fields())->assertStatus(303);
+        $entry = $list->entries()->sole();
+        [$classroom, $otherClassroom] = Classroom::where('local_unit_id', $this->unit->id)->orderBy('id')->take(2)->get();
+        $foreign = Classroom::where('local_unit_id', $this->otherUnit->id)->firstOrFail();
+        $scope = ['entry' => $entry->id, 'unit' => $this->unit->id];
+        $prepare = route('waitlist.entries.prepare', $scope);
+        $sign = route('waitlist.entries.enroll', $scope);
+
+        $this->enter('local_director', $this->unit);
+        $this->post($prepare, ['classroom_id' => $classroom->id])->assertForbidden();
+        $this->enter('secretary', $this->otherUnit);
+        $this->post($prepare, ['classroom_id' => $classroom->id])->assertNotFound();
+        $this->enter('secretary', $this->unit);
+        $this->post($prepare, ['classroom_id' => $foreign->id])->assertNotFound();
+        $this->post($prepare, ['classroom_id' => $classroom->id])->assertRedirect();
+        $version = $entry->fresh()->preparation_version;
+        $this->post($prepare, ['classroom_id' => $otherClassroom->id])->assertRedirect();
+        $this->post($sign, ['preparation_version' => $version, 'confirmed' => '1', 'file' => $this->signedPaper()])
+            ->assertSessionHasErrors('preparation_version');
+        $this->assertDatabaseCount('enrollments', 0);
+        $this->assertSame([], Storage::disk('library')->allFiles());
+
+        $this->post($sign, ['preparation_version' => $entry->fresh()->preparation_version, 'confirmed' => '1',
+            'file' => $this->signedPaper(), 'classroom_id' => $foreign->id])->assertRedirect();
+        $this->assertSame($otherClassroom->id, $entry->fresh()->enrollment->classroom_id);
+    }
+
+    public function test_signing_rechecks_capacity_for_a_prepared_classroom(): void
+    {
+        Storage::fake('library');
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->post($public, $this->fields())->assertStatus(303);
+        $this->post($public, array_replace($this->fields(), ['child_name' => 'Outra criança de Ensaio']))->assertStatus(303);
+        [$first, $second] = $list->entries()->orderBy('id')->get();
+        $classroom = Classroom::where('local_unit_id', $this->unit->id)->firstOrFail();
+        $classroom->offering->update(['capacity' => 1]);
+        $this->enter('secretary', $this->unit);
+
+        foreach ([$first, $second] as $entry) {
+            $scope = ['entry' => $entry->id, 'unit' => $this->unit->id];
+            $this->post(route('waitlist.entries.prepare', $scope), ['classroom_id' => $classroom->id])->assertRedirect();
+        }
+        $signature = ['confirmed' => '1', 'preparation_version' => 1];
+        $this->post(route('waitlist.entries.enroll', ['entry' => $first->id, 'unit' => $this->unit->id]),
+            $signature + ['file' => $this->signedPaper()])->assertRedirect();
+        $this->post(route('waitlist.entries.enroll', ['entry' => $second->id, 'unit' => $this->unit->id]),
+            $signature + ['file' => $this->signedPaper()])->assertSessionHasErrors('classroom_id');
+        $this->assertNull($second->fresh()->enrollment);
+        $this->assertSame($classroom->id, $second->fresh()->prepared_classroom_id);
+        $this->assertDatabaseCount('enrollments', 1);
+        $this->assertDatabaseCount('people', 2);
+        $this->assertSame(1, EnrollmentSignedDocument::count());
+        $this->assertCount(1, Storage::disk('library')->allFiles());
+    }
+
+    public function test_a_second_request_can_reuse_the_matching_student_for_another_module(): void
+    {
+        Storage::fake('library');
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->post($public, $this->fields())->assertStatus(303);
+        $this->post($public, array_replace($this->fields(), ['guardian_phone' => '(31) 98888-0000']))->assertStatus(303);
+        [$first, $second] = $list->entries()->orderBy('id')->get();
+        $classroom = Classroom::where('local_unit_id', $this->unit->id)->firstOrFail();
+        $module = $classroom->edition->modules()->create([
+            'region_id' => $this->unit->region_id, 'code' => 'MOD-02', 'name' => 'Segundo módulo fictício', 'position' => 2, 'lesson_count' => 12,
+        ]);
+        $offering = $classroom->offering->replicate()->fill(['code' => 'SEGUNDA-OFERTA', 'curriculum_module_id' => $module->id]);
+        $offering->save();
+        $destination = $classroom->replicate()->fill(['module_offering_id' => $offering->id]);
+        $destination->save();
+
+        $this->enter('secretary', $this->unit);
+        $firstScope = ['unit' => $this->unit->id, 'entry' => $first->id];
+        $secondScope = ['unit' => $this->unit->id, 'entry' => $second->id];
+        $signature = ['confirmed' => '1', 'preparation_version' => 1];
+        $this->post(route('waitlist.entries.prepare', $firstScope), ['classroom_id' => $classroom->id])->assertRedirect();
+        $this->post(route('waitlist.entries.enroll', $firstScope), $signature + ['file' => $this->signedPaper()])->assertRedirect();
+        $studentId = $first->fresh()->enrollment->dependent_person_id;
+
+        $this->post(route('waitlist.entries.prepare', $secondScope), ['classroom_id' => $destination->id])->assertSessionHasErrors('person_id');
+        $this->post(route('waitlist.entries.prepare', $secondScope), ['classroom_id' => $destination->id, 'person_id' => $studentId])->assertRedirect();
+        $this->post(route('waitlist.entries.enroll', $secondScope), $signature + ['file' => $this->signedPaper()])->assertRedirect();
+        $this->assertSame($studentId, $second->fresh()->enrollment->dependent_person_id);
+        $this->assertDatabaseCount('student_profiles', 1);
+        $this->assertDatabaseCount('enrollments', 2);
+    }
+
     public function test_homologation_only_opens_the_public_route_at_its_https_origin(): void
     {
         $list = $this->openList();
@@ -340,6 +512,11 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->get('http://ibuc.example'.$tail)->assertNotFound();
         $this->get('https://other.example'.$tail)->assertNotFound();
         $this->get('https://ibuc.example/estrutura/nucleos/'.$this->unit->id.'/lista-de-espera')->assertNotFound();
+    }
+
+    private function signedPaper(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('matricula-ficticia.pdf', "%PDF-1.4\n%%EOF\n");
     }
 
     private function openList(): UnitWaitlist

@@ -50,6 +50,9 @@ enum AuditAction: string
     case WaitlistEntryContactUpdated = 'unit_waitlist.update_entry_contact';
     case WaitlistConsentWithdrawn = 'unit_waitlist.withdraw_consent';
     case WaitlistEntryRemoved = 'unit_waitlist.remove_entry';
+    case WaitlistEnrollmentPrepared = 'unit_waitlist.prepare_enrollment';
+    case WaitlistEntryEnrolled = 'unit_waitlist.enroll_entry';
+    case EnrollmentSignedDocumentOpened = 'enrollment.open_signed_document';
     case StudentProfileViewed = 'student_profile.view';
     case StudentProfileUpdated = 'student_profile.update';
     case CollaboratorProfileViewed = 'collaborator_profile.view';

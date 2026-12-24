@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessControl;
+use App\Audit\AuditAction;
+use App\Audit\AuditTrail;
 use App\Enrollment\EnrollmentAccess;
 use App\Enrollment\EnrollmentOperations;
+use App\Enrollment\SignedEnrollmentDocuments;
+use App\Library\LibraryDownloads;
 use App\Models\Enrollment;
 use App\Models\EnrollmentRequest;
 use App\Models\ModuleOffering;
@@ -12,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class EnrollmentController extends Controller
 {
@@ -62,10 +67,23 @@ final class EnrollmentController extends Controller
         return view('enrollment.staff.memberships', $data + ['memberships' => $memberships]);
     }
 
+    public function signedDocument(Request $request, int $enrollment, LibraryDownloads $links, SignedEnrollmentDocuments $documents): StreamedResponse
+    {
+        $actor = $request->user();
+        $context = $links->context($request);
+        $unitId = $this->enrollments->secretary($actor, $context)->local_unit_id;
+        $record = $this->enrollments->enrollments($unitId)->whereNotNull('signed_document_id')
+            ->with(['signedDocument', 'classroom'])->findOrFail($enrollment);
+        $response = $documents->download($record->signedDocument);
+        AuditTrail::record(AuditAction::EnrollmentSignedDocumentOpened, $actor->id, $record->id, $record->classroom, $context);
+
+        return $response;
+    }
+
     public function transferForm(Request $request, int $enrollment): View
     {
         $data = $this->data($request, 'Transferir matrícula', 'memberships');
-        $record = $this->enrollments->enrollments($data['unit']->id)->effectiveAt(now())
+        $record = $this->enrollments->transferableEnrollments($data['unit']->id)->effectiveAt(now())
             ->with(['classroom.offering.module', 'dependent:id,name'])->findOrFail($enrollment);
         $destinations = $this->enrollments->transferDestinations($record, $data['unit']->id)->with(['offering.rule', 'level'])->orderBy('name')->get()
             ->filter(fn ($classroom) => $classroom->offering->enrollmentWaitingReason(now()) === null
@@ -77,7 +95,7 @@ final class EnrollmentController extends Controller
     public function transfer(Request $request, int $enrollment, EnrollmentOperations $operations): RedirectResponse
     {
         $data = $this->data($request, 'Transferir matrícula', 'memberships');
-        $this->enrollments->enrollments($data['unit']->id)->findOrFail($enrollment);
+        $this->enrollments->transferableEnrollments($data['unit']->id)->findOrFail($enrollment);
         $fields = $request->validate([
             'classroom_id' => ['required', 'integer', 'min:1'], 'transfer_reason' => ['required', Rule::in(array_keys(Enrollment::TRANSFER_REASONS))],
             'decision_reference' => ['required', 'string', EnrollmentOperations::REFERENCE_RULE],

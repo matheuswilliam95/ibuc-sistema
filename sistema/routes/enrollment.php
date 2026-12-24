@@ -21,6 +21,8 @@ Route::name('enrollment.')->middleware([EnsureStructureDemo::class, EnsureAccoun
             Route::get('/solicitacoes/{application}/decidir', [EnrollmentController::class, 'review'])->whereNumber('application')->name('review');
             Route::post('/solicitacoes/{application}/decidir', [EnrollmentController::class, 'decide'])->whereNumber('application')->name('decide');
             Route::get('/vinculos', [EnrollmentController::class, 'memberships'])->name('memberships');
+            Route::get('/vinculos/{enrollment}/documento-assinado', [EnrollmentController::class, 'signedDocument'])
+                ->whereNumber('enrollment')->middleware('signed')->name('signed-document');
             Route::get('/vinculos/{enrollment}/transferir', [EnrollmentController::class, 'transferForm'])->whereNumber('enrollment')->name('transfer.form');
             Route::post('/vinculos/{enrollment}/transferir', [EnrollmentController::class, 'transfer'])->whereNumber('enrollment')->name('transfer');
             Route::get('/ofertas', [EnrollmentController::class, 'offerings'])->name('offerings');

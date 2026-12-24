@@ -26,6 +26,14 @@ Route::prefix('/estrutura/nucleos/{unit}/lista-de-espera')->whereNumber('unit')
         Route::get('/previa', [UnitWaitlistController::class, 'preview'])->name('preview');
         Route::post('/pausar', [UnitWaitlistController::class, 'pause'])->name('pause');
         Route::get('/solicitacoes/{entry}', [UnitWaitlistController::class, 'show'])->whereNumber('entry')->name('entries.show');
+        Route::get('/solicitacoes/{entry}/matricular', [UnitWaitlistController::class, 'enrollmentForm'])
+            ->whereNumber('entry')->name('entries.enroll.form');
+        Route::post('/solicitacoes/{entry}/matricular', [UnitWaitlistController::class, 'prepareEnrollment'])
+            ->whereNumber('entry')->name('entries.prepare');
+        Route::get('/solicitacoes/{entry}/matricular/assinatura', [UnitWaitlistController::class, 'signatureForm'])
+            ->whereNumber('entry')->name('entries.signature.form');
+        Route::post('/solicitacoes/{entry}/matricular/assinatura', [UnitWaitlistController::class, 'enroll'])
+            ->whereNumber('entry')->name('entries.enroll');
         Route::patch('/solicitacoes/{entry}/contato', [UnitWaitlistController::class, 'updateContact'])
             ->whereNumber('entry')->name('entries.contact');
         Route::delete('/solicitacoes/{entry}/consentimentos/{purpose}', [UnitWaitlistController::class, 'withdrawConsent'])

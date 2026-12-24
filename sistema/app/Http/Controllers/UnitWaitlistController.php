@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Access\AccessControl;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
+use App\Enrollment\EnrollmentAccess;
+use App\Enrollment\EnrollmentOperations;
+use App\Library\LibraryFormat;
 use App\Models\LocalUnit;
 use App\Models\UnitWaitlist;
 use App\Models\UnitWaitlistEntry;
 use App\Waitlist\UnitWaitlists;
 use App\Waitlist\WaitlistAccess;
+use App\Waitlist\WaitlistStudents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -41,21 +45,25 @@ final class UnitWaitlistController extends Controller
         $total = $contacted = 0;
         $filter = $data['listRoute']['situacao'] ?? null;
         if ($list->exists) {
-            $active = $list->entries()->unexpired()->toBase();
+            $retained = $list->entries()->unexpired();
+            $active = (clone $retained)->whereDoesntHave('enrollment')->toBase();
             $counts = (clone $active)->selectRaw('count(*) as total, count(contacted_at) as contacted')->first();
             $total = (int) $counts->total;
             $contacted = (int) $counts->contacted;
 
             if ($data['permissions']['read']) {
                 AuditTrail::record(AuditAction::WaitlistViewed, $request->user()->id, $list->id, $data['unit'], $data['currentContext']);
-                $ranked = $active->select('unit_waitlist_entries.*')->selectRaw('row_number() over (order by created_at, id) as queue_position');
-                $query = UnitWaitlistEntry::query()->fromSub($ranked, 'unit_waitlist_entries');
+                $ranked = $filter === 'matriculadas'
+                    ? $retained->whereHas('enrollment')->select('unit_waitlist_entries.*')
+                    : $active->select('unit_waitlist_entries.*')->selectRaw('row_number() over (order by created_at, id) as queue_position');
+                $query = UnitWaitlistEntry::query()->fromSub($ranked, 'unit_waitlist_entries')->with(['enrollment.classroom', 'preparedClassroom']);
                 match ($filter) {
                     'aguardando' => $query->whereNull('contacted_at'),
                     'contato' => $query->whereNotNull('contacted_at'),
+                    'assinatura' => $query->whereNotNull('prepared_classroom_id'),
                     default => null,
                 };
-                $entries = $query->orderBy('queue_position')->simplePaginate(20)
+                $entries = $query->orderBy('created_at')->orderBy('id')->simplePaginate(20)
                     ->appends(Arr::only($data['listRoute'], ['region', 'situacao']));
             }
         }
@@ -75,10 +83,83 @@ final class UnitWaitlistController extends Controller
         $data = $this->data($request, $unit, 'Solicitação da lista de espera', 'read');
         $list = $data['list'];
         abort_unless($list->exists, 404);
-        $record = $list->entries()->unexpired()->findOrFail($entry);
+        $record = $list->entries()->unexpired()->with(['enrollment.classroom', 'preparedClassroom'])->findOrFail($entry);
         AuditTrail::record(AuditAction::WaitlistEntryViewed, $request->user()->id, $record->id, $data['unit'], $data['currentContext']);
 
         return view('waitlist.show', $data + ['entry' => $record, 'details' => $record->details]);
+    }
+
+    public function enrollmentForm(Request $request, int $unit, int $entry, EnrollmentAccess $enrollments, WaitlistStudents $students): View|RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Preparar matrícula', 'read');
+        $list = $data['list'];
+        abort_unless($list->exists, 404);
+        $record = $list->entries()->unexpired()->with('enrollment')->findOrFail($entry);
+        if ($record->enrollment) {
+            return redirect()->route('waitlist.entries.show', ['entry' => $entry] + $data['listRoute']);
+        }
+
+        AuditTrail::record(AuditAction::WaitlistEntryViewed, $request->user()->id, $record->id, $data['unit'], $data['currentContext']);
+        $instant = now();
+        $classrooms = $enrollments->waitlistClassrooms($unit)->with(['level', 'offering.module'])->orderBy('name')->orderBy('id')->get()
+            ->filter(fn ($classroom) => $classroom->offering->enrollmentWaitingReason($instant) === null);
+
+        return view('waitlist.enroll', $data + [
+            'entry' => $record, 'details' => $record->details, 'classrooms' => $classrooms,
+            'matches' => $students->matches($data['unit'], $record),
+        ]);
+    }
+
+    public function prepareEnrollment(Request $request, int $unit, int $entry, EnrollmentOperations $operations): RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Preparar matrícula', 'read');
+        $fields = $request->validate([
+            'classroom_id' => ['required', 'integer', 'min:1'],
+            'person_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $operations->prepareWaitlistEnrollment($request->user(), $data['currentContext'], $data['unit'], $entry,
+            (int) $fields['classroom_id'], isset($fields['person_id']) ? (int) $fields['person_id'] : null);
+
+        return redirect()->route('waitlist.entries.signature.form', ['entry' => $entry] + $data['listRoute'])
+            ->with('status', 'Turma registrada. A matrícula aguarda o documento assinado.');
+    }
+
+    public function signatureForm(Request $request, int $unit, int $entry): View|RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Registrar assinatura', 'read');
+        $list = $data['list'];
+        abort_unless($list->exists, 404);
+        $record = $list->entries()->unexpired()->with(['enrollment', 'preparedClassroom.offering.module'])->findOrFail($entry);
+        $route = ['entry' => $entry] + $data['listRoute'];
+        if ($record->enrollment) {
+            return redirect()->route('waitlist.entries.show', $route);
+        }
+        if ($record->prepared_classroom_id === null) {
+            return redirect()->route('waitlist.entries.enroll.form', $route);
+        }
+
+        AuditTrail::record(AuditAction::WaitlistEntryViewed, $request->user()->id, $record->id, $data['unit'], $data['currentContext']);
+
+        return view('waitlist.signature', $data + ['entry' => $record, 'details' => $record->details]);
+    }
+
+    public function enroll(Request $request, int $unit, int $entry, EnrollmentOperations $operations): RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Registrar assinatura', 'read');
+        $fields = $request->validate([
+            'preparation_version' => ['required', 'integer', 'min:1'],
+            'file' => ['required', 'file', 'max:'.LibraryFormat::MAX_KIB],
+            'confirmed' => ['accepted'],
+        ], [
+            'file.required' => 'Anexe a digitalização do documento assinado.',
+            'confirmed.accepted' => 'Confirme que você conferiu a assinatura do responsável.',
+        ]);
+
+        $operations->enrollFromWaitlist($request->user(), $data['currentContext'], $data['unit'], $entry,
+            (int) $fields['preparation_version'], $fields['file']);
+
+        return redirect()->route('waitlist.entries.show', ['entry' => $entry] + $data['listRoute'])
+            ->with('status', 'Assinatura registrada e matrícula efetivada. O aluno já aparece na turma.');
     }
 
     public function update(Request $request, int $unit): RedirectResponse
@@ -150,7 +231,7 @@ final class UnitWaitlistController extends Controller
         $filters = $request->validate([
             'region' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
-            'situacao' => ['nullable', 'in:aguardando,contato'],
+            'situacao' => ['nullable', 'in:aguardando,contato,assinatura,matriculadas'],
         ]);
         $unit = $this->contexts->query($actor, $context, LocalUnit::class)->with('region')->findOrFail($id);
         abort_if(isset($filters['region']) && (int) $filters['region'] !== $unit->region_id, 404);

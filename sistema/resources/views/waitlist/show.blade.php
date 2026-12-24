@@ -3,6 +3,13 @@
 
 @section('structure-actions')
     <x-ui.button :href="route('waitlist.queue', $listRoute)" variant="secondary" icon="arrow-left">Voltar à fila</x-ui.button>
+    @if($entry->enrollment)
+        <x-ui.button :href="route('enrollment.staff.memberships', ['region' => $region->id])" variant="secondary" icon="list">Ver matrículas</x-ui.button>
+    @elseif($entry->prepared_classroom_id)
+        <x-ui.button :href="route('waitlist.entries.signature.form', ['entry' => $entry->id] + $listRoute)" icon="check">Registrar assinatura</x-ui.button>
+    @else
+        <x-ui.button :href="route('waitlist.entries.enroll.form', ['entry' => $entry->id] + $listRoute)" icon="users">Preparar matrícula</x-ui.button>
+    @endif
 @endsection
 
 @section('structure-content')
@@ -22,6 +29,12 @@
             <div><dt>Endereço residencial</dt><dd>{{ $details['address'] ?? 'Não informado' }}</dd></div>
             <div><dt>Recebida em</dt><dd>{{ $entry->created_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
             <div><dt>Contato com a família</dt><dd>{{ $entry->contacted_at?->setTimezone($region->timezone)->format('d/m/Y H:i') ?? 'Aguardando contato' }}</dd></div>
+            @if($entry->enrollment)
+                <div><dt>Matrícula</dt><dd>{{ $entry->enrollment->classroom->name }} · Assinatura registrada</dd></div>
+                <div><dt>Conferida em</dt><dd>{{ $entry->enrollment->approved_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
+            @elseif($entry->preparedClassroom)
+                <div><dt>Turma escolhida</dt><dd>{{ $entry->preparedClassroom->name }} · Aguardando assinatura</dd></div>
+            @endif
             <div><dt>Prazo de guarda até</dt><dd>{{ $entry->expires_at->setTimezone($region->timezone)->format('d/m/Y H:i') }}</dd></div>
         </dl>
     </section>

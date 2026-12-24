@@ -57,7 +57,9 @@ final class StudentProfiles
 
         return $links->where(function (Builder $scope) use ($unit, $legacyInUnit) {
             $scope->whereHas('representationRequest', fn (Builder $case) => $case->where('status', 'approved')
-                ->whereRelation('registrationRequest.invitation', 'local_unit_id', $unit->id));
+                ->whereRelation('registrationRequest.invitation', 'local_unit_id', $unit->id))
+                ->orWhereHas('intakeEnrollments', fn (Builder $enrollments) => $enrollments->effectiveAt(now())
+                    ->whereRelation('classroom', 'local_unit_id', $unit->id));
             if ($legacyInUnit) {
                 $scope->orWhere(fn (Builder $legacy) => $legacy->whereNull('verification_reference')->doesntHave('representationRequest'));
             }

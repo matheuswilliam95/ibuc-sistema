@@ -19,11 +19,13 @@ class Enrollment extends Model
 
     protected $fillable = ['dependent_person_id', 'classroom_id', 'module_offering_id', 'curriculum_module_id',
         'pedagogical_rule_id', 'rule_version', 'enrollment_request_id', 'previous_enrollment_id', 'approved_by',
-        'approved_at', 'decision_reference', 'transfer_reason', 'starts_at', 'ends_at'];
+        'approved_at', 'decision_reference', 'transfer_reason', 'starts_at', 'ends_at', 'enrollment_demo',
+        'waitlist_entry_id', 'intake_guardian_link_id', 'signed_document_id'];
 
     protected function casts(): array
     {
-        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime'];
+        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime',
+            'enrollment_demo' => 'boolean'];
     }
 
     public function scopeEffectiveAt(Builder $query, CarbonInterface|Expression $instant): Builder
@@ -50,6 +52,11 @@ class Enrollment extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    public function signedDocument(): BelongsTo
+    {
+        return $this->belongsTo(EnrollmentSignedDocument::class, 'signed_document_id');
     }
 
     public function previous(): BelongsTo

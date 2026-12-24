@@ -54,6 +54,16 @@ As opções de saúde e de igreja ou denominação abrem separadamente na seçã
 
 A solicitação fica vinculada ao núcleo até o prazo indicado no aviso. Em **Lista de espera → Ver fila de espera**, a direção acompanha os totais do núcleo. A secretaria autorizada abre a fila pelo mesmo botão **Lista de espera** na página do núcleo. Ela consulta os pedidos em ordem de chegada, filtra pela situação e usa **Registrar contato** depois de atender à família. **Marcar como pendente** desfaz esse registro. As duas ações preservam a posição e o prazo da solicitação.
 
-Em **Ver dados da solicitação**, a secretaria consulta os detalhes. O acesso e as ações são auditados. O canal de privacidade recebe pedidos de acesso, correção e retirada. Após conferir a representação, a secretaria pode retirar a solicitação ou registrar a revogação de cada autorização. A revogação elimina os dados correspondentes e preserva a posição na fila e a outra escolha. O agendador descarta as entradas vencidas. O pedido é independente de conta, perfil, matrícula, oferta e turma.
+Em **Ver dados da solicitação**, a secretaria consulta os detalhes. O acesso e as ações são auditados. O canal de privacidade recebe pedidos de acesso, correção e retirada. Após conferir a representação, a secretaria pode retirar a solicitação ou registrar a revogação de cada autorização. A revogação elimina os dados correspondentes e preserva a posição na fila e a outra escolha. O agendador descarta as entradas vencidas.
 
 O formulário registra a autorização específica para a lista e o contato sobre vagas junto à versão do aviso e seu prazo de guarda. Autorizações de imagem são decisões próprias, por atividade e canal, conforme a D09. [Dicionário de dados e retenção](../governanca/dados-e-privacidade.md) · [Representação e autorizações](../governanca/responsabilidade-e-autorizacoes.md).
+
+### Efetivar uma matrícula da fila
+
+1. Na solicitação, a Secretaria do núcleo abre **Preparar matrícula**, escolhe a turma da oferta e salva a preparação. Se houver um perfil do mesmo núcleo com nome e nascimento correspondentes, a Secretaria confere e escolhe se deve usar esse perfil. A solicitação fica em **Aguardando assinatura**.
+2. Após o responsável assinar os documentos em papel, a Secretaria abre **Registrar assinatura**, anexa a digitalização em PDF, JPG ou PNG de até 10 MB e confirma a conferência. Um PDF pode reunir as páginas assinadas. O sistema reconfere a preparação, o período e as vagas da turma e da oferta no momento da efetivação.
+3. O aluno passa a constar na turma. A solicitação aparece no filtro **Matriculadas** enquanto estiver dentro do seu prazo de guarda. Em **Matrículas e histórico**, a Secretaria do núcleo consulta o vínculo e baixa o documento assinado por um link privativo com validade curta.
+
+O cadastro da matrícula reaproveita o nome e nascimento do aluno, o nome do responsável e o telefone principal. Esses dados sustentam a identificação e o contato do núcleo. A criação de contas e a autorização de acesso familiar seguem o fluxo de representação. As informações facultativas da fila mantêm as condições da coleta original.
+
+A digitalização fica cifrada na área privada e vinculada à matrícula. A conferência registra a conta da Secretaria, o horário e a turma. O descarte da solicitação no prazo do aviso preserva o histórico da matrícula e seu documento. A definição do prazo de guarda dos documentos da matrícula segue na D06.

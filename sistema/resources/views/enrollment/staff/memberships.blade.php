@@ -19,7 +19,11 @@
                         <div><dt>Motivo da transferência</dt><dd>{{ \App\Models\Enrollment::TRANSFER_REASONS[$membership->transfer_reason] }}</dd></div>
                     @endif
                 </dl>
-                @if($label === 'Vigente')
+                @if($membership->signed_document_id)
+                    <div><x-ui.button :href="app(\App\Library\LibraryDownloads::class)->url('enrollment.staff.signed-document', ['enrollment' => $membership->id], request()->user(), $currentContext)"
+                        variant="secondary" icon="book">Baixar documento assinado</x-ui.button></div>
+                @endif
+                @if($label === 'Vigente' && $membership->enrollment_demo)
                     <div><x-ui.button :href="route('enrollment.staff.transfer.form', ['enrollment' => $membership->id, 'page' => $memberships->currentPage()] + $filters)"
                         variant="secondary" icon="arrow-right">Transferir matrícula</x-ui.button></div>
                 @endif
