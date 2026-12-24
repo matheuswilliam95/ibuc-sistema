@@ -11,7 +11,11 @@
             <fieldset>
                 <x-ui.input name="name" label="Nome completo" maxlength="120" :value="old('name')" :error="$errors->first('name')" required />
                 <x-ui.input name="email" type="email" label="E-mail individual" maxlength="254" :error="$errors->first('email')" autocomplete="off" required />
-                <p class="structure-form-hint">A custódia entrega o código ao e-mail informado. A pessoa aceita o convite e configura o segundo fator antes da aprovação.</p>
+                <p class="structure-form-hint">A custódia entrega o código ao e-mail informado. A pessoa aceita o convite antes da aprovação.
+                    @if($initial)
+                        A conta de Administração global também precisa configurar o autenticador.
+                    @endif
+                </p>
             </fieldset>
         </section>
         <section class="panel">

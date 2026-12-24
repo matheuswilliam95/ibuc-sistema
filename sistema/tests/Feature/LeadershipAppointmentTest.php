@@ -91,7 +91,10 @@ final class LeadershipAppointmentTest extends PostgresTestCase
         $this->get($regionalList)->assertOk()->assertSee($regional->user->name)->assertSee('Conferir nomeação')
             ->assertSee($regionalPage)->assertDontSee($second->user->name);
         $this->acceptLeadership($regional);
-        $this->enroll($regional->user->email);
+        $this->post(route('accounts.authenticate'), ['email' => $regional->user->email, 'password' => self::PASSWORD])
+            ->assertRedirect(route('access.contexts'));
+        $this->get(route('access.contexts'))->assertOk()->assertSee('Nomeação em conferência');
+        $this->assertNull($regional->user->fresh()->mfa_confirmed_at);
 
         $approve = route('access.leadership.approve', ['assignment' => $regional->id, 'region' => $this->region->id]);
         $fields = ['reference' => 'DEMO-NOMEACAO-REGIONAL'];
@@ -100,10 +103,12 @@ final class LeadershipAppointmentTest extends PostgresTestCase
         $this->enter($second->fresh(), false);
         $this->postJson($approve, $fields)->assertForbidden();
         $this->enter($second->fresh());
+        $this->get(route('access.leadership.review', ['assignment' => $regional->id] + $regionQuery))
+            ->assertOk()->assertSee('Aprovar Direção regional');
         $this->post($approve, $fields)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('access_assignments', ['id' => $regional->id, 'approved_by' => $second->user_id, 'status' => 'active']);
 
-        $this->enter($regional->fresh());
+        $this->enter($regional->fresh(), false);
         $this->get(route('access.contexts'))->assertOk()->assertSee('Direção regional · '.$this->region->name);
         $this->get(route('access.leadership.create', ['kind' => 'segunda-conta', 'region' => $this->region->id]))->assertForbidden();
         $otherRegion = Region::where('code', 'DEMO-HORIZONTE')->sole();
@@ -180,10 +185,12 @@ final class LeadershipAppointmentTest extends PostgresTestCase
             'password' => 'Outra senha fictícia', 'password_confirmation' => 'Outra senha fictícia',
         ])->assertUnprocessable();
         $this->post(route('accounts.authenticate'), ['email' => $account->email, 'password' => self::PASSWORD])->assertRedirect();
-        $this->post(route('accounts.accept-leadership'), $fields)->assertRedirect(route('accounts.home'))->assertSessionHasNoErrors();
+        $this->post(route('accounts.accept-leadership'), $fields)->assertRedirect(route('accounts.home'))
+            ->assertSessionHas('status', 'Convite aceito. Acesse sua conta para acompanhar a aprovação da sua atribuição.')
+            ->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check(self::PASSWORD, $account->fresh()->password));
         $this->assertNotNull($appointment->leadershipLink->fresh()->consumed_at);
-        $this->get(route('accounts.home'))->assertRedirect(route('accounts.mfa.setup'));
+        $this->get(route('accounts.home'))->assertRedirect(route('access.contexts'));
     }
 
     private function requestAppointment(string $kind, string $name, string $email): AccessAssignment
@@ -234,11 +241,12 @@ final class LeadershipAppointmentTest extends PostgresTestCase
             ->assertRedirect(route('accounts.login'))->assertSessionHasNoErrors();
         $verification = $this->links()->issueAssistedCode(LinkPurpose::Verification, $email, null);
         $this->post(route('accounts.verify'), ['link_token' => $verification])->assertRedirect(route('accounts.login'))->assertSessionHasNoErrors();
-        $this->enter($regional);
+        $this->enter($regional, false);
         $this->post(route('responsibilities.approve', ['unit' => $unit->id, 'designation' => $designation->id]),
             ['reference' => 'DEMO-NOMEACAO-LOCAL', 'unit_operations' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post(route('access.logout'))->assertRedirect();
-        $this->enroll($email);
+        $this->post(route('accounts.authenticate'), ['email' => $email, 'password' => self::PASSWORD])
+            ->assertRedirect(route('access.contexts'));
         $this->get(route('access.contexts'))->assertOk()->assertSee('Direção local · '.$this->region->name.' · '.$unit->name);
     }
 

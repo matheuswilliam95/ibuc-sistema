@@ -27,7 +27,10 @@
         <section class="panel structure-record" aria-labelledby="unit-responsibilities">
             <div class="structure-record-heading">
                 <span class="structure-record-icon"><x-ui.icon name="users" :size="24" /></span>
-                <h2 id="unit-responsibilities">Responsáveis do núcleo</h2>
+                <h2 id="unit-responsibilities">Equipe e acessos</h2>
+            </div>
+            <div class="structure-record-actions">
+                <x-ui.button :href="route('team.index', $unitQuery)" icon="users">Abrir equipe</x-ui.button>
             </div>
             @if($canViewResponsibilities)
                 <p>Consulte a Diretoria, a Coordenação Pedagógica e as equipes deste núcleo.</p>

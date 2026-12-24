@@ -19,10 +19,8 @@ use App\Representation\RepresentationReviews;
 use Database\Seeders\AccountEntryDemoSeeder;
 use Database\Seeders\StaffDemoSeeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\PostgresTestCase;
 
 class StaffInvitationTest extends PostgresTestCase
@@ -42,10 +40,9 @@ class StaffInvitationTest extends PostgresTestCase
         $this->director = User::where('email', StaffDemoSeeder::DIRECTOR_EMAIL)->firstOrFail();
         $this->authority = AccessAssignment::where('user_id', $this->director->id)->firstOrFail();
         $this->holder = AccessAssignment::whereRelation('user', 'demo_code', 'ana')->firstOrFail();
-        $this->director->forceFill(['mfa_secret' => (new Google2FA)->generateSecretKey(), 'mfa_confirmed_at' => now()])->save();
     }
 
-    public function test_named_staff_invite_requires_acceptance_verified_email_approval_and_mfa(): void
+    public function test_named_staff_invite_requires_acceptance_verified_email_and_approval(): void
     {
         $fields = $this->fields();
         $this->enterDirector();
@@ -79,17 +76,14 @@ class StaffInvitationTest extends PostgresTestCase
         $this->approve($record);
         $this->post(route('access.logout'));
         $this->post(route('accounts.authenticate'), ['email' => $assignment->user->email, 'password' => $password])
-            ->assertRedirect(route('accounts.mfa.setup'));
+            ->assertRedirect(route('access.contexts'));
         $this->getJson(route('structure.classrooms'))->assertForbidden();
-        $this->completeSetup();
         $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $assignment->id])->assertRedirect(route('home.work'));
         $this->get(route('access.roster', $this->holder->classroom_id))->assertOk()->assertSee('Lia Exemplo')->assertDontSee('Lucas Exemplo');
     }
 
-    public function test_issuer_needs_mfa_and_can_only_propose_delegable_assignments_in_its_unit(): void
+    public function test_issuer_can_only_propose_delegable_assignments_in_its_unit(): void
     {
-        $this->enterDirector(false);
-        $this->post(route('accounts.staff.store'), $this->fields())->assertRedirect(route('accounts.mfa.challenge'));
         $this->enterDirector();
         $farol = LocalUnit::where('code', 'FAROL')->firstOrFail();
         $this->post(route('accounts.staff.store'), ['local_unit_id' => $farol->id] + $this->fields())->assertNotFound();
@@ -172,15 +166,12 @@ class StaffInvitationTest extends PostgresTestCase
         $reviews = app(RepresentationReviews::class);
         $reviews->submit($family, 'LIA');
         $case = $family->registrationRequest->representationRequests()->firstOrFail();
-        $secretary = User::where('email', AccountEntryDemoSeeder::OPERATOR_EMAIL)->firstOrFail();
-        $reviews->decide($secretary, new AccessContext($secretary->id, 'assignment', AccessAssignment::where('user_id', $secretary->id)->firstOrFail()->id),
-            $case->id, ['decision' => 'approve', 'decision_reference' => 'DEMO-T12-FAMILIA', 'powers' => ['view'], 'starts_on' => '2026-12-08']);
         $invite = $this->send(['email' => $email] + $this->fields());
         $token = $this->token($invite->link);
         $this->post(route('access.logout'));
         $this->post(route('accounts.accept-staff'), ['unit_code' => 'JARDIM', 'link_token' => $token,
             'password' => $password, 'password_confirmation' => $password])->assertSessionHasErrors('link_token');
-        $this->post(route('accounts.authenticate'), ['email' => $email, 'password' => $password])->assertRedirect(route('access.contexts'));
+        $this->post(route('accounts.authenticate'), ['email' => $email, 'password' => $password])->assertRedirect(route('accounts.request'));
         $this->post(route('accounts.accept-staff'), ['unit_code' => 'JARDIM', 'link_token' => $token])->assertRedirect(route('accounts.home'));
         $this->enterDirector();
         $this->approve($invite);
@@ -188,9 +179,11 @@ class StaffInvitationTest extends PostgresTestCase
         $this->assertSame($family->id, $assignment->user_id);
         $this->assertTrue(Hash::check($password, $family->fresh()->password));
         $this->assertSame('Família Fictícia', $family->fresh()->name);
-        $this->enter($family->fresh(), null, false);
-        $this->get(route('access.contexts'))->assertRedirect(route('accounts.mfa.setup'));
-        $this->completeSetup();
+        $this->enter($family->fresh(), null);
+        $this->get(route('access.contexts'))->assertOk()->assertSee('Professor')->assertDontSee('Responsável por Lia Exemplo');
+        $secretary = User::where('email', AccountEntryDemoSeeder::OPERATOR_EMAIL)->firstOrFail();
+        $reviews->decide($secretary, new AccessContext($secretary->id, 'assignment', AccessAssignment::where('user_id', $secretary->id)->firstOrFail()->id),
+            $case->id, ['decision' => 'approve', 'decision_reference' => 'DEMO-T12-FAMILIA', 'powers' => ['view'], 'starts_on' => '2026-12-08']);
         $this->get(route('access.contexts'))->assertOk()->assertSee('Responsável por Lia Exemplo')->assertSee('Professor');
         $this->post(route('access.activate'), ['kind' => 'family', 'reference_id' => $case->fresh()->guardian_link_id])->assertRedirect(route('home.family'));
         $this->get(route('access.roster', $assignment->classroom_id))->assertForbidden();
@@ -239,31 +232,20 @@ class StaffInvitationTest extends PostgresTestCase
         return $record->fresh()->assignment;
     }
 
-    private function completeSetup(): void
+    private function enterDirector(): void
     {
-        $this->post(route('accounts.mfa.start'))->assertRedirect(route('accounts.mfa.setup'));
-        $totp = new Google2FA;
-        $secret = Crypt::decryptString(session('ibuc.mfa_enrollment'));
-        $code = $totp->oathTotp($secret, intdiv(now()->timestamp, $totp->getKeyRegeneration()));
-        $this->post(route('accounts.mfa.enable'), ['mfa_code' => $code])->assertRedirect(route('accounts.mfa.codes'));
-    }
-
-    private function enterDirector(bool $mfa = true): void
-    {
-        $this->enter($this->director, $this->authority, $mfa);
+        $this->enter($this->director, $this->authority);
     }
 
     private function enterSubstitute(AccessAssignment $assignment): void
     {
-        $user = $assignment->user;
-        $user->forceFill(['mfa_secret' => (new Google2FA)->generateSecretKey(), 'mfa_confirmed_at' => now()])->save();
-        $this->enter($user, $assignment, true);
+        $this->enter($assignment->user, $assignment);
     }
 
-    private function enter(User $user, ?AccessAssignment $assignment, bool $mfa): void
+    private function enter(User $user, ?AccessAssignment $assignment): void
     {
         $this->actingAs($user)->withSession([
-            AccountSession::KEY => ['user_id' => $user->id, 'version' => $user->auth_version, 'mfa' => $mfa, 'password_at' => now()->timestamp],
+            AccountSession::KEY => ['user_id' => $user->id, 'version' => $user->auth_version, 'mfa' => false, 'password_at' => now()->timestamp],
             AccessControl::SESSION_KEY => $assignment ? (new AccessContext($user->id, 'assignment', $assignment->id))->toArray() : null,
         ]);
     }

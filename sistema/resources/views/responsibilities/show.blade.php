@@ -2,6 +2,9 @@
 @section('structure-description', $unit->name.' · '.$region->name)
 
 @section('structure-actions')
+    @if($teamBack ?? null)
+        <x-ui.button :href="$teamBack" variant="secondary" icon="arrow-left">Voltar à equipe</x-ui.button>
+    @endif
     <x-ui.button :href="route('responsibilities.index', $boardRoute)" variant="secondary" icon="arrow-left">Voltar ao quadro</x-ui.button>
 @endsection
 

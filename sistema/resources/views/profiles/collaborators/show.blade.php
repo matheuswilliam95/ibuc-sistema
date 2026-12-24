@@ -1,6 +1,6 @@
 @extends('layouts.structure')
 @section('structure-actions')
-    <x-ui.button :href="route('profiles.collaborators.index', $filters)" variant="secondary" icon="arrow-left">Voltar aos colaboradores</x-ui.button>
+    <x-ui.button :href="$teamBack ?? route('profiles.collaborators.index', $filters)" variant="secondary" icon="arrow-left">{{ $teamBack ? 'Voltar à ficha' : 'Voltar aos colaboradores' }}</x-ui.button>
 @endsection
 
 @section('structure-content')

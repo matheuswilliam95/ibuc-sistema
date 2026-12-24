@@ -20,10 +20,8 @@ use App\Organization\ResponsibilityArea;
 use App\Waitlist\UnitWaitlists;
 use Database\Seeders\StructureDemoSeeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\PostgresTestCase;
 
 final class PilotAccountsTest extends PostgresTestCase
@@ -87,13 +85,7 @@ final class PilotAccountsTest extends PostgresTestCase
             'consent' => '1', 'notice_version' => '1', 'notice_text_version' => (string) UnitWaitlists::NOTICE_TEXT_VERSION,
         ])->assertStatus(303);
         $this->post(route('accounts.authenticate'), ['email' => $account->email, 'password' => self::PASSWORD])
-            ->assertRedirect(route('accounts.mfa.setup'));
-        $this->get(route('access.contexts'))->assertRedirect(route('accounts.mfa.setup'));
-        $this->post(route('accounts.mfa.start'))->assertRedirect(route('accounts.mfa.setup'));
-        $totp = new Google2FA;
-        $secret = Crypt::decryptString(session('ibuc.mfa_enrollment'));
-        $code = $totp->oathTotp($secret, intdiv(now()->timestamp, $totp->getKeyRegeneration()));
-        $this->post(route('accounts.mfa.enable'), ['mfa_code' => $code])->assertRedirect(route('accounts.mfa.codes'));
+            ->assertRedirect(route('access.contexts'))->assertSessionHas(AccountSession::KEY.'.mfa', false);
         $this->get(route('access.contexts'))->assertOk()->assertSee('Secretaria')->assertSee($this->unit->name);
         $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $grant->id])->assertRedirect(route('home.work'));
         $this->get(route('waitlist.queue', ['unit' => $this->unit->id]))->assertOk()->assertSee('Criança de Ensaio')->assertSee('Responsável de Ensaio');
@@ -105,10 +97,7 @@ final class PilotAccountsTest extends PostgresTestCase
         $this->get(route('waitlist.queue', ['unit' => $this->unit->id]))->assertRedirect(route('accounts.verification.notice'));
         $this->post(route('access.logout'))->assertRedirect();
         $this->post(route('accounts.authenticate'), ['email' => $account->email, 'password' => self::PASSWORD])
-            ->assertRedirect(route('accounts.mfa.challenge'));
-        $this->travel(31)->seconds();
-        $challenge = $totp->oathTotp($secret, intdiv(now()->timestamp, $totp->getKeyRegeneration()));
-        $this->post(route('accounts.mfa.verify'), ['mfa_code' => $challenge])->assertRedirect(route('access.contexts'));
+            ->assertRedirect(route('accounts.verification.notice'));
         $this->get(route('accounts.credentials'))->assertOk();
     }
 
@@ -236,7 +225,7 @@ final class PilotAccountsTest extends PostgresTestCase
             $response = $this->withSession(['_token' => $csrf])->post($form, [
                 '_token' => $csrf, 'homologation_user' => $account->email, 'homologation_password' => self::PASSWORD,
             ]);
-            $response->assertRedirect(route('accounts.mfa.setup'))->assertCookie(HomologationAccess::COOKIE, encrypted: false);
+            $response->assertRedirect(route('access.contexts'))->assertCookie(HomologationAccess::COOKIE, encrypted: false);
             $cookie = $response->getCookie(HomologationAccess::COOKIE, decrypt: false);
             $this->assertTrue($cookie->isSecure());
             $this->assertTrue($cookie->isHttpOnly());

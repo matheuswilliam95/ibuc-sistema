@@ -1,0 +1,38 @@
+.team-shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.team-filters { gap: var(--space-3); }
+.team-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: var(--space-3);
+}
+.team-filter-fields .field { min-width: 0; }
+.team-table-wrap { max-width: 100%; overflow-x: auto; }
+.team-table { width: 100%; border-collapse: collapse; text-align: left; }
+.team-table th, .team-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.team-table th { background: var(--color-surface-subtle); font-size: var(--font-size-label); color: var(--color-ink); }
+.team-table td, .team-history-row { overflow-wrap: anywhere; }
+.team-table small { display: block; color: var(--color-muted); font-size: 12px; }
+.team-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-1); }
+.team-function-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.team-function-line + .team-function-line { margin-top: var(--space-2); }
+.team-history-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--color-border);
+}
+.team-history-row h3, .team-history-row p { margin: 0; }
+.team-history-row p { color: var(--color-muted); }
+.team-history-row .team-actions { grid-column: 1 / -1; }
+
+@media (max-width: 760px) {
+    .team-table, .team-table tbody, .team-table tr { display: block; }
+    .team-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .team-table tr { border-bottom: 1px solid var(--color-border); padding-block: var(--space-2); }
+    .team-table td { display: block; border-bottom: 0; padding: var(--space-1) var(--space-2); }
+    .team-table td::before { content: attr(data-label); display: block; color: var(--color-muted); font-size: 12px; }
+    .team-table td:last-child::before { display: none; }
+    .team-history-row { grid-template-columns: minmax(0, 1fr); }
+}

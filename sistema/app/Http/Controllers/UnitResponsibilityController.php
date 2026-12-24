@@ -8,6 +8,7 @@ use App\Models\Level;
 use App\Models\UnitResponsibility;
 use App\Organization\ResponsibilityAccess;
 use App\Organization\ResponsibilityArea;
+use App\Organization\TeamNavigation;
 use App\Organization\UnitResponsibilities;
 use App\Profiles\ProfilePages;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,7 +60,8 @@ final class UnitResponsibilityController extends Controller
         $data = $this->data($request, $unit, 'Nova designação');
         abort_if($data['managementAreas'] === [], 403);
         $previous = null;
-        $previousId = $request->validate(['previous' => ['nullable', 'integer', 'min:1']])['previous'] ?? null;
+        $entry = $request->validate(['previous' => ['nullable', 'integer', 'min:1'], 'member' => ['nullable', 'integer', 'min:1']]);
+        $previousId = $entry['previous'] ?? null;
         if ($previousId !== null) {
             $previous = $this->access->visible($data['binding'], $data['unit'])->with('members.user')->findOrFail($previousId);
             abort_unless(in_array($previous->area, $data['managementAreas'], true) && $previous->state() === 'ended', 403);
@@ -67,24 +69,41 @@ final class UnitResponsibilityController extends Controller
         $levels = $this->levels($data);
         $classrooms = $this->classrooms($data);
         $collaborators = $this->access->knownAccounts($data['unit'], $request->user(), $previous)->orderBy('name')->get(['id', 'name']);
+        $memberId = isset($entry['member']) ? (int) $entry['member'] : null;
+        abort_if($memberId !== null && ! $collaborators->contains('id', $memberId), 404);
+        $teamOrigin = TeamNavigation::origin($request);
+        $teamBack = $teamOrigin ? TeamNavigation::destination($teamOrigin, $data['unit']->region_id, $unit, $memberId) : null;
         $requestKey = (string) Str::uuid();
 
-        return view('responsibilities.create', $data + compact('levels', 'classrooms', 'collaborators', 'previous', 'requestKey'));
+        return view('responsibilities.create', $data + compact('levels', 'classrooms', 'collaborators', 'previous', 'requestKey', 'memberId', 'teamBack', 'teamOrigin'));
     }
 
     public function store(Request $request, int $unit): RedirectResponse
     {
         $data = $this->data($request, $unit, 'Nova designação');
         abort_if($data['managementAreas'] === [], 403);
+        $teamOrigin = TeamNavigation::origin($request);
         $record = $this->responsibilities->create($request->user(), $data['currentContext'], $unit, $request->post());
 
-        return redirect()->route('responsibilities.show', $data['boardRoute'] + ['designation' => $record->id])
+        return redirect()->route('responsibilities.show', $data['boardRoute'] + ['designation' => $record->id] + $teamOrigin)
             ->with('status', 'Designação registrada para conferência.');
     }
 
     public function show(Request $request, int $unit, int $designation): View
     {
-        return view('responsibilities.show', $this->record($request, $unit, $designation, 'Designação do núcleo'));
+        $data = $this->record($request, $unit, $designation, 'Designação do núcleo');
+        $teamOrigin = $data['teamOrigin'];
+        $members = $data['designation']->members;
+        $account = $members->firstWhere('user_id', $teamOrigin['team_account'] ?? 0)?->user_id
+            ?? $members->firstWhere('user_id', '!=', null)?->user_id;
+        $teamBack = $teamOrigin ? TeamNavigation::destination(
+            $teamOrigin,
+            $teamOrigin['team_region'] ?? $data['unit']->region_id,
+            $teamOrigin['team_unit'] ?? (isset($teamOrigin['team_account']) ? null : $unit),
+            $account,
+        ) : null;
+
+        return view('responsibilities.show', $data + compact('teamBack'));
     }
 
     public function approve(Request $request, int $unit, int $designation): RedirectResponse
@@ -200,7 +219,9 @@ final class UnitResponsibilityController extends Controller
         $canManage = in_array($designation->area, $data['managementAreas'], true);
         abort_if($manage && ! $canManage, 403);
 
-        return $data + compact('designation', 'canManage') + ['recordRoute' => $data['boardRoute'] + ['designation' => $id]];
+        $teamOrigin = TeamNavigation::origin($request);
+
+        return $data + compact('designation', 'canManage', 'teamOrigin') + ['recordRoute' => $data['boardRoute'] + ['designation' => $id] + $teamOrigin];
     }
 
     private function levels(array $data): Collection

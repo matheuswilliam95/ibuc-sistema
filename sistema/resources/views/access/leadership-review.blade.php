@@ -10,7 +10,8 @@
     @php
         $account = $appointment->user;
         $link = $appointment->leadershipLink;
-        $ready = $account->is_active && $account->hasVerifiedEmail() && $account->mfa_confirmed_at !== null;
+        $ready = $account->is_active && $account->hasVerifiedEmail();
+        $waitingForMfa = $appointment->role === 'global_admin' && $account->mfa_confirmed_at === null;
         $pending = $appointment->status === 'pending';
         $timezone = $appointment->region?->timezone ?? 'America/Sao_Paulo';
     @endphp
@@ -41,6 +42,8 @@
                 @endif
             </section>
         @elseif(!$ready)
+            <x-ui.alert tone="info" title="Aguardando confirmação da conta">A pessoa indicada precisa de uma conta ativa com o e-mail confirmado.</x-ui.alert>
+        @elseif($waitingForMfa)
             <x-ui.alert tone="info" title="Aguardando segundo fator">A pessoa indicada precisa configurar o autenticador na própria conta.</x-ui.alert>
         @elseif($appointment->initial_approver)
             <x-ui.alert tone="info" title="Aguardando autorização institucional">A custódia registra a decisão independente usando o protocolo da nomeação.</x-ui.alert>

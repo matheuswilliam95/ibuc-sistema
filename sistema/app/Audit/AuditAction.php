@@ -112,4 +112,19 @@ enum AuditAction: string
     case MaterialOrderViewed = 'materials.view_order';
     case MaterialOrderUpdated = 'materials.update_order';
     case MaterialDeliveryRecorded = 'materials.deliver';
+    case TreasurySupplierSaved = 'treasury.supplier_save';
+    case TreasuryOptionSaved = 'treasury.option_save';
+    case TreasuryExpenseViewed = 'treasury.expense_view';
+    case TreasuryExpenseSaved = 'treasury.expense_save';
+    case TreasuryExpenseConfirmed = 'treasury.expense_confirm';
+    case TreasuryExpenseCancelled = 'treasury.expense_cancel';
+    case TreasuryPaymentRecorded = 'treasury.payment_record';
+    case TreasuryPaymentInvalidated = 'treasury.payment_invalidate';
+    case TreasuryPaymentReversed = 'treasury.payment_reverse';
+    case TreasuryDocumentSubmitted = 'treasury.document_submit';
+    case TreasuryDocumentReviewed = 'treasury.document_review';
+    case TreasuryDocumentException = 'treasury.document_exception';
+    case TreasuryFileAdded = 'treasury.file_add';
+    case TreasuryFileOpened = 'treasury.file_open';
+    case TreasuryExported = 'treasury.export';
 }

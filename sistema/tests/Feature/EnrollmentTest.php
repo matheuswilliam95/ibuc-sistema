@@ -148,12 +148,12 @@ class EnrollmentTest extends PostgresTestCase
         $this->assertDatabaseMissing('users', ['person_id' => $enrollment->dependent_person_id]);
     }
 
-    public function test_review_needs_mfa_and_an_assignment_in_the_same_unit(): void
+    public function test_review_requires_an_assignment_in_the_same_unit(): void
     {
         $pending = $this->submit($this->represent('LIA'), $this->classroom('ENTRADA'));
         $this->get(route('enrollment.staff.index'))->assertForbidden();
         $this->enterStaff(mfa: false);
-        $this->get(route('enrollment.staff.index'))->assertRedirect(route('accounts.mfa.challenge'));
+        $this->get(route('enrollment.staff.index'))->assertOk();
 
         $other = $this->assignment->replicate();
         $unit = LocalUnit::where('code', 'PONTE')->firstOrFail();

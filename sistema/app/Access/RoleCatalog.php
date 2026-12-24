@@ -19,9 +19,9 @@ final class RoleCatalog
         $calendar = ['calendar.view', 'calendar.publish'];
 
         return match ($role) {
-            'global_admin' => [...$view, ...$calendar, 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'assignments.manage'],
-            'regional_director' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'calendar.configure', 'topics.moderate', 'organization.manage', 'curriculum.manage', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
-            'local_director' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'calendar.complement', 'topics.moderate', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage', 'orders.request'],
+            'global_admin' => [...$view, ...$calendar, 'organization.manage', 'curriculum.manage', 'offerings.create', 'classrooms.manage', 'assignments.manage'],
+            'regional_director' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'calendar.configure', 'topics.moderate', 'organization.manage', 'curriculum.manage', 'offerings.create', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage'],
+            'local_director' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'calendar.complement', 'topics.moderate', 'offerings.create', 'classrooms.manage', 'students.view', 'assignments.manage', 'invitations.manage', 'staff-invitations.manage', 'orders.request'],
             'teacher' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'students.view', 'activities.manage', 'attendance.manage', 'followups.manage', 'orders.request'],
             'assistant' => [...$view, 'library.view', 'announcements.view', 'topics.view', 'calendar.view', 'students.view', 'attendance.draft', 'orders.request'],
             'coordinator' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'topics.moderate', 'students.view', 'attendance.view', 'followups.manage', 'orders.request'],

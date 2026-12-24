@@ -61,7 +61,14 @@ final class ResponsibilityAccess
     public function visible(AccessAssignment $binding, LocalUnit $unit): Builder
     {
         abort_unless($this->canView($binding, $unit), 403);
-        $query = UnitResponsibility::where('local_unit_id', $unit->id);
+
+        return $this->visibleInContext($binding)->where('local_unit_id', $unit->id);
+    }
+
+    public function visibleInContext(AccessAssignment $binding): Builder
+    {
+        $query = UnitResponsibility::where('region_id', $binding->region_id)
+            ->when($binding->local_unit_id, fn (Builder $unit) => $unit->where('local_unit_id', $binding->local_unit_id));
         if (in_array($binding->role, ['regional_director', 'local_director'], true)) {
             return $query;
         }

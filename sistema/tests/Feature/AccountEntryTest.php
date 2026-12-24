@@ -66,6 +66,18 @@ class AccountEntryTest extends PostgresTestCase
             ->assertRedirect(route($next));
     }
 
+    private function grantGlobalRoleToOperator(): AccessAssignment
+    {
+        $local = AccessAssignment::whereRelation('user', 'email', self::OPERATOR)->where('role', 'secretary')->sole();
+
+        return AccessAssignment::create([
+            'user_id' => $local->user_id, 'role' => 'global_admin', 'scope' => 'global', 'status' => 'active',
+            'starts_at' => now(), 'approved_at' => now(), 'requested_by' => $local->requested_by,
+            'approved_by' => $local->approved_by, 'reason' => 'Administração global fictícia para ensaio.',
+            'decision_reference' => 'DEMO-T08-GLOBAL',
+        ]);
+    }
+
     private function otp(string $secret): string
     {
         $totp = new Google2FA;
@@ -86,7 +98,7 @@ class AccountEntryTest extends PostgresTestCase
 
     private function activateOperator(): void
     {
-        $assignment = AccessAssignment::where('user_id', User::where('email', self::OPERATOR)->value('id'))->firstOrFail();
+        $assignment = AccessAssignment::whereRelation('user', 'email', self::OPERATOR)->where('role', 'secretary')->sole();
         $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $assignment->id])
             ->assertRedirect(route('home.work'));
     }
@@ -207,12 +219,15 @@ class AccountEntryTest extends PostgresTestCase
         $this->assertGuest();
     }
 
-    public function test_a_password_only_session_cannot_open_staff_contexts_or_issue_invitations(): void
+    public function test_a_global_administrator_needs_mfa_even_when_using_a_local_context(): void
     {
+        $global = $this->grantGlobalRoleToOperator();
         $password = $this->passwordForOperator();
         $this->login(self::OPERATOR, $password, 'accounts.mfa.setup');
-        $assignment = AccessAssignment::where('user_id', auth()->id())->firstOrFail();
+        $assignment = AccessAssignment::where('user_id', auth()->id())->where('role', 'secretary')->sole();
         $this->get(route('access.contexts'))->assertRedirect(route('accounts.mfa.setup'));
+        $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $global->id])
+            ->assertRedirect(route('accounts.mfa.setup'));
         $this->post(route('access.activate'), ['kind' => 'assignment', 'reference_id' => $assignment->id])
             ->assertRedirect(route('accounts.mfa.setup'));
         $this->withSession([AccessControl::SESSION_KEY => ['user_id' => auth()->id(), 'kind' => 'assignment', 'id' => $assignment->id]]);
@@ -228,8 +243,27 @@ class AccountEntryTest extends PostgresTestCase
         $this->assertFalse(session()->has('_old_input.mfa_code'));
     }
 
+    public function test_staff_with_previously_enrolled_mfa_can_enter_with_their_password(): void
+    {
+        $password = $this->passwordForOperator();
+        $operator = User::where('email', self::OPERATOR)->sole();
+        $operator->forceFill(['mfa_secret' => (new Google2FA)->generateSecretKey(), 'mfa_confirmed_at' => now()])->save();
+
+        $this->login(self::OPERATOR, $password, 'access.contexts');
+        $this->get(route('accounts.mfa.setup'))->assertRedirect(route('access.contexts'));
+        $this->get(route('accounts.mfa.challenge'))->assertRedirect(route('access.contexts'));
+        $this->post(route('accounts.mfa.start'))->assertRedirect(route('access.contexts'));
+        $this->post(route('accounts.mfa.verify'), ['mfa_code' => $this->otp($operator->mfa_secret)])
+            ->assertRedirect(route('access.contexts'));
+        $this->assertFalse(session(AccountSession::KEY.'.mfa'));
+        $this->activateOperator();
+        $this->get(route('accounts.invitations'))->assertOk();
+        $this->assertNotNull($operator->fresh()->mfa_confirmed_at);
+    }
+
     public function test_mfa_enrollment_displays_recovery_codes_once_and_totp_cannot_be_replayed(): void
     {
+        $this->grantGlobalRoleToOperator();
         $password = $this->passwordForOperator();
         $this->login(self::OPERATOR, $password, 'accounts.mfa.setup');
         [$secret, $codes] = $this->enroll();
@@ -248,6 +282,7 @@ class AccountEntryTest extends PostgresTestCase
 
     public function test_recovery_code_works_once_across_sessions(): void
     {
+        $this->grantGlobalRoleToOperator();
         $password = $this->passwordForOperator();
         $this->login(self::OPERATOR, $password, 'accounts.mfa.setup');
         [, $codes] = $this->enroll();
@@ -265,6 +300,7 @@ class AccountEntryTest extends PostgresTestCase
 
     public function test_reset_invalidates_previous_context_and_livewire_without_resetting_mfa(): void
     {
+        $this->grantGlobalRoleToOperator();
         $this->login(self::OPERATOR, $this->passwordForOperator(), 'accounts.mfa.setup');
         $this->enroll();
         $this->activateOperator();
@@ -293,8 +329,7 @@ class AccountEntryTest extends PostgresTestCase
 
     public function test_invitation_operator_can_only_invite_in_her_unit_and_reissue_replaces_existing_invite(): void
     {
-        $this->login(self::OPERATOR, $this->passwordForOperator(), 'accounts.mfa.setup');
-        $this->enroll();
+        $this->login(self::OPERATOR, $this->passwordForOperator(), 'access.contexts');
         $this->activateOperator();
         $oldInvite = $this->link(LinkPurpose::Invitation);
         $other = LocalUnit::where('code', 'PONTE')->firstOrFail();
@@ -334,8 +369,8 @@ class AccountEntryTest extends PostgresTestCase
         $password = $this->passwordForOperator();
         User::where('email', self::OPERATOR)->update(['email' => $email]);
 
-        $this->login(strtoupper($email), $password, 'accounts.mfa.setup');
-        $this->get(route('access.contexts'))->assertRedirect(route('accounts.mfa.setup'));
+        $this->login(strtoupper($email), $password, 'access.contexts');
+        $this->get(route('access.contexts'))->assertOk()->assertSee('Secretaria');
         $this->post(route('accounts.send-reset'), ['email' => $email])->assertSessionHasErrors('email');
         $this->assertDatabaseMissing('account_links', ['recipient' => $email]);
     }

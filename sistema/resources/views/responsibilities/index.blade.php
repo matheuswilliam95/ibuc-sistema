@@ -83,7 +83,7 @@
         @endif
     @endforeach
     @if(!$managementAreas && in_array($binding->role, ['regional_director', 'local_director'], true))
-        <x-ui.alert tone="info" title="Cadastro de responsáveis">Entre pela conta de direção com MFA para fazer designações.</x-ui.alert>
+        <x-ui.alert tone="info" title="Cadastro de responsáveis">Use uma conta de direção autorizada para fazer designações.</x-ui.alert>
     @elseif($managementAreas)
         <div><x-ui.button :href="route('responsibilities.suggestions', $boardRoute)" variant="secondary" icon="list">Conferir lotações existentes</x-ui.button></div>
     @endif

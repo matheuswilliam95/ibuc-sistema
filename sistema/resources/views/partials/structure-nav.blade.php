@@ -34,6 +34,11 @@
             <x-ui.icon name="list" /><span>Atender pedidos</span>
         </a>
     @endif
+    @if($canViewTreasury)
+        <a href="{{ route('treasury.overview') }}" @class(['nav-link', 'is-active' => $pageKey === 'treasury']) @if($pageKey === 'treasury') aria-current="page" @endif>
+            <x-ui.icon name="text" /><span>Tesouraria</span>
+        </a>
+    @endif
     @if($currentContext?->kind === 'assignment')
     @if($canViewOrganization)
     @foreach([
@@ -47,10 +52,16 @@
     <a href="{{ route($route, ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === $key]) @if($pageKey === $key) aria-current="page" @endif><x-ui.icon :name="$icon" /><span>{{ $label }}</span></a>
     @endforeach
     @endif
-    @if($responsibilityUnit ?? null)
+    @if($canViewOrganization)
+        @php($teamActive = in_array($pageKey, ['team', 'responsibilities', 'collaborators', 'assignments', 'pilot-accounts'], true))
+        @php($teamNavScope = array_filter(['region' => $region?->id, 'unit' => ($pageKey === 'team' ? $unit?->id : null) ?? data_get($responsibilityUnit ?? null, 'id') ?? data_get($binding ?? null, 'local_unit_id')]))
+        <a href="{{ route('team.index', $teamNavScope) }}" @class(['nav-link', 'is-active' => $teamActive]) @if($teamActive) aria-current="page" @endif>
+            <x-ui.icon name="users" /><span>Equipe e acessos</span>
+        </a>
+    @elseif($responsibilityUnit ?? null)
         <a href="{{ route('responsibilities.index', ['unit' => $responsibilityUnit->id, 'region' => $region?->id]) }}"
             @class(['nav-link', 'is-active' => $pageKey === 'responsibilities']) @if($pageKey === 'responsibilities') aria-current="page" @endif>
-            <x-ui.icon name="users" /><span>{{ $canViewOrganization ? 'Responsáveis do núcleo' : 'Minhas designações' }}</span>
+            <x-ui.icon name="users" /><span>Minhas designações</span>
         </a>
     @endif
     @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'students.view'))
@@ -58,19 +69,8 @@
             <x-ui.icon name="user" /><span>Alunos</span>
         </a>
     @endif
-    @if($canViewOrganization)
-        <a href="{{ route('profiles.collaborators.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'collaborators']) @if($pageKey === 'collaborators') aria-current="page" @endif>
-            <x-ui.icon name="users" /><span>Colaboradores</span>
-        </a>
-    @endif
     @if($canCreateStructure ?? false)
     <a href="{{ route('structure.create.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'create']) @if($pageKey === 'create') aria-current="page" @endif><x-ui.icon name="text" /><span>Novo cadastro</span></a>
-    @endif
-    @if(app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'assignments.manage'))
-    <a href="{{ route('access.assignments', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'assignments']) @if($pageKey === 'assignments') aria-current="page" @endif><x-ui.icon name="lock" /><span>Atribuições</span></a>
-    @endif
-    @if(auth()->user() && app(\App\Accounts\PilotAccounts::class)->canManage(auth()->user(), $currentContext))
-        <a href="{{ route('accounts.pilot.index', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'pilot-accounts']) @if($pageKey === 'pilot-accounts') aria-current="page" @endif><x-ui.icon name="users" /><span>Contas do piloto</span></a>
     @endif
     @if(config('accounts.demo_enabled') && auth()->user()->demo_code === null && app(\App\Access\AccessControl::class)->permits(auth()->user(), $currentContext, 'invitations.manage'))
         <a href="{{ route('accounts.invitations', ['region' => $region?->id]) }}" @class(['nav-link', 'is-active' => $pageKey === 'invitations']) @if($pageKey === 'invitations') aria-current="page" @endif>

@@ -81,7 +81,7 @@ final class AccountLinkController extends Controller
         $this->forget($request, LinkPurpose::LeadershipInvitation);
 
         return redirect()->route($user ? 'accounts.home' : 'accounts.login')
-            ->with('status', 'Conta confirmada. Entre para configurar o segundo fator e aguardar a aprovação da sua atribuição.');
+            ->with('status', 'Convite aceito. Acesse sua conta para acompanhar a aprovação da sua atribuição.');
     }
 
     public function verify(Request $request, AccountSession $session): RedirectResponse

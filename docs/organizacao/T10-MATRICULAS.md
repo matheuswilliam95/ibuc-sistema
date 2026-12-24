@@ -15,7 +15,7 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Para usar a porta 800
 
 1. Com a conta fictícia da família, peça a conferência do vínculo para `LIA` ou `MATEUS`. Em **Representação**, a secretaria concede **Solicitar matrícula e fazer inscrições** e, se quiser exibir o nome no contexto familiar, **Acompanhar o dependente**. [Roteiro da T09](../acessos/T09-REPRESENTACAO.md).
 2. Entre como família, escolha o dependente e abra **Minhas matrículas → Solicitar matrícula**. Selecione **Sementes · Oferta em andamento** para ver **Em espera**. Envie outro pedido para **Sementes · Oferta de entrada** para ver **Aguardando análise**.
-3. Entre como secretaria com MFA e escolha o contexto do **Núcleo Jardim**. Em **Matrículas → Solicitações**, abra **Analisar solicitação** para a **Oferta de entrada**. Selecione a aprovação e informe uma referência fictícia, como `DEMO-DECISAO-T10`. Com autorização vigente e vaga, o pedido passa a **Aprovada** e surge um vínculo vigente.
+3. Entre como secretaria e escolha o contexto do **Núcleo Jardim**. Em **Matrículas → Solicitações**, abra **Analisar solicitação** para a **Oferta de entrada**. Selecione a aprovação e informe uma referência fictícia, como `DEMO-DECISAO-T10`. Com autorização vigente e vaga, o pedido passa a **Aprovada** e surge um vínculo vigente.
 4. Em **Matrículas e histórico**, abra **Transferir matrícula** no vínculo vigente. Escolha **Sementes · Próxima oferta**, selecione o motivo e informe `DEMO-TRANSFERENCIA`. O histórico mostra o fim do vínculo de origem, o destino e a referência. A família vê a nova turma vigente.
 5. Em **Ofertas**, abra **Registrar início efetivo** em uma oferta dentro do período previsto que já possa começar. Confirme o início. Novos pedidos entram em espera, e os pedidos em análise ficam em espera se a secretaria tentar aprová-los depois do início.
 
@@ -28,7 +28,7 @@ Abra [Entrar no IBUC](http://127.0.0.1:8001/conta/entrar). Para usar a porta 800
 | Operação | Regra |
 | --- | --- |
 | Solicitação | O contexto familiar define o dependente e o núcleo do convite. O servidor verifica o poder de solicitar matrícula e resolve a oferta pela turma. Um pedido aberto por dependente e oferta impede duplicatas. |
-| Decisão | A secretaria do núcleo entra com MFA. Na aprovação, o servidor reconfere a autorização familiar e a vaga, cria o vínculo e registra autor, horário, referência e versão da regra na mesma transação. |
+| Decisão | A secretaria entra no contexto autorizado do núcleo. Na aprovação, o servidor reconfere a autorização familiar e a vaga, cria o vínculo e registra autor, horário, referência e versão da regra na mesma transação. |
 | Espera | Início efetivo, fim do período ou falta de vagas deixam o pedido em espera. A data prevista pode passar enquanto o módulo aguarda início. Uma vaga liberada permite nova análise de um pedido em espera por capacidade. |
 | Capacidade | A turma e a oferta precisam ter vaga simultaneamente. Aprovações e transferências bloqueiam as ofertas envolvidas em uma ordem comum antes de calcular a ocupação. |
 | Transferência | A avaliação aceita destino no mesmo núcleo, nível, módulo e versão da regra, com vaga e sem início efetivo. A origem termina no mesmo instante em que o destino começa. O vínculo anterior e sua decisão ficam disponíveis no histórico. |

@@ -2,7 +2,7 @@
 @section('structure-description', $account ? 'Acrescente uma função à conta de '.$account->name.'.' : 'Cadastre um acesso individual com e-mail e senha inicial.')
 
 @section('structure-actions')
-    <x-ui.button :href="route('accounts.pilot.index', $filters)" variant="secondary" icon="arrow-left">Voltar às contas</x-ui.button>
+    <x-ui.button :href="$teamBack ?? route('accounts.pilot.index', $filters)" variant="secondary" icon="arrow-left">{{ $teamBack ? 'Voltar à equipe' : 'Voltar às contas' }}</x-ui.button>
 @endsection
 
 @section('structure-content')
@@ -32,7 +32,7 @@
                 <x-ui.select name="role" label="Função" icon="users" :error="$errors->first('role')" required data-pilot-role>
                     <option value="">Selecione a função</option>
                     @foreach($roles as $role)
-                        <option value="{{ $role }}" data-scope="{{ \App\Accounts\PilotAccounts::scopeFor($role) }}" @selected(old('role') === $role)>{{ \App\Accounts\PilotAccounts::LABELS[$role] }}</option>
+                        <option value="{{ $role }}" data-scope="{{ \App\Accounts\PilotAccounts::scopeFor($role) }}" @selected(old('role', $presetRole) === $role)>{{ \App\Accounts\PilotAccounts::LABELS[$role] }}</option>
                     @endforeach
                 </x-ui.select>
                 <div data-pilot-placement>
@@ -40,17 +40,17 @@
                         <option value="">Selecione a regional, o núcleo ou a turma</option>
                         <optgroup label="Regionais" data-pilot-group="region">
                             @foreach($regions as $candidate)
-                                <option value="region:{{ $candidate->id }}" data-scope="region" @selected(old('scope_key') === 'region:'.$candidate->id)>{{ $candidate->name }}</option>
+                                <option value="region:{{ $candidate->id }}" data-scope="region" @selected(old('scope_key', $presetScope) === 'region:'.$candidate->id)>{{ $candidate->name }}</option>
                             @endforeach
                         </optgroup>
                         <optgroup label="Núcleos" data-pilot-group="unit">
                             @foreach($units as $unit)
-                                <option value="unit:{{ $unit->id }}" data-scope="unit" @selected(old('scope_key') === 'unit:'.$unit->id)>{{ $unit->region->name }} · {{ $unit->name }}</option>
+                                <option value="unit:{{ $unit->id }}" data-scope="unit" @selected(old('scope_key', $presetScope) === 'unit:'.$unit->id)>{{ $unit->region->name }} · {{ $unit->name }}</option>
                             @endforeach
                         </optgroup>
                         <optgroup label="Turmas" data-pilot-group="classroom">
                             @foreach($classrooms as $classroom)
-                                <option value="classroom:{{ $classroom->id }}" data-scope="classroom" @selected(old('scope_key') === 'classroom:'.$classroom->id)>{{ $classroom->region->name }} · {{ $classroom->localUnit->name }} · {{ $classroom->name }}</option>
+                                <option value="classroom:{{ $classroom->id }}" data-scope="classroom" @selected(old('scope_key', $presetScope) === 'classroom:'.$classroom->id)>{{ $classroom->region->name }} · {{ $classroom->localUnit->name }} · {{ $classroom->name }}</option>
                             @endforeach
                         </optgroup>
                     </x-ui.select>
@@ -63,7 +63,7 @@
         </article>
         <div class="structure-create-page account-actions">
             <x-ui.button type="submit" icon="check">{{ $account ? 'Liberar contexto' : 'Cadastrar conta' }}</x-ui.button>
-            <x-ui.button :href="route('accounts.pilot.index', $filters)" variant="secondary" icon="arrow-left">Cancelar</x-ui.button>
+            <x-ui.button :href="$teamBack ?? route('accounts.pilot.index', $filters)" variant="secondary" icon="arrow-left">Cancelar</x-ui.button>
         </div>
     </form>
 @endsection

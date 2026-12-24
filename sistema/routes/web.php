@@ -7,6 +7,7 @@ use App\Http\Controllers\CommunityHomeController;
 use App\Http\Controllers\HomologationLoginController;
 use App\Http\Controllers\ProtectedPeopleController;
 use App\Http\Controllers\StructureController;
+use App\Http\Controllers\TeamController;
 use App\Http\Middleware\EnsureCommunityAccount;
 use App\Http\Middleware\EnsureHomologationAccess;
 use App\Http\Middleware\EnsureStructureDemo;
@@ -46,6 +47,10 @@ if (EvaluationEnvironment::enabled()) {
     Route::middleware([EnsureStructureDemo::class, EnsureCommunityAccount::class, RequireAccessContext::class])->group(function () {
         require __DIR__.'/profiles.php';
         require __DIR__.'/responsibilities.php';
+        require __DIR__.'/treasury.php';
+        Route::get('/equipe', [TeamController::class, 'index'])->name('team.index');
+        Route::get('/equipe/{account}', [TeamController::class, 'show'])->whereNumber('account')->name('team.show');
+        Route::get('/equipe/{account}/funcoes/nova', [TeamController::class, 'functionForm'])->whereNumber('account')->name('team.functions.create');
         Route::get('/minha-familia', [CommunityHomeController::class, 'family'])->name('home.family');
         Route::get('/meu-trabalho', [CommunityHomeController::class, 'work'])->name('home.work');
         Route::get('/acessos/atribuicoes', [AssignmentsController::class, 'index'])->name('access.assignments');

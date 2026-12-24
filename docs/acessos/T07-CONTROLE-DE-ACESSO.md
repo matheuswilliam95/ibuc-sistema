@@ -36,7 +36,7 @@ Foi adotado RBAC com escopo e vínculo vigente. O papel permite uma ação; a at
 |---|---|---|
 | Administração global | Global, para estrutura | Não concede `students.view` nem ignora Policies |
 | Direção regional | Sua regional | Não abre outra regional ou nomeia administração global |
-| Direção local | Seu núcleo | Não cria turma usando oferta de outro núcleo |
+| Direção local | Núcleo da atribuição ativa | Cria ofertas com o currículo da regional e vincula as turmas às ofertas do próprio núcleo |
 | Coordenação / professor / auxiliar | Turma explicitamente atribuída | Uma segunda turma exige outro vínculo/contexto |
 | Secretaria | Seu núcleo | Dados sensíveis e poderes especiais não são herdados do papel |
 | Responsável | Dependente do vínculo selecionado | Não lista colegas nem soma privilégios profissionais |
@@ -65,7 +65,7 @@ Em **Administração global**, a tela **Atribuições** lista os vínculos globa
 ### Habilitar a segunda conta e nomear a Direção regional
 
 1. No contexto **Administração global**, abra **Atribuições → Cadastrar segunda conta aprovadora**. Registre a pessoa indicada, o e-mail individual, a vigência e o motivo. **Conferir nomeação** mostra o protocolo da solicitação e o do convite.
-2. A custódia confere o destinatário e emite um código de uso único no terminal privado da aplicação. O comando solicita o endereço indicado. Entregue o código ao próprio destinatário, pelo e-mail conferido. Ele pode criar a senha em **Aceitar convite de direção**, ou aceitar com sua conta existente, e configurar o segundo fator.
+2. A custódia confere o destinatário e emite um código de uso único no terminal privado da aplicação. O comando solicita o endereço indicado. Entregue o código ao próprio destinatário, pelo e-mail conferido. Ele pode criar a senha em **Aceitar convite de direção** ou aceitar com sua conta existente. Para a segunda conta global, a pessoa configura o autenticador após o aceite.
 
    ~~~text
    php artisan ibuc:entregar-codigo leadership PROTOCOLO_DO_CONVITE
@@ -77,10 +77,10 @@ Em **Administração global**, a tela **Atribuições** lista os vínculos globa
    php artisan ibuc:autorizar-segunda-conta PROTOCOLO_DA_NOMEACAO
    ~~~
 
-4. Em **Regionais**, escolha **Abrir regional** no cartão correspondente e use **Nomear Direção regional**. A custódia entrega o convite pelo mesmo procedimento. Após o aceite e o segundo fator, outra conta global, distinta de quem solicitou e do destinatário, abre **Ver atribuições → Conferir nomeação** na página da regional para registrar **Aprovar nomeação**. Na vigência, o destinatário escolhe **Direção regional** em **Trocar contexto**.
+4. Em **Regionais**, escolha **Abrir regional** no cartão correspondente e use **Nomear Direção regional**. A custódia entrega o convite pelo mesmo procedimento. Após o aceite, outra conta global, distinta de quem solicitou e do destinatário, abre **Ver atribuições → Conferir nomeação** na página da regional para registrar **Aprovar nomeação**. Na vigência, o destinatário escolhe **Direção regional** em **Trocar contexto**.
 5. A Direção regional abre o núcleo, escolhe **Ver responsáveis → Nova designação** e seleciona **Diretoria do Núcleo**. Na conferência, marque **Aprovar também as permissões operacionais da função** para liberar **Direção local**. [Convite de colaborador com entrega assistida](T12-COLABORADORES.md#entrega-assistida-no-quadro-do-núcleo).
 
-Os códigos assistidos ficam disponíveis para emissão somente no console de custódia. A emissão gera um novo código de uso único e invalida o anterior. A tela exibe os protocolos de atendimento. O destinatário usa sua conta e seu autenticador. A identidade do segundo aprovador e as referências de nomeação dependem da decisão institucional D01.
+Os códigos assistidos ficam disponíveis para emissão somente no console de custódia. A emissão gera um novo código de uso único e invalida o anterior. A tela exibe os protocolos de atendimento. Cada destinatário usa sua própria conta. A identidade do segundo aprovador e as referências de nomeação dependem da decisão institucional D01.
 
 `people` contém apenas referência fictícia e nome. `classroom_person_links` registra o vínculo demonstrativo de turma. Os exemplos da T07 em `guardian_links` trazem o poder básico de acompanhar. A T09 acrescenta a conferência fictícia e os poderes por finalidade. A ficha completa é prevista na T11. [Representação familiar](T09-REPRESENTACAO.md).
 

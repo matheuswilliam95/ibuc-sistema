@@ -143,12 +143,12 @@ class RepresentationTest extends PostgresTestCase
         $this->get(route('access.contexts'))->assertRedirect(route('accounts.request'));
     }
 
-    public function test_secretary_needs_active_designation_mfa_and_the_invitation_unit(): void
+    public function test_secretary_needs_an_active_designation_for_the_invitation_unit(): void
     {
         $case = $this->applyFor($this->family());
         $url = route('representation.review.show', ['case' => $case->id]);
         $this->reviewer(mfa: false);
-        $this->get($url)->assertRedirect(route('accounts.mfa.challenge'));
+        $this->get($url)->assertOk()->assertSee('Lia Exemplo');
         foreach (['PONTE', 'FAROL'] as $unit) {
             $this->reviewer(unitCode: $unit);
             $this->get(route('representation.review.index'))->assertOk()->assertDontSee('Família Fictícia');

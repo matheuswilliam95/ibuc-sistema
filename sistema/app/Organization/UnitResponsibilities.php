@@ -85,6 +85,7 @@ final class UnitResponsibilities
             $previous = $this->previous($unit, $area, $level?->id, $data['previous_id'] ?? null);
             $classrooms = $this->classroomIds($unit, $area, $level?->id, $data['classrooms'] ?? []);
             $members = $this->memberInputs($unit, $actor, $data['members'], $previous);
+            $this->assertMembersAvailable($unitId, $area, $level?->id ?? 0, $starts, $ends, $members);
 
             $responsibility = UnitResponsibility::create([
                 'local_unit_id' => $unitId, 'region_id' => $unit->region_id, 'area' => $area,
@@ -140,9 +141,9 @@ final class UnitResponsibilities
             $this->assertIndependentApproval($actor, $members);
             $period = [$responsibility->starts_at->toIso8601String(), $responsibility->ends_at?->toIso8601String()];
             $people = $members->pluck('user.person_id')->filter();
-            if (UnitResponsibilityMember::where(fn (Builder $identities) => $identities->whereIn('user_id', $members->pluck('user_id'))
-                ->orWhereHas('user', fn (Builder $user) => $user->whereIn('person_id', $people)))
-                ->where('local_unit_id', $unitId)->where('area', $responsibility->area->value)->where('level_key', $responsibility->level_key)
+            if ($this->membersInArea($unitId, $responsibility->area, $responsibility->level_key)
+                ->where(fn (Builder $identities) => $identities->whereIn('user_id', $members->pluck('user_id'))
+                    ->orWhereHas('user', fn (Builder $user) => $user->whereIn('person_id', $people)))
                 ->whereRaw("duty_period && tstzrange(?, ?, '[)')", $period)->exists()) {
                 throw ValidationException::withMessages(['reference' => 'Um integrante já tem uma designação para esta área e nível no período informado.']);
             }
@@ -259,9 +260,10 @@ final class UnitResponsibilities
             if (isset($input['user_id']) && ! $account) {
                 throw ValidationException::withMessages(["members.$position.user_id" => 'Escolha um colaborador disponível para a designação.']);
             }
-            $identity = $account ? $this->identity($account) : null;
             $email = AccountInput::email($account?->email ?? $input['email'] ?? null);
-            if ($email === AccountInput::email($actor->email) || ($account && $identity === $this->identity($actor))) {
+            $identified = $account ?? User::where('email', $email)->first(['id', 'email', 'person_id']);
+            $identity = $identified ? $this->identity($identified) : null;
+            if ($email === AccountInput::email($actor->email) || $identity === $this->identity($actor)) {
                 throw ValidationException::withMessages(["members.$position.user_id" => 'A designação precisa ser registrada por outra pessoa.']);
             }
             if (in_array($email, $emails, true) || ($identity !== null && in_array($identity, $identities, true))) {
@@ -269,10 +271,34 @@ final class UnitResponsibilities
             }
             $emails[] = $email;
             $identities[] = $identity;
-            $members[] = ['account' => $account, 'email' => $email, 'name' => $input['name'] ?? null];
+            $members[] = ['account' => $account, 'identified' => $identified, 'email' => $email, 'name' => $input['name'] ?? null];
         }
 
         return $members;
+    }
+
+    private function membersInArea(int $unitId, ResponsibilityArea $area, int $levelKey): Builder
+    {
+        return UnitResponsibilityMember::where('local_unit_id', $unitId)->where('area', $area->value)->where('level_key', $levelKey);
+    }
+
+    private function assertMembersAvailable(int $unitId, ResponsibilityArea $area, int $levelKey, Carbon $starts, ?Carbon $ends, array $members): void
+    {
+        $period = [$starts->toIso8601String(), $ends?->toIso8601String()];
+        $overlaps = $this->membersInArea($unitId, $area, $levelKey)
+            ->where(fn (Builder $query) => $query
+                ->whereRaw("duty_period && tstzrange(?, ?, '[)')", $period)
+                ->orWhereHas('responsibility', fn (Builder $pending) => $pending->open()->whereNull('approved_at')
+                    ->whereRaw("tstzrange(starts_at, ends_at, '[)') && tstzrange(?, ?, '[)')", $period)));
+
+        foreach ($members as $position => $input) {
+            if ((clone $overlaps)->forIdentity($input['identified'], $input['email'])->exists()) {
+                $field = $input['account'] ? 'user_id' : 'email';
+                throw ValidationException::withMessages([
+                    "members.$position.$field" => 'Este integrante já tem uma designação de '.$area->label().' neste núcleo para o período informado.',
+                ]);
+            }
+        }
     }
 
     private function identity(User $user): string

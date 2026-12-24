@@ -214,10 +214,13 @@ final class LeadershipAppointments
         $this->assertPendingPeriod($appointment);
         $account = User::whereKey($appointment->user_id)->sharedLock()->firstOrFail();
         $link = $appointment->leadershipLink;
-        if (! $account->is_active || $account->demo_code !== null || ! $account->hasVerifiedEmail() || $account->mfa_confirmed_at === null
+        if (! $account->is_active || $account->demo_code !== null || ! $account->hasVerifiedEmail()
             || ($link && ($link->consumed_at === null || $link->user_id !== $account->id
                 || (! $account->isPilotProvisioned() && $link->recipient !== $account->email)))) {
-            throw ValidationException::withMessages(['reference' => 'A conta indicada precisa confirmar o e-mail e configurar o segundo fator.']);
+            throw ValidationException::withMessages(['reference' => 'A conta indicada precisa estar ativa, confirmar o e-mail e aceitar o convite.']);
+        }
+        if ($appointment->role === 'global_admin' && $account->mfa_confirmed_at === null) {
+            throw ValidationException::withMessages(['reference' => 'A conta indicada para Administração global precisa configurar o autenticador.']);
         }
 
         return $account;

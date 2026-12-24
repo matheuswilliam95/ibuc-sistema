@@ -31,15 +31,15 @@ Para homologação, defina `IBUC_ANDROID_ORIGIN` com a origem HTTPS autorizada e
 
 ## Domínio e Digital Asset Links
 
-O registro A `ibuc.vitrineshow.com` aponta para `167.233.57.119` na zona `vitrineshow.com` da HostGator, com TTL de 300 segundos. O Nginx serve o IBUC pelo HTTPS no servidor Hetzner `DSL-LASER-01`. O ambiente `homologation` tem depuração desativada, banco PostgreSQL dedicado e registros fictícios. [Abrir a homologação](https://ibuc.vitrineshow.com/app)
+O registro A `ibuc.vitrineshow.com` aponta para `167.233.57.119` na zona `vitrineshow.com` da HostGator, com TTL de 300 segundos. O Nginx serve o IBUC pelo HTTPS no servidor Hetzner `DSL-LASER-01`. O ambiente `homologation` tem depuração desativada e banco PostgreSQL dedicado ao piloto. [Abrir o IBUC](https://ibuc.vitrineshow.com/app)
 
 ### Implantação no servidor Hetzner
 
 O site usa `/srv/ibuc/current/public` e o pool PHP-FPM `ibuc`. O link `current` aponta para uma revisão em `/srv/ibuc/releases/`. A configuração e os arquivos privados ficam em `/srv/ibuc/shared/`, fora da pasta pública. O banco `ibuc_structure_demo` fica no PostgreSQL local e tem papel próprio. A revisão inicial publicada foi `b93c185`.
 
-O primeiro acesso abre o formulário do IBUC em `/homologacao/entrar`. Ele recebe o usuário e a senha de homologação e encaminha para a entrada com e-mail após a conferência. O cookie do ambiente é criptografado, tem atributos `Secure`, `HttpOnly` e `SameSite=Lax` e expira em oito horas. O Nginx verifica o cookie antes de encaminhar as telas protegidas. Clientes automatizados também podem usar a autenticação HTTP básica. [Configuração do Nginx](../../sistema/deploy/nginx/ibuc-homologacao.conf) · [Verificação de acesso no Nginx](https://nginx.org/en/docs/http/ngx_http_auth_request_module.html)
+Desde 24/12/2026, o primeiro acesso abre o formulário de e-mail e senha em `/conta/entrar`. O endereço anterior, `/homologacao/entrar`, redireciona para esse formulário. O Laravel valida a sessão individual e os contextos autorizados. As contas da Administração global configuram ou confirmam o código do autenticador antes de abrir o painel. [Entrar no IBUC](https://ibuc.vitrineshow.com/conta/entrar) · [Configuração do Nginx](../../sistema/deploy/nginx/ibuc-homologacao.conf)
 
-O Nginx e o pool `ibuc` leem o mesmo arquivo protegido em `/srv/ibuc/access/htpasswd` pelo grupo `ibuc-access`. A variável `IBUC_HOMOLOGATION_HTPASSWD` aponta para esse arquivo e uma troca de senha invalida os cookies anteriores. O Laravel exige `APP_ENV=homologation`, `APP_DEBUG=false`, `IBUC_STRUCTURE_DEMO=true` e `APP_URL` igual a `IBUC_HOMOLOGATION_ORIGIN` em HTTPS. O formulário inicial e seus recursos visuais, os recursos públicos da PWA, `/up` e a validação ACME ficam acessíveis ao navegador. [Abrir o IBUC](https://ibuc.vitrineshow.com/)
+O Laravel verifica a origem HTTPS do piloto e o marcador enviado pelo Nginx. O ambiente usa `APP_ENV=homologation`, `APP_DEBUG=false`, `IBUC_STRUCTURE_DEMO=true` e `APP_URL` igual a `IBUC_HOMOLOGATION_ORIGIN`. O login, a recuperação de senha, os recursos públicos da PWA, `/up`, a validação ACME e o formulário de lista de espera têm acesso público. A configuração anterior do site foi guardada no servidor para reversão com `nginx -t` e recarga do Nginx.
 
 O Certbot renova o certificado Let's Encrypt por `webroot` em `/var/www/ibuc-acme`. A renovação desse certificado aciona o hook `50-ibuc-nginx`, que valida e recarrega a configuração. O teste do site principal retornou o mesmo status antes e depois da inclusão do IBUC. [Certbot com servidor web existente](https://certbot.eff.org/instructions?os=ubuntufocal&ws=webproduct)
 
@@ -61,7 +61,7 @@ node ./android/scripts/verify-association.mjs $env:IBUC_ANDROID_ORIGIN `
 
 Em cada aparelho do piloto, registre modelo, versão Android, navegador, versão do APK e resultado observado. Faça a instalação, abra a entrada, entre com uma conta fictícia e confirme o contexto. Abra um link interno, use o botão Voltar, baixe um PDF fictício autorizado e saia da conta. Abra novamente o aplicativo e confira que a entrada pede autenticação. Interrompa e recupere a conexão e confira a tela pública sem conexão. Registre a associação validada pelo Android e a abertura em TWA no domínio de homologação.
 
-A associação institucional e o ensaio em dois aparelhos físicos dependem da assinatura aprovada na D07 e do acesso aos aparelhos do piloto. A homologação web e os ensaios de desenvolvimento usam dados fictícios.
+A associação institucional e o ensaio em dois aparelhos físicos dependem da assinatura aprovada na D07 e do acesso aos aparelhos do piloto. Os ensaios de desenvolvimento usam dados fictícios.
 
 ## Evidências do laboratório
 

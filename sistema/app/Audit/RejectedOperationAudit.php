@@ -144,6 +144,12 @@ final class RejectedOperationAudit
             'orders.show', 'orders.fulfillment.show', 'orders.fulfillment.index' => AuditAction::MaterialOrderViewed,
             'orders.transition', 'orders.fulfillment.transition' => AuditAction::MaterialOrderUpdated,
             'orders.fulfillment.delivery.preview', 'orders.fulfillment.delivery.store' => AuditAction::MaterialDeliveryRecorded,
+            'treasury.expenses.store', 'treasury.expenses.update' => AuditAction::TreasuryExpenseSaved,
+            'treasury.expenses.pay' => AuditAction::TreasuryPaymentRecorded,
+            'treasury.documents.store' => AuditAction::TreasuryDocumentSubmitted,
+            'treasury.documents.review' => AuditAction::TreasuryDocumentReviewed,
+            'treasury.documents.file' => AuditAction::TreasuryFileOpened,
+            'treasury.export' => AuditAction::TreasuryExported,
             'calendar.pastoral.update' => AuditAction::CalendarPastoralConfigured,
             'calendar.pastoral.decide' => match ([$request->route('kind'), $request->input('decision')]) {
                 ['evento', 'approve'] => AuditAction::CalendarEventApproved,

@@ -2,7 +2,7 @@
 @section('structure-description', $unit->name.' · '.$region->name)
 
 @section('structure-content')
-    <form method="POST" action="{{ route('responsibilities.store', $boardRoute) }}" class="structure-form structure-page" data-responsibility-form>
+    <form method="POST" action="{{ route('responsibilities.store', $boardRoute + $teamOrigin) }}" class="structure-form structure-page" data-responsibility-form>
         @csrf
         <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
         @if($previous)
@@ -23,7 +23,7 @@
                     <x-ui.select name="level_id" label="Nível de ensino" icon="book" :error="$errors->first('level_id')">
                         <option value="">Selecione o nível dos professores</option>
                         @foreach($levels as $level)
-                            <option value="{{ $level->id }}" @selected((int) old('level_id', $previous?->level_id ?? 0) === $level->id)>{{ $level->name }} · {{ $level->edition->name }} v{{ $level->edition->version }}</option>
+                            <option value="{{ $level->id }}" @selected((int) old('level_id', $previous?->level_id ?? ($teamOrigin ? ($boardFilters['level_filter'] ?? 0) : 0)) === $level->id)>{{ $level->name }} · {{ $level->edition->name }} v{{ $level->edition->version }}</option>
                         @endforeach
                     </x-ui.select>
                 </div>
@@ -42,7 +42,7 @@
                         data-member-account :error="$errors->first('members.'.$position.'.user_id')">
                         <option value="">Convidar pelo nome e e-mail</option>
                         @foreach($collaborators as $collaborator)
-                            <option value="{{ $collaborator->id }}" @selected((int) old('members.'.$position.'.user_id') === $collaborator->id)>{{ $collaborator->name }}</option>
+                            <option value="{{ $collaborator->id }}" @selected((int) old('members.'.$position.'.user_id', $position === 0 ? $memberId : null) === $collaborator->id)>{{ $collaborator->name }}</option>
                         @endforeach
                     </x-ui.select>
                     <div class="structure-form-row" data-member-invitation>
@@ -78,7 +78,7 @@
         </article>
         <div class="structure-record-actions structure-create-page">
             <x-ui.button type="submit" icon="check">Registrar designação</x-ui.button>
-            <x-ui.button :href="route('responsibilities.index', $boardRoute)" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
+            <x-ui.button :href="$teamBack ?? route('responsibilities.index', $boardRoute)" variant="secondary" icon="arrow-left">Cancelar e voltar</x-ui.button>
         </div>
     </form>
 @endsection

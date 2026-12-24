@@ -281,6 +281,49 @@ class ScopedAccessTest extends PostgresTestCase
         $this->assertDatabaseMissing('classrooms', ['code' => 'FORGED']);
     }
 
+    public function test_local_director_creates_offerings_only_in_the_assigned_unit(): void
+    {
+        $context = $this->enter('dora');
+        $unit = AccessAssignment::findOrFail($context->id)->localUnit;
+        $region = $unit->region;
+        $neighbor = $region->localUnits()->where('code', 'PONTE')->sole();
+        $edition = $region->editions()->sole();
+        $module = $edition->modules()->sole();
+        $rule = $edition->rules()->sole();
+        $formFilters = ['type' => 'offering', 'region' => $region->id, 'back' => 'offerings'];
+        $form = route('structure.create', $formFilters);
+        $neighborForm = route('structure.create', $formFilters + ['unit' => $neighbor->id]);
+
+        $this->get(route('structure.offerings', ['region' => $region->id]))->assertOk()->assertSee($form);
+        $this->get($form)->assertOk()
+            ->assertSee('<option value="'.$unit->id.'" selected>'.$unit->name.'</option>', false)
+            ->assertSeeText($module->name)->assertDontSeeText($neighbor->name);
+        $this->get($neighborForm)->assertNotFound();
+        $this->get(route('structure.create', ['type' => 'module', 'region' => $region->id]))->assertForbidden();
+
+        $store = route('structure.store', ['type' => 'offering']);
+        $input = [
+            'region_id' => $region->id, 'code' => 'OFERTA-DIRECAO-LOCAL', 'name' => 'Oferta fictícia da Direção local',
+            'curriculum_edition_id' => $edition->id, 'curriculum_module_id' => $module->id, 'pedagogical_rule_id' => $rule->id,
+            'starts_on' => '2027-03-01', 'ends_on' => '2027-05-31', 'capacity' => 40,
+        ];
+        $this->postJson($store, $input + ['local_unit_id' => $neighbor->id])->assertUnprocessable()->assertJsonValidationErrors('local_unit_id');
+
+        $this->enter('eva');
+        $this->postJson($store, $input + ['local_unit_id' => $unit->id])->assertForbidden();
+        $this->assertDatabaseMissing('module_offerings', ['code' => $input['code']]);
+
+        $this->enter('renata');
+        $this->get($neighborForm)->assertOk();
+
+        $this->enter('dora');
+        $this->post($store, $input + ['local_unit_id' => $unit->id])
+            ->assertRedirect(route('structure.offerings', ['region' => $region->id, 'unit' => $unit->id]));
+        $this->assertDatabaseHas('module_offerings', [
+            'code' => $input['code'], 'local_unit_id' => $unit->id, 'curriculum_module_id' => $module->id, 'status' => 'draft',
+        ]);
+    }
+
     public function test_nomination_is_pending_repeatable_and_cannot_be_self_approved_for_privilege(): void
     {
         $manager = app(AssignmentManager::class);

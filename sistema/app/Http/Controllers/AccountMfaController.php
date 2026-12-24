@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\AccessControl;
 use App\Accounts\AccountSession;
 use App\Accounts\MultiFactor;
 use Illuminate\Http\RedirectResponse;
@@ -67,7 +68,8 @@ final class AccountMfaController extends Controller
     public function codes(Request $request): View|RedirectResponse
     {
         $encrypted = $request->session()->pull(self::CODES);
-        if (! $encrypted || ! $request->session()->get(AccountSession::KEY.'.mfa')) {
+        if (! $encrypted || ! $request->session()->get(AccountSession::KEY.'.mfa')
+            || ! app(AccessControl::class)->requiresGlobalMfa($request->user())) {
             return redirect()->route('accounts.home');
         }
 

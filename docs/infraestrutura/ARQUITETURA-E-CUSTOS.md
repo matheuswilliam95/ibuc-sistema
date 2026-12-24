@@ -29,7 +29,7 @@ Não solicitar envio de `.env`, senha, chave SSH privada ou código MFA no chat/
 | Desenvolvimento | Código e pessoas fictícias; prévias locais atuais | PostgreSQL/Redis e armazenamento próprios quando introduzidos na F1; arquivos privados de desenvolvimento fora do OneDrive |
 | Testes/CI | Dados efêmeros; nenhuma conta real | Banco exclusivo de teste, mensagens interceptadas, sem credenciais de produção; concorrência exercitada em PostgreSQL |
 | Homologação | Ensaio com dados fictícios e recuperação | Processo/conta de serviço, banco, Redis, diretórios e credenciais de arquivos independentes; entrada controlada e sem envios a famílias |
-| Produção | Somente dados reais liberados para o piloto | Domínio HTTPS, depuração desativada, administração nominal/MFA, cópias e monitoramento verificados; demonstrações `/identidade-visual` e `/jornadas` ausentes |
+| Produção | Somente dados reais liberados para o piloto | Domínio HTTPS, depuração desativada, administração nominal, MFA na Administração global, cópias e monitoramento verificados. Demonstrações `/identidade-visual` e `/jornadas` ausentes. |
 
 Preferir homologação em VM/ambiente isolado. Se a máquina física existente também a hospedar, registrar a falha física compartilhada e limitar recursos/processos; isolamento lógico não cria alta disponibilidade. Não usar o mesmo banco com nomes de tabela diferentes como separação entre testes e produção.
 

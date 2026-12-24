@@ -16,6 +16,7 @@ use App\Models\Region;
 use App\Models\User;
 use App\Representation\FamilyPower;
 use App\Support\EvaluationEnvironment;
+use App\Treasury\TreasuryAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,10 @@ final class AccessControl
         if ($ability === 'representation.verify') {
             return $user->demo_code === null && $user->hasAccessEmail() && $binding->role === 'secretary'
                 && $binding->representation_designated_at !== null && $binding->representation_designated_at <= now();
+        }
+
+        if (str_starts_with($ability, 'finance.')) {
+            return TreasuryAccess::allows($binding, $ability);
         }
 
         return in_array($ability, RoleCatalog::permissions($binding->role), true);
@@ -149,7 +154,8 @@ final class AccessControl
         }
         $ability = match ($type) {
             'unit' => 'organization.manage', 'classroom' => 'classrooms.manage',
-            'edition', 'module', 'level', 'rule', 'offering' => 'curriculum.manage',
+            'edition', 'module', 'level', 'rule' => 'curriculum.manage',
+            'offering' => 'offerings.create',
             default => '',
         };
 
@@ -236,20 +242,25 @@ final class AccessControl
         return $assignments;
     }
 
-    public function requiresProfessionalMfa(User $account): bool
+    public function requiresGlobalMfa(User $account): bool
     {
-        return $this->professionalAssignments($account)->inEffect()->exists() || $this->hasPendingLeadership($account);
+        return $this->professionalAssignments($account)->where('role', 'global_admin')->inEffect()->exists()
+            || $this->pendingLeadership($account)->where('role', 'global_admin')->exists();
     }
 
     public function hasPendingLeadership(User $account): bool
+    {
+        return $this->pendingLeadership($account)->exists();
+    }
+
+    private function pendingLeadership(User $account): Builder
     {
         return $this->professionalAssignments($account)->where('status', 'pending')
             ->whereIn('role', ['global_admin', 'regional_director'])
             ->whereHas('leadershipLink', fn (Builder $link) => $link->where('user_id', $account->id)
                 ->when(! $account->isPilotProvisioned(), fn (Builder $original) => $original->where('recipient', $account->email))
                 ->whereNotNull('consumed_at'))
-            ->where(fn (Builder $appointment) => $appointment->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-            ->exists();
+            ->where(fn (Builder $appointment) => $appointment->whereNull('ends_at')->orWhere('ends_at', '>', now()));
     }
 
     private function familyLinks(User $account): Builder

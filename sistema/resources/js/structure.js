@@ -1,9 +1,22 @@
 import { all, one, initDialogs, initPasswordToggles, notify } from './ui';
 import { initMunicipalityPicker } from './municipality-picker';
 import { initWaitlistForm } from './waitlist-form';
+import { initTreasuryForms } from './treasury';
 
 initDialogs();
 initPasswordToggles();
+initTreasuryForms();
+all('[data-team-filters]').forEach((form) => {
+    const region = form.querySelector('[data-team-region]');
+    const unit = form.querySelector('[data-team-unit]');
+    if (!region || !unit) return;
+
+    region.addEventListener('change', () => {
+        if (unit.value && region.value && unit.selectedOptions[0]?.dataset.region !== region.value) {
+            unit.value = '';
+        }
+    });
+});
 const waitlistForm = one('[data-waitlist-form]');
 if (waitlistForm) initWaitlistForm(waitlistForm);
 all('[data-copy-field]').forEach((button) => {

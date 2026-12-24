@@ -65,9 +65,10 @@ Todas as linhas exigem as verificações da seção 1. Recursos de fases futuras
 | Administrador global | `assignments.grant` / `assignments.revoke`: gerir administradores globais e diretores regionais | Global | Fluxo da seção 5; sem aprovar a própria elevação | Atribuição, escopo, vigência e identificação do colaborador nomeado | Usar a nomeação para se conceder acesso nominal de secretaria. |
 | Direção geral | `announcements.publish` / `calendar.manage`: comunicar e organizar programação global | Global | Atribuição editorial/global explícita; prévia de público sem exposição nominal desnecessária | Conteúdo, público por escopo e totais de entrega | Alterar o evento próprio de uma turma. |
 | Direção geral / administrador global | `reports.aggregate.view`: consultar indicadores consolidados | Global | T44 habilitada e limiar aprovado | Agregados autorizados | Abrir lista de crianças a partir de um total. |
-| Diretor regional | `organization.manage`: gerir núcleos e ofertas da regional | Regional | Atribuição regional vigente | Estrutura e dados operacionais das unidades | Alterar um núcleo de outra regional. |
+| Diretor regional | `organization.manage` / `offerings.create`: gerir núcleos e cadastrar ofertas da regional | Regional | Atribuição regional vigente | Estrutura e dados operacionais das unidades | Alterar um núcleo de outra regional. |
 | Diretor regional | `assignments.grant` / `assignments.revoke`: nomear direção local e funções regionais | Regional | Somente papéis e alcance delegáveis aprovados em D01 | Atribuições e vigências necessárias | Criar outro administrador global. |
 | Diretor local | `classrooms.manage`: organizar turmas e lotação | Núcleo | Regras pedagógicas da T02; sem alterar vínculo de guarda | Turmas, colaboradores lotados e dados básicos necessários | Remanejar aluno de outro núcleo. |
+| Diretor local | `offerings.create`: cadastrar oferta de um módulo existente | Núcleo da atribuição ativa | Módulo e regulamento pertencem à mesma edição do currículo da regional | Módulos da regional e ofertas do próprio núcleo | Enviar o identificador de outro núcleo na oferta. |
 | Diretor local | `assignments.grant` / `assignments.revoke`: nomear equipe local | Núcleo | Catálogo delegável aprovado; coordenação/turma explicitamente delimitadas | Papel, turma, vigência e identificação do nomeado | Dar ao professor acesso a todos os núcleos. |
 | Coordenador | `classrooms.view` / `followups.manage`: acompanhar turmas e tarefas por faltas | Turmas atribuídas | Vínculo vigente; contato somente na tarefa necessária | Básico, presença, pendência e contato operacional autorizado | Consultar turma vizinha ou dossiê de saúde. |
 | Responsável por auditoria/privacidade | `audit.view`: revisar acessos e exportações | Escopo expressamente designado | Solicitação/finalidade registrada; sem acesso automático ao conteúdo original | Metadados de auditoria | Usar o log como cópia de ficha ou ler outra regional. |
@@ -129,7 +130,7 @@ Todas as linhas exigem as verificações da seção 1. Recursos de fases futuras
 
 1. **Solicitação:** informar beneficiário, papel, escopo, ações, início/fim e motivo. Ninguém edita diretamente o próprio cargo.
 2. **Conferência:** verificar autoridade do nomeante no servidor, escopo contido no permitido e catálogo de ações delegáveis. Não repassar poderes recebidos sem faculdade de delegação. O papel global de nomeação é uma permissão específica; não implica acesso operacional às unidades.
-3. **Aprovação e ativação:** guardar autor/aprovador; registrar a aceitação aplicável e ativar na data prevista. Solicitação pendente não concede acesso. MFA será requisito dos acessos privilegiados na T08.
+3. **Aprovação e ativação:** guardar autor/aprovador; registrar a aceitação aplicável e ativar na data prevista. Solicitação pendente não concede acesso. Na T08, o piloto exige MFA da Administração global.
 4. **Substituição:** criar atribuição própria com prazo obrigatório. Registrar se o titular continua ativo ou se sua atribuição será suspensa no período. Troca não equivale a compartilhar conta ou senha.
 5. **Encerramento:** revogar ou expirar a atribuição sem apagar histórico. Revalidar acesso na próxima operação, mesmo com sessão aberta, fila pendente ou link anteriormente emitido. Uma substituição vencida não pode ser selecionada como contexto.
 6. **Continuidade:** impedir remoção do último administrador global ativo sem sucessor válido; prever recuperação institucional controlada, a definir em D01/D11, sem conta compartilhada permanente.
@@ -142,10 +143,10 @@ Cada núcleo tem uma Diretoria e uma Coordenação Pedagógica, com equipes subo
 
 | Ação no quadro | Escopo proposto | Condição proposta para a D01 |
 | --- | --- | --- |
-| Nomear responsáveis da Diretoria | Núcleos da própria regional | Direção regional vigente, com conferência individual dos membros, MFA e registro da aprovação. |
+| Nomear responsáveis da Diretoria | Núcleos da própria regional | Direção regional vigente, com conferência individual dos membros e registro da aprovação. |
 | Gerir designações das equipes locais | Próprio núcleo | Direção local vigente, restrita às funções delegáveis. Nomeações de coordenação e docentes seguem as condições para turmas da seção 5. |
 | Acompanhar os docentes | Lotação pedagógica atribuída | Acesso pela coordenação designada. A indicação ou aprovação docente pela coordenação exige autorização específica. |
-| Consultar a própria designação | Próprio vínculo profissional | Conta autenticada com MFA. As tarefas compartilhadas seguem a regra da atividade, com autoria individual. |
+| Consultar a própria designação | Próprio vínculo profissional | Conta autenticada e atribuição vigente. As tarefas compartilhadas seguem a regra da atividade, com autoria individual. |
 
 ## 6. Cenário fictício para revisão e testes futuros
 
@@ -219,7 +220,7 @@ O backlog da T01 também pede identificar parâmetros que exigem aprovação nac
 | Parâmetro | Alteração proposta para aprovação nacional | Autonomia regional proposta |
 |---|---|---|
 | Papéis e delegação | Catálogo de ações, limites máximos delegáveis e nomeação global/regional | Nomear equipe dentro dos limites aprovados e restringir ações por escopo. Não ampliar o catálogo unilateralmente. |
-| Isolamento e proteção de acesso | Regras comuns de segregação, exigência de MFA privilegiado, auditoria e acesso nominal excepcional | Restringir acessos e definir responsáveis locais; sem desligar as verificações comuns. |
+| Isolamento e proteção de acesso | Regras comuns de segregação, MFA da Administração global, auditoria e acesso nominal excepcional | Restringir acessos e definir responsáveis locais conforme as verificações comuns. |
 | Marca e interface compartilhada | Uso/licenciamento da marca e componentes institucionais, conforme D07 | Identificar a regional e seus núcleos nos espaços previstos, sem alterar a marca oficial. |
 | Currículo e parâmetros pedagógicos | Alterar referência oficial compartilhada ou regra que deva valer nacionalmente | Propor/adotar edição e configurações locais explicitamente permitidas, com vigência e D02; diferenças são documentadas na T02. |
 | Dados e imagem | Padrões comuns de finalidade, acesso, retenção e uso por canal, com D03/D06/D09 | Adotar restrições adicionais e designar operadores; ampliar coleta ou finalidade exige revisão aplicável, sem consentimento presumido. |

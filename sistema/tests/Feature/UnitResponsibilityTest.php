@@ -69,8 +69,6 @@ class UnitResponsibilityTest extends PostgresTestCase
         $invalid = $this->payload(ResponsibilityArea::Directorate, [$people[0], $people[1]]);
         $this->postJson($this->url('store'), $invalid)->assertForbidden();
         $this->enter($this->regional, mfa: false);
-        $this->postJson($this->url('store'), $invalid)->assertForbidden();
-        $this->enter($this->regional);
         $first = $this->create(ResponsibilityArea::Directorate, [$people[0], $people[1]], payload: $invalid);
         $this->approve($first, ['unit_operations' => '1']);
         $this->approve($this->create(ResponsibilityArea::Directorate, [$people[2], $people[3]]));
@@ -142,6 +140,10 @@ class UnitResponsibilityTest extends PostgresTestCase
             ->assertSessionHasErrors('level_id');
         $group = $this->create(ResponsibilityArea::Teachers, $participants, ['level_id' => $classroom->level_id, 'classrooms' => [$classroom->id]]);
         $this->approve($group);
+        $anotherLevel = Level::where('region_id', $this->unit->region_id)->whereKeyNot($classroom->level_id)->firstOrFail();
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Teachers, [$participants[0]]) + ['level_id' => $classroom->level_id])
+            ->assertUnprocessable()->assertJsonValidationErrors('members.0.user_id');
+        $this->approve($this->create(ResponsibilityArea::Teachers, [$participants[0]], ['level_id' => $anotherLevel->id]));
         $anotherPair = [$this->professional('professor-c', 'secretary')->user, $this->professional('professor-d', 'secretary')->user];
         $waitingForClass = $this->create(ResponsibilityArea::Teachers, $anotherPair, ['level_id' => $classroom->level_id]);
         $this->approve($waitingForClass);
@@ -199,9 +201,12 @@ class UnitResponsibilityTest extends PostgresTestCase
         $group = $this->create(ResponsibilityArea::Events, [$first, $second], payload: $fields);
         $this->create(ResponsibilityArea::Events, [$first, $second], payload: $fields);
         $this->assertDatabaseCount('unit_responsibilities', 1);
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Events, [$first]))
+            ->assertUnprocessable()->assertJsonValidationErrors('members.0.user_id');
         $this->approve($group);
-        $overlap = $this->create(ResponsibilityArea::Events, [$first]);
-        $this->post($this->url('approve', $overlap), ['reference' => 'DEMO-SOBREPOSICAO'])->assertSessionHasErrors('reference');
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Events, [$first]))
+            ->assertUnprocessable()->assertJsonValidationErrors('members.0.user_id');
+        $this->assertDatabaseCount('unit_responsibilities', 1);
         $this->post($this->url('end', $group), ['end_reason' => 'Continuidade individual fictícia'])->assertRedirect()->assertSessionHasNoErrors();
         $this->travel(1)->minutes();
         $continuation = $this->create(ResponsibilityArea::Events, [$first], [
@@ -210,6 +215,38 @@ class UnitResponsibilityTest extends PostgresTestCase
         $this->approve($continuation);
         $this->assertSame($group->id, $continuation->previous_id);
         $this->assertSame(1, AccessAssignment::inEffect()->where('role', 'unit_team')->count());
+    }
+
+    public function test_media_rejects_an_existing_designation_for_the_same_person_or_invited_email(): void
+    {
+        $this->enter($this->director);
+        $member = $this->professional('pessoa-da-midia', 'secretary')->user;
+        $otherAccount = $this->professional('outra-conta-da-midia', 'secretary')->user;
+        $personId = User::where('demo_code', 'bruno')->sole()->person_id;
+        $member->forceFill(['person_id' => $personId])->save();
+        $otherAccount->forceFill(['person_id' => $personId])->save();
+
+        $media = $this->create(ResponsibilityArea::Media, [['name' => $member->name, 'email' => $member->email]]);
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Media, [$otherAccount]))
+            ->assertUnprocessable()->assertJsonValidationErrors('members.0.user_id');
+
+        $newInvite = ['name' => 'Convite fictício de mídia', 'email' => 'convite-midia@example.invalid'];
+        $otherMedia = $this->create(ResponsibilityArea::Media, [$newInvite]);
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Media, [['email' => strtoupper($newInvite['email'])] + $newInvite]))
+            ->assertUnprocessable()->assertJsonValidationErrors('members.0.email');
+
+        $this->accept($media->members()->sole()->invitation, $member);
+        $this->approve($media);
+        $this->postJson($this->url('store'), $this->payload(ResponsibilityArea::Media, [$otherAccount]))
+            ->assertUnprocessable()->assertJsonValidationErrors('members.0.user_id')
+            ->assertJsonFragment(['members.0.user_id' => ['Este integrante já tem uma designação de Marketing e Mídia neste núcleo para o período informado.']]);
+        $this->accept($otherMedia->members()->sole()->invitation);
+        $this->approve($otherMedia);
+        $this->approve($this->create(ResponsibilityArea::Events, [$otherAccount]));
+
+        $this->assertSame(2, UnitResponsibility::inEffect()->where('area', ResponsibilityArea::Media->value)->count());
+        $this->assertDatabaseCount('unit_responsibilities', 3);
+        $this->assertDatabaseCount('staff_invitations', 2);
     }
 
     public function test_other_units_and_family_cannot_find_or_change_responsibilities(): void
@@ -234,12 +271,16 @@ class UnitResponsibilityTest extends PostgresTestCase
     {
         $participant = $this->professional('integrante-sql', 'secretary')->user;
         $this->enter($this->director);
-        $first = $this->create(ResponsibilityArea::Canteen, [$participant]);
+        $renewalStart = now($this->unit->region->timezone)->addMinutes(30)->format('Y-m-d\TH:i');
+        $first = $this->create(ResponsibilityArea::Canteen, [$participant], ['ends_at' => $renewalStart]);
         $this->approve($first);
-        $duplicate = $this->create(ResponsibilityArea::Canteen, [$participant]);
+        $duplicate = $this->create(ResponsibilityArea::Canteen, [$participant], ['starts_at' => $renewalStart]);
+        // Approved periods must still protect against duplicates saved before registration checked for them.
+        $duplicate->update(['starts_at' => $first->starts_at]);
+        $this->post($this->url('approve', $duplicate), ['reference' => 'DEMO-SOBREPOSICAO'])->assertSessionHasErrors('reference');
         try {
-            DB::transaction(fn () => DB::update("UPDATE unit_responsibility_members SET duty_period = tstzrange(now(), NULL, '[)')
-                WHERE unit_responsibility_id = ?", [$duplicate->id]));
+            DB::transaction(fn () => DB::update("UPDATE unit_responsibility_members SET duty_period = tstzrange(?, NULL, '[)')
+                WHERE unit_responsibility_id = ?", [$first->starts_at->toIso8601String(), $duplicate->id]));
             $this->fail('O banco aceitou a sobreposição de uma designação da mesma pessoa.');
         } catch (QueryException $exception) {
             $this->assertSame('23P01', $exception->errorInfo[0]);

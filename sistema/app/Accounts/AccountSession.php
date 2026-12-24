@@ -46,19 +46,21 @@ final class AccountSession
 
     public function next(Request $request, User $user): string
     {
-        $needsFactor = $user->mfa_confirmed_at !== null && ! $request->session()->get(self::KEY.'.mfa');
-        if (! $user->hasAccessEmail() && ! ($user->isPilotProvisioned() && $needsFactor)) {
+        $access = app(AccessControl::class);
+        $requiresMfa = $access->requiresGlobalMfa($user);
+        $needsChallenge = $requiresMfa && $user->mfa_confirmed_at !== null && ! $request->session()->get(self::KEY.'.mfa');
+        if (! $user->hasAccessEmail() && ! ($user->isPilotProvisioned() && $needsChallenge)) {
             return 'accounts.verification.notice';
         }
-        if ($needsFactor) {
+        if ($needsChallenge) {
             return 'accounts.mfa.challenge';
         }
-        $access = app(AccessControl::class);
-        if ($access->requiresProfessionalMfa($user)) {
+        if ($requiresMfa) {
             return $user->mfa_confirmed_at ? 'access.contexts' : 'accounts.mfa.setup';
         }
-        if ($user->registrationRequest()->exists()) {
-            return $access->hasFamilyContext($user) ? 'access.contexts' : 'accounts.request';
+        if ($user->registrationRequest()->exists() && ! $access->hasFamilyContext($user)
+            && ! $access->professionalAssignments($user)->inEffect()->exists() && ! $access->hasPendingLeadership($user)) {
+            return 'accounts.request';
         }
 
         return 'access.contexts';

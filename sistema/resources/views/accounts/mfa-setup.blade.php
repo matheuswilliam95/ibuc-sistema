@@ -18,7 +18,7 @@
             <x-ui.button type="submit" icon="check">Ativar segundo fator</x-ui.button>
         </form>
     @else
-        <p>O acesso da equipe exige um segundo fator. Tenha um aplicativo autenticador à mão para configurar sua conta.</p>
+        <p>A Administração global exige um segundo fator. Abra seu aplicativo autenticador para configurar a conta.</p>
         <form method="POST" action="{{ route('accounts.mfa.start') }}" class="account-form">
             @csrf
             <x-ui.button type="submit" icon="arrow-right">Começar configuração</x-ui.button>

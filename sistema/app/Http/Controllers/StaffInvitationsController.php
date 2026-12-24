@@ -81,7 +81,7 @@ final class StaffInvitationsController extends Controller
         $fields = $request->validate(['reference' => ['required', 'string', 'regex:/\ADEMO-[A-Z0-9-]{3,35}\z/']]);
         $this->assignments->approve($request->user(), $data['currentContext'], $record->assignment_id, $fields['reference']);
 
-        return redirect()->route('accounts.staff.index', $data['filters'])->with('status', 'Atribuição aprovada. O acesso começa na vigência após o segundo fator.');
+        return redirect()->route('accounts.staff.index', $data['filters'])->with('status', 'Atribuição aprovada. O acesso começa no início da vigência.');
     }
 
     private function data(Request $request, string $title): array
