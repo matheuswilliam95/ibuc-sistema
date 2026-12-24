@@ -19,6 +19,9 @@ all('[data-team-filters]').forEach((form) => {
 });
 const waitlistForm = one('[data-waitlist-form]');
 if (waitlistForm) initWaitlistForm(waitlistForm);
+all('[data-print-document]').forEach((button) => {
+    button.addEventListener('click', () => window.print());
+});
 all('[data-copy-field]').forEach((button) => {
     const field = document.getElementById(button.dataset.copyField);
     if (!field) return;

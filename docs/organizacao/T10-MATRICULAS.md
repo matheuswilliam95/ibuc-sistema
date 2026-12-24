@@ -60,9 +60,14 @@ O formulário registra a autorização específica para a lista e o contato sobr
 
 ### Efetivar uma matrícula da fila
 
-1. Na solicitação, a Secretaria do núcleo abre **Preparar matrícula**, escolhe a turma da oferta e salva a preparação. Se houver um perfil do mesmo núcleo com nome e nascimento correspondentes, a Secretaria confere e escolhe se deve usar esse perfil. A solicitação fica em **Aguardando assinatura**.
-2. Após o responsável assinar os documentos em papel, a Secretaria abre **Registrar assinatura**, anexa a digitalização em PDF, JPG ou PNG de até 10 MB e confirma a conferência. Um PDF pode reunir as páginas assinadas. O sistema reconfere a preparação, o período e as vagas da turma e da oferta no momento da efetivação.
-3. O aluno passa a constar na turma. A solicitação aparece no filtro **Matriculadas** enquanto estiver dentro do seu prazo de guarda. Em **Matrículas e histórico**, a Secretaria do núcleo consulta o vínculo e baixa o documento assinado por um link privativo com validade curta.
+1. Na solicitação, a Secretaria do núcleo abre **Preparar matrícula** e escolhe a turma da oferta. Se houver um perfil do mesmo núcleo com nome e nascimento correspondentes, a Secretaria confere e escolhe se deve usar esse perfil. A ação **Salvar e abrir ficha para impressão** registra a preparação, abre a ficha preenchida e deixa a solicitação em **Aguardando assinatura**.
+2. Use **Imprimir ficha e termo** para imprimir em A4 ou salvar como PDF pelo navegador. Em **Registrar assinatura**, o atalho **Imprimir ficha preenchida** reabre a ficha da preparação atual. Se a turma mudar, imprima a ficha atualizada para assinatura.
+3. Após o responsável assinar a matrícula em papel, em **Registrar assinatura**, confira os dados e a referência da preparação. Anexe a digitalização em PDF, JPG ou PNG de até 10 MB. Um PDF pode reunir as páginas assinadas. O sistema reconfere a preparação, o período e as vagas da turma e da oferta no momento da efetivação.
+4. O aluno passa a constar na turma. A solicitação aparece no filtro **Matriculadas** enquanto estiver dentro do seu prazo de guarda. Em **Matrículas e histórico**, a Secretaria do núcleo consulta o vínculo e baixa o documento assinado por um link privativo com validade curta.
+
+### Conteúdo da ficha impressa
+
+O modelo usa os termos revisados do Núcleo Ana Rita como referência. A ficha traz a identificação do aluno, do responsável e da turma, o pedido de matrícula e a ciência sobre o uso dos dados. O termo de imagem e voz começa em outra página, tem assinatura própria e oferece escolhas facultativas de captação e divulgação. As escolhas identificam a atividade, a peça, o canal e a vigência. A Secretaria trata a decisão de mídia em separado da efetivação da matrícula, conforme a D09. [Representação e autorizações](../governanca/responsabilidade-e-autorizacoes.md#5-imagem-e-mídia--d09) · [LGPD, artigos 8 e 14](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm).
 
 O cadastro da matrícula reaproveita o nome e nascimento do aluno, o nome do responsável e o telefone principal. Esses dados sustentam a identificação e o contato do núcleo. A criação de contas e a autorização de acesso familiar seguem o fluxo de representação. As informações facultativas da fila mantêm as condições da coleta original.
 

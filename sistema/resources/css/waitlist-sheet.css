@@ -1,0 +1,287 @@
+.waitlist-sheet-pages {
+    max-width: 850px;
+    margin-inline: auto;
+    padding: var(--space-4);
+}
+
+.waitlist-sheet-toolbar {
+    margin-block-end: var(--space-4);
+}
+
+.waitlist-sheet {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    margin-block-end: var(--space-4);
+    padding: clamp(var(--space-4), 4vw, var(--space-8));
+    overflow-wrap: anywhere;
+}
+
+.waitlist-sheet p {
+    margin: 0 0 0.5em;
+}
+
+.waitlist-sheet-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block-end: var(--space-2);
+    border-bottom: 2px solid var(--color-primary);
+}
+
+.waitlist-sheet-header img {
+    flex: 0 0 auto;
+    width: clamp(55px, 13vw, 90px);
+    height: auto;
+}
+
+.waitlist-sheet-header h1,
+.waitlist-sheet-title {
+    margin: 0;
+    font-size: clamp(1.375rem, 4vw, 1.875rem);
+    line-height: 1.15;
+}
+
+.waitlist-sheet-header p,
+.waitlist-sheet p.waitlist-sheet-reference {
+    color: var(--color-muted);
+    font-size: var(--font-size-label);
+}
+
+.waitlist-sheet p.waitlist-sheet-reference {
+    margin-block-start: var(--space-2);
+}
+
+.waitlist-sheet-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3) 0;
+    border-block: 1px solid var(--color-border);
+}
+
+.waitlist-sheet-fields dt {
+    font-size: var(--font-size-label);
+    font-weight: 700;
+    color: var(--color-muted);
+}
+
+.waitlist-sheet-fields dd {
+    margin: 0;
+    color: var(--color-ink);
+}
+
+.waitlist-sheet-section {
+    margin-block-start: var(--space-4);
+}
+
+.waitlist-sheet-section h2,
+.waitlist-sheet-section h3 {
+    margin: 0 0 0.35em;
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.waitlist-sheet-metadata,
+.waitlist-sheet-signatures {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-4);
+}
+
+.waitlist-sheet-signatures {
+    margin-block-start: var(--space-3);
+}
+
+.waitlist-sheet-signatures > div,
+.waitlist-sheet-metadata > div,
+.waitlist-sheet-blank-fields > div {
+    font-size: var(--font-size-label);
+}
+
+.waitlist-sheet-line {
+    display: block;
+    min-height: 1em;
+    margin-block-end: 0.15em;
+    border-bottom: 1px solid var(--color-border-control);
+}
+
+.waitlist-sheet-blank-fields > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6em;
+    margin-block-end: 0.3em;
+}
+
+.waitlist-sheet-blank-fields .waitlist-sheet-line {
+    flex: 1 0 5em;
+    margin: 0;
+}
+
+.waitlist-sheet-signatures .waitlist-sheet-line {
+    min-height: 16mm;
+}
+
+.waitlist-sheet-choices {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.waitlist-sheet-choices th,
+.waitlist-sheet-choices td {
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.24em 0.38em;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.waitlist-sheet-choices th:first-child {
+    width: 74%;
+    text-align: left;
+}
+
+.waitlist-sheet-choices tbody th {
+    font-weight: 500;
+}
+
+.waitlist-sheet-choices--channels th:first-child {
+    width: 32%;
+}
+
+.waitlist-sheet-choices--channels th:nth-child(2) {
+    width: 42%;
+}
+
+.waitlist-sheet-choices--channels .waitlist-sheet-line {
+    margin: 0;
+}
+
+.waitlist-sheet-box {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    border: 1px solid currentColor;
+    vertical-align: middle;
+}
+
+.waitlist-sheet-date {
+    display: inline-block;
+    width: 7em;
+    max-width: 30%;
+    border-bottom: 1px solid var(--color-border-control);
+}
+
+.waitlist-sheet-validity {
+    margin-block-start: 0.5em;
+}
+
+.waitlist-sheet-inline-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em 0.9em;
+}
+
+.waitlist-sheet-inline-choices > span {
+    white-space: nowrap;
+}
+
+@page ibuc-enrollment {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+}
+
+@media print {
+    body.waitlist-sheet-page {
+        margin: 0;
+        background: #fff;
+        color: #181818;
+    }
+
+    .waitlist-sheet-toolbar {
+        display: none !important;
+    }
+
+    .waitlist-sheet-pages {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .waitlist-sheet {
+        page: ibuc-enrollment;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        font-size: 11pt;
+        line-height: 1.22;
+    }
+
+    .waitlist-sheet + .waitlist-sheet {
+        break-before: page;
+    }
+
+    .waitlist-sheet p {
+        margin-block-end: 0.35em;
+    }
+
+    .waitlist-sheet p,
+    .waitlist-sheet-header,
+    .waitlist-sheet-choices tr,
+    .waitlist-sheet-section:last-child,
+    .waitlist-sheet-signatures,
+    .waitlist-sheet-metadata {
+        break-inside: avoid;
+    }
+
+    .waitlist-sheet-header h1,
+    .waitlist-sheet-title {
+        font-size: 18pt;
+    }
+
+    .waitlist-sheet-header img {
+        width: 18mm;
+    }
+
+    .waitlist-sheet-header {
+        padding-block-end: 1mm;
+    }
+
+    .waitlist-sheet-section h2,
+    .waitlist-sheet-section h3 {
+        break-after: avoid;
+        font-size: 12pt;
+    }
+
+    .waitlist-sheet-section {
+        margin-block-start: 2.5mm;
+    }
+
+    .waitlist-sheet-fields {
+        margin-block-start: 2mm;
+        padding: 2mm 0;
+        gap: 1mm 4mm;
+    }
+
+    .waitlist-sheet-choices th,
+    .waitlist-sheet-choices td {
+        line-height: 1.15;
+        padding-block: 0.14em;
+    }
+
+    .waitlist-sheet-signatures .waitlist-sheet-line {
+        min-height: 12mm;
+    }
+
+    .waitlist-sheet-header p,
+    .waitlist-sheet p.waitlist-sheet-reference,
+    .waitlist-sheet-fields dt,
+    .waitlist-sheet-signatures > div,
+    .waitlist-sheet-metadata > div,
+    .waitlist-sheet-blank-fields > div {
+        color: #3b3b3b;
+        font-size: 10pt;
+    }
+}

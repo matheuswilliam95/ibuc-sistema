@@ -336,6 +336,53 @@ final class UnitWaitlistTest extends PostgresTestCase
         $this->get($show)->assertNotFound();
     }
 
+    public function test_only_the_units_secretary_can_print_the_filled_enrollment_sheet(): void
+    {
+        $list = $this->openList();
+        $public = route('waitlist.public.show', ['token' => $list->public_token]);
+        $this->post($public, $this->fields() + [
+            'health' => 'Informação de saúde de ensaio', 'health_consent' => '1',
+            'denomination' => 'Denominação de ensaio', 'denomination_consent' => '1',
+            'address' => 'Endereço de ensaio',
+        ])->assertStatus(303);
+        $entry = $list->entries()->sole();
+        $scope = ['unit' => $this->unit->id, 'region' => $this->unit->region_id, 'entry' => $entry->id];
+        $sheet = route('waitlist.entries.sheet', $scope);
+        $classroom = Classroom::where('local_unit_id', $this->unit->id)->firstOrFail();
+
+        $this->get($sheet)->assertRedirect(route('accounts.login'));
+        $this->enter('local_director', $this->unit);
+        $this->get($sheet)->assertForbidden();
+        $this->enter('secretary', $this->otherUnit);
+        $this->get($sheet)->assertNotFound();
+
+        $this->enter('secretary', $this->unit);
+        $prepare = route('waitlist.entries.enroll.form', $scope);
+        $this->get($sheet)->assertRedirect($prepare);
+        $this->get($prepare)->assertOk()->assertSeeText('Salvar e abrir ficha para impressão');
+        $this->post(route('waitlist.entries.prepare', $scope), ['classroom_id' => $classroom->id, 'next' => 'sheet'])
+            ->assertRedirect($sheet);
+        $this->get($sheet)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertSee('data-print-document', false)
+            ->assertSeeText('Ficha de matrícula')->assertSeeText('Pedido de matrícula e ciência do aviso')
+            ->assertSeeText('Criança de Ensaio')->assertSeeText('10/04/2018')->assertSeeText('Responsável de Ensaio')
+            ->assertSeeText('+5531999990000')->assertSeeText($classroom->name)->assertSeeText($classroom->offering->module->name)
+            ->assertSeeText('Instituição de Ensaio')->assertSeeText('privacidade@example.test')
+            ->assertSeeText('Ciência e autorização de imagem e voz')->assertSeeText('Decisão facultativa')
+            ->assertSeeText('Autorizo')->assertSeeText('Recuso')->assertSeeText('Vigência do uso')
+            ->assertDontSeeText('Informação de saúde de ensaio')->assertDontSeeText('Denominação de ensaio')
+            ->assertDontSeeText('Endereço de ensaio');
+
+        $this->get(route('waitlist.entries.signature.form', $scope))->assertOk()->assertSee($sheet);
+        $this->assertDatabaseHas('audit_events', ['action' => AuditAction::WaitlistEnrollmentSheetViewed->value,
+            'resource_id' => $entry->id, 'classroom_id' => $classroom->id, 'result' => 'succeeded']);
+        $this->assertNull($entry->fresh()->enrollment);
+        $this->assertDatabaseCount('enrollment_signed_documents', 0);
+
+        $entry->update(['prepared_classroom_id' => Classroom::where('local_unit_id', $this->otherUnit->id)->firstOrFail()->id]);
+        $this->get($sheet)->assertNotFound();
+    }
+
     public function test_preparation_only_becomes_an_enrollment_after_receiving_the_signed_document(): void
     {
         Storage::fake('library');

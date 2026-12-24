@@ -43,6 +43,7 @@
                     <p>A vaga será conferida quando a Secretaria registrar o documento assinado.</p>
                     <div class="account-actions">
                         <x-ui.button type="submit" icon="check">Salvar preparação</x-ui.button>
+                        <x-ui.button type="submit" name="next" value="sheet" variant="secondary" icon="book">Salvar e abrir ficha para impressão</x-ui.button>
                     </div>
                 </fieldset>
             </form>

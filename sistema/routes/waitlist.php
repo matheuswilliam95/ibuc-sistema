@@ -30,6 +30,8 @@ Route::prefix('/estrutura/nucleos/{unit}/lista-de-espera')->whereNumber('unit')
             ->whereNumber('entry')->name('entries.enroll.form');
         Route::post('/solicitacoes/{entry}/matricular', [UnitWaitlistController::class, 'prepareEnrollment'])
             ->whereNumber('entry')->name('entries.prepare');
+        Route::get('/solicitacoes/{entry}/matricular/ficha', [UnitWaitlistController::class, 'enrollmentSheet'])
+            ->whereNumber('entry')->name('entries.sheet');
         Route::get('/solicitacoes/{entry}/matricular/assinatura', [UnitWaitlistController::class, 'signatureForm'])
             ->whereNumber('entry')->name('entries.signature.form');
         Route::post('/solicitacoes/{entry}/matricular/assinatura', [UnitWaitlistController::class, 'enroll'])

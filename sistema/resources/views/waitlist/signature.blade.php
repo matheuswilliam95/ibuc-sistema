@@ -2,6 +2,7 @@
 @section('structure-description', 'Digitalize o documento após a assinatura em papel.')
 
 @section('structure-actions')
+    <x-ui.button :href="route('waitlist.entries.sheet', ['entry' => $entry->id] + $listRoute)" variant="secondary" icon="book">Imprimir ficha preenchida</x-ui.button>
     <x-ui.button :href="route('waitlist.entries.show', ['entry' => $entry->id] + $listRoute)" variant="secondary" icon="arrow-left">Voltar à solicitação</x-ui.button>
 @endsection
 
@@ -25,6 +26,7 @@
                 @foreach(['classroom_id', 'person_id', 'preparation_version'] as $field)
                     @error($field)<x-ui.alert tone="warning">{{ $message }}</x-ui.alert>@enderror
                 @endforeach
+                <p>Confira o aluno, a turma e a referência da ficha impressa. A referência desta preparação é Solicitação {{ $entry->id }} · Preparação {{ $entry->preparation_version }}.</p>
                 <x-ui.input type="file" name="file" label="Digitalização assinada" icon="book" :error="$errors->first('file')"
                     hint="PDF, JPG ou PNG de até 10 MB. Para várias páginas, envie um único PDF." accept="application/pdf,image/jpeg,image/png" required />
                 <x-ui.switch name="confirmed" value="1" label="Conferi o vínculo do responsável e a assinatura em papel no documento digitalizado"

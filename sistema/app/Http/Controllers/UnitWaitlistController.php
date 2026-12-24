@@ -116,12 +116,43 @@ final class UnitWaitlistController extends Controller
         $fields = $request->validate([
             'classroom_id' => ['required', 'integer', 'min:1'],
             'person_id' => ['nullable', 'integer', 'min:0'],
+            'next' => ['nullable', 'in:sheet'],
         ]);
         $operations->prepareWaitlistEnrollment($request->user(), $data['currentContext'], $data['unit'], $entry,
             (int) $fields['classroom_id'], isset($fields['person_id']) ? (int) $fields['person_id'] : null);
 
+        if (($fields['next'] ?? null) === 'sheet') {
+            return redirect()->route('waitlist.entries.sheet', ['entry' => $entry] + $data['listRoute']);
+        }
+
         return redirect()->route('waitlist.entries.signature.form', ['entry' => $entry] + $data['listRoute'])
             ->with('status', 'Turma registrada. A matrícula aguarda o documento assinado.');
+    }
+
+    public function enrollmentSheet(Request $request, int $unit, int $entry): View|RedirectResponse
+    {
+        $data = $this->data($request, $unit, 'Ficha de matrícula', 'read');
+        $list = $data['list'];
+        abort_unless($list->exists, 404);
+        $record = $list->entries()->unexpired()->with(['enrollment', 'preparedClassroom' => fn ($classrooms) => $classrooms
+            ->where('local_unit_id', $unit)->with(['level', 'offering.module'])])->findOrFail($entry);
+        $route = ['entry' => $entry] + $data['listRoute'];
+        if ($record->enrollment) {
+            return redirect()->route('waitlist.entries.show', $route);
+        }
+        if ($record->prepared_classroom_id === null) {
+            return redirect()->route('waitlist.entries.enroll.form', $route);
+        }
+        $classroom = $record->preparedClassroom;
+        abort_unless($classroom, 404);
+
+        AuditTrail::record(AuditAction::WaitlistEnrollmentSheetViewed, $request->user()->id, $record->id, $classroom, $data['currentContext']);
+
+        return view('waitlist.enrollment-sheet', $data + [
+            'entry' => $record, 'classroom' => $classroom,
+            'details' => Arr::only($record->details, ['child_name', 'birth_date', 'guardian_name',
+                'guardian_relationship', 'guardian_phone', 'guardian_email']),
+        ]);
     }
 
     public function signatureForm(Request $request, int $unit, int $entry): View|RedirectResponse

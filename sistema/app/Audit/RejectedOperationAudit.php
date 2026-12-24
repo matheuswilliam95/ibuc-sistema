@@ -93,6 +93,7 @@ final class RejectedOperationAudit
             'waitlist.pause' => AuditAction::WaitlistPaused,
             'waitlist.entries.show', 'waitlist.entries.enroll.form', 'waitlist.entries.signature.form' => AuditAction::WaitlistEntryViewed,
             'waitlist.entries.prepare' => AuditAction::WaitlistEnrollmentPrepared,
+            'waitlist.entries.sheet' => AuditAction::WaitlistEnrollmentSheetViewed,
             'waitlist.entries.enroll' => AuditAction::WaitlistEntryEnrolled,
             'waitlist.entries.contact' => AuditAction::WaitlistEntryContactUpdated,
             'waitlist.entries.consent.withdraw' => AuditAction::WaitlistConsentWithdrawn,
