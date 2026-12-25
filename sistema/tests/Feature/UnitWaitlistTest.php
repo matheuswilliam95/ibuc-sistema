@@ -368,8 +368,10 @@ final class UnitWaitlistTest extends PostgresTestCase
             ->assertSeeText('Criança de Ensaio')->assertSeeText('10/04/2018')->assertSeeText('Responsável de Ensaio')
             ->assertSeeText('+5531999990000')->assertSeeText($classroom->name)->assertSeeText($classroom->offering->module->name)
             ->assertSeeText('Instituição de Ensaio')->assertSeeText('privacidade@example.test')
-            ->assertSeeText('Ciência e autorização de imagem e voz')->assertSeeText('Decisão facultativa')
-            ->assertSeeText('Autorizo')->assertSeeText('Recuso')->assertSeeText('Vigência do uso')
+            ->assertSeeText('Autorização de imagem e voz')->assertSeeText('Autorização opcional')->assertSeeText('Modelo 2')
+            ->assertSeeText('aulas, cultos, confraternizações, retiros e visitas')->assertSeeText('Qual foto, vídeo ou áudio foi mostrado à família')
+            ->assertSeeText('Autorizo')->assertSeeText('Recuso')->assertSeeText('Uso autorizado de')
+            ->assertSeeText('Posso retirar a autorização a qualquer momento')
             ->assertDontSeeText('Informação de saúde de ensaio')->assertDontSeeText('Denominação de ensaio')
             ->assertDontSeeText('Endereço de ensaio');
 

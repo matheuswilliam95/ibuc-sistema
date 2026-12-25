@@ -96,6 +96,7 @@
 
 .waitlist-sheet-signatures > div,
 .waitlist-sheet-metadata > div,
+.waitlist-sheet-field-instructions,
 .waitlist-sheet-blank-fields > div {
     font-size: var(--font-size-label);
 }
@@ -138,20 +139,23 @@
 }
 
 .waitlist-sheet-choices th:first-child {
-    width: 74%;
     text-align: left;
+}
+
+.waitlist-sheet-choices thead th:nth-last-child(-n+2) {
+    width: 1%;
+    white-space: nowrap;
 }
 
 .waitlist-sheet-choices tbody th {
     font-weight: 500;
 }
 
-.waitlist-sheet-choices--channels th:first-child {
-    width: 32%;
-}
-
-.waitlist-sheet-choices--channels th:nth-child(2) {
-    width: 42%;
+.waitlist-sheet-channel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: baseline;
+    gap: 0.25em 0.65em;
 }
 
 .waitlist-sheet-choices--channels .waitlist-sheet-line {
@@ -187,9 +191,20 @@
     white-space: nowrap;
 }
 
+@media screen and (max-width: 540px) {
+    .waitlist-sheet-channel {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @page ibuc-enrollment {
     size: A4 portrait;
     margin: 12mm 14mm;
+}
+
+@page ibuc-image-term {
+    size: A4 portrait;
+    margin: 9mm 10mm;
 }
 
 @media print {
@@ -221,6 +236,11 @@
 
     .waitlist-sheet + .waitlist-sheet {
         break-before: page;
+    }
+
+    .waitlist-sheet--image-term {
+        page: ibuc-image-term;
+        line-height: 1.18;
     }
 
     .waitlist-sheet p {
@@ -265,6 +285,15 @@
         gap: 1mm 4mm;
     }
 
+    .waitlist-sheet-fields--term dt,
+    .waitlist-sheet-fields--term dd {
+        display: inline;
+    }
+
+    .waitlist-sheet-fields--term dt {
+        margin-inline-end: 0.35em;
+    }
+
     .waitlist-sheet-choices th,
     .waitlist-sheet-choices td {
         line-height: 1.15;
@@ -280,6 +309,7 @@
     .waitlist-sheet-fields dt,
     .waitlist-sheet-signatures > div,
     .waitlist-sheet-metadata > div,
+    .waitlist-sheet-field-instructions,
     .waitlist-sheet-blank-fields > div {
         color: #3b3b3b;
         font-size: 10pt;

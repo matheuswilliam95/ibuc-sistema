@@ -67,7 +67,9 @@ O formulário registra a autorização específica para a lista e o contato sobr
 
 ### Conteúdo da ficha impressa
 
-O modelo usa os termos revisados do Núcleo Ana Rita como referência. A ficha traz a identificação do aluno, do responsável e da turma, o pedido de matrícula e a ciência sobre o uso dos dados. O termo de imagem e voz começa em outra página, tem assinatura própria e oferece escolhas facultativas de captação e divulgação. As escolhas identificam a atividade, a peça, o canal e a vigência. A Secretaria trata a decisão de mídia em separado da efetivação da matrícula, conforme a D09. [Representação e autorizações](../governanca/responsabilidade-e-autorizacoes.md#5-imagem-e-mídia--d09) · [LGPD, artigos 8 e 14](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm).
+O modelo usa os termos revisados do Núcleo Ana Rita como referência. A ficha traz a identificação do aluno, do responsável e da turma, o pedido de matrícula e a ciência sobre o uso dos dados.
+
+O **Modelo 2** explica por que o IBUC registra momentos de aulas, cultos, confraternizações, retiros e visitas. A Secretaria informa a atividade, a data ou o período e por quanto tempo guardará os originais. Antes da divulgação, apresenta à família a foto, o vídeo ou o áudio e informa o motivo do uso, quem poderá ver e por quanto tempo. O responsável marca suas escolhas para fotografar, gravar e divulgar, e assina o termo opcional em separado. [Representação e autorizações](../governanca/responsabilidade-e-autorizacoes.md#5-imagem-e-mídia--d09) · [LGPD, artigos 8 e 14](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm) · [ECA, artigo 17](https://www.planalto.gov.br/ccivil_03/leis/l8069.htm#art17).
 
 O cadastro da matrícula reaproveita o nome e nascimento do aluno, o nome do responsável e o telefone principal. Esses dados sustentam a identificação e o contato do núcleo. A criação de contas e a autorização de acesso familiar seguem o fluxo de representação. As informações facultativas da fila mantêm as condições da coleta original.
 

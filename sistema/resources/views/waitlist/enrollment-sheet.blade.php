@@ -11,7 +11,7 @@
         $institution = $list->controller_name ?: $unit->name;
         $privacyContact = 'a Secretaria'.($list->privacy_email ? ' pelo e-mail '.$list->privacy_email : '');
         $relationship = \App\Models\UnitWaitlistEntry::RELATIONSHIPS[$details['guardian_relationship']] ?? 'Responsável legal';
-        $reference = 'Solicitação '.$entry->id.' · Preparação '.$entry->preparation_version.' · Modelo 1';
+        $reference = 'Solicitação '.$entry->id.' · Preparação '.$entry->preparation_version.' · Modelo 2';
         $offering = $classroom->offering;
         $returnUrl = route('waitlist.entries.signature.form', ['entry' => $entry->id] + $listRoute);
     @endphp
@@ -69,18 +69,18 @@
             </section>
         </article>
 
-        <article class="waitlist-sheet" aria-labelledby="image-term-title">
+        <article class="waitlist-sheet waitlist-sheet--image-term" aria-labelledby="image-term-title">
             <header class="waitlist-sheet-header">
                 <img src="{{ asset('brand/ibuc-original.png') }}" width="90" height="65" alt="IBUC">
                 <div>
                     <p>Instituto Bíblico Único Caminho</p>
-                    <h2 id="image-term-title" class="waitlist-sheet-title">Ciência e autorização de imagem e voz</h2>
-                    <p>{{ $unit->name }} · Decisão facultativa</p>
+                    <h2 id="image-term-title" class="waitlist-sheet-title">Autorização de imagem e voz</h2>
+                    <p>{{ $unit->name }} · Autorização opcional</p>
                 </div>
             </header>
             <p class="waitlist-sheet-reference">{{ $reference }}</p>
 
-            <dl class="waitlist-sheet-fields">
+            <dl class="waitlist-sheet-fields waitlist-sheet-fields--term">
                 <div><dt>Aluno</dt><dd>{{ $details['child_name'] }}</dd></div>
                 <div><dt>Responsável</dt><dd>{{ $details['guardian_name'] }} · {{ $relationship }}</dd></div>
                 <div><dt>Turma</dt><dd>{{ $classroom->name }}</dd></div>
@@ -88,22 +88,25 @@
             </dl>
 
             <section class="waitlist-sheet-section" aria-labelledby="image-purpose-title">
-                <h3 id="image-purpose-title">Atividade, peça e finalidade</h3>
-                <p>A decisão é voluntária, gratuita e revogável. A matrícula e a participação independem dela. O material pode revelar a participação em atividade de ensino bíblico.</p>
+                <h3 id="image-purpose-title">Fotos e vídeos no dia a dia do IBUC</h3>
+                <p>As fotos e gravações ajudam as famílias a acompanhar o que a turma aprende e a guardar lembranças. Em aulas, cultos, confraternizações, retiros e visitas, o aluno pode aparecer em algumas fotos ou vídeos que mostrem sua participação nas atividades bíblicas do IBUC.</p>
+                <p>A autorização é livre e gratuita. A matrícula e a participação seguem normalmente com qualquer escolha.</p>
+                <p class="waitlist-sheet-field-instructions">A Secretaria preenche os dados abaixo.</p>
                 <div class="waitlist-sheet-blank-fields">
                     <div><span>Atividade, local e data ou período</span><span class="waitlist-sheet-line"></span></div>
-                    <div><span>Peça, versão da prévia e finalidade do uso</span><span class="waitlist-sheet-line"></span></div>
-                    <div><span>Prazo de guarda dos arquivos de produção</span><span class="waitlist-sheet-line"></span></div>
+                    <div><span>Qual foto, vídeo ou áudio foi mostrado à família</span><span class="waitlist-sheet-line"></span></div>
+                    <div><span>Para que o IBUC vai usar esse conteúdo</span><span class="waitlist-sheet-line"></span></div>
+                    <div><span>Por quanto tempo o núcleo guardará os arquivos originais</span><span class="waitlist-sheet-line"></span></div>
                 </div>
             </section>
 
             <section class="waitlist-sheet-section" aria-labelledby="image-capture-title">
-                <h3 id="image-capture-title">Captação na atividade indicada</h3>
-                <p>Marque uma escolha por linha. Para vídeo com som, decida sobre imagem e voz.</p>
+                <h3 id="image-capture-title">O que pode ser fotografado ou gravado</h3>
+                <p>Marque uma opção por linha. Para vídeo com som, escolha também se autoriza gravar a voz.</p>
                 <table class="waitlist-sheet-choices">
-                    <thead><tr><th scope="col">Tipo de registro</th><th scope="col">Autorizo</th><th scope="col">Recuso</th></tr></thead>
+                    <thead><tr><th scope="col">Na atividade descrita acima</th><th scope="col">Autorizo</th><th scope="col">Recuso</th></tr></thead>
                     <tbody>
-                        @foreach(['Fotografia identificável', 'Vídeo com imagem identificável', 'Gravação ou inclusão de voz identificável'] as $type)
+                        @foreach(['Tirar fotos em que o aluno aparece', 'Fazer vídeos em que o aluno aparece', 'Gravar a voz do aluno'] as $type)
                             <tr><th scope="row">{{ $type }}</th><td><span class="waitlist-sheet-box" aria-label="Campo para autorizar"></span></td><td><span class="waitlist-sheet-box" aria-label="Campo para recusar"></span></td></tr>
                         @endforeach
                     </tbody>
@@ -111,43 +114,49 @@
             </section>
 
             <section class="waitlist-sheet-section" aria-labelledby="image-use-title">
-                <h3 id="image-use-title">Uso da peça após a apresentação da prévia</h3>
-                <p>Você pode autorizar apenas a captação. Marque uma escolha por canal e preencha os detalhes. Campos em branco ou incompletos mantêm o uso suspenso. Mudanças exigem nova decisão.</p>
+                <h3 id="image-use-title">Onde fotos e gravações podem aparecer</h3>
+                <p>O IBUC mostra o conteúdo à família antes de divulgar. Marque uma opção por linha e informe os detalhes. Se mudar o conteúdo, o motivo ou onde ele será divulgado, o IBUC pede nova autorização.</p>
                 <table class="waitlist-sheet-choices waitlist-sheet-choices--channels">
-                    <thead><tr><th scope="col">Canal</th><th scope="col">Público, encontro ou endereço</th><th scope="col">Autorizo</th><th scope="col">Recuso</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="waitlist-sheet-channel"><span>Onde pode aparecer</span><span>Quem vai ver, encontro ou link</span></span></th>
+                            <th scope="col">Autorizo</th>
+                            <th scope="col">Recuso</th>
+                        </tr>
+                    </thead>
                     <tbody>
                         @foreach([
-                            'Ficha de identificação restrita',
-                            'Galeria restrita',
-                            'Exibição interna',
-                            'Site institucional público',
-                            'Perfil institucional público',
+                            'Ficha interna de identificação',
+                            'Galeria privada do IBUC',
+                            'Exibição em encontro interno',
+                            'Site público do IBUC',
+                            'Rede social pública do IBUC',
                         ] as $channel)
                             <tr>
-                                <th scope="row">{{ $channel }}</th>
-                                <td><span class="waitlist-sheet-line"></span></td>
+                                <th scope="row"><span class="waitlist-sheet-channel"><span>{{ $channel }}</span><span class="waitlist-sheet-line"></span></span></th>
                                 <td><span class="waitlist-sheet-box" aria-label="Campo para autorizar"></span></td>
                                 <td><span class="waitlist-sheet-box" aria-label="Campo para recusar"></span></td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
-                <p class="waitlist-sheet-validity">Vigência do uso <span class="waitlist-sheet-date"></span> até <span class="waitlist-sheet-date"></span></p>
+                <p class="waitlist-sheet-validity">Uso autorizado de <span class="waitlist-sheet-date"></span> até <span class="waitlist-sheet-date"></span></p>
             </section>
 
             <section class="waitlist-sheet-section" aria-labelledby="image-signature-title">
-                <h3 id="image-signature-title">Manifestação e assinatura</h3>
-                <p>Declaro estar habilitado a decidir pelo aluno. Minha decisão se limita aos usos e ao prazo indicados. A equipe respeita a recusa do aluno. Publicações abertas podem ser copiadas. Para revogar a autorização ou solicitar a retirada do conteúdo, fale com {{ $privacyContact }}.</p>
+                <h3 id="image-signature-title">Confirmação do responsável</h3>
+                <p>Declaro que posso decidir pelo aluno. Autorizo apenas as opções preenchidas e marcadas em “Autorizo”, nas datas indicadas. O IBUC respeita a recusa do aluno. Outras pessoas podem copiar o conteúdo publicado em páginas abertas. Posso retirar a autorização a qualquer momento, sem custo, e pedir a retirada do conteúdo dos canais do IBUC. Para isso, falo com {{ $privacyContact }}.</p>
                 <div class="waitlist-sheet-inline-choices">
-                    <strong>Manifestação do aluno</strong>
-                    <span><span class="waitlist-sheet-box"></span> De acordo</span>
+                    <strong>Escolha do aluno</strong>
+                    <span><span class="waitlist-sheet-box"></span> Concorda em aparecer</span>
                     <span><span class="waitlist-sheet-box"></span> Prefere ficar fora</span>
-                    <span><span class="waitlist-sheet-box"></span> Sem manifestação</span>
+                    <span><span class="waitlist-sheet-box"></span> Sem resposta</span>
                 </div>
                 <div class="waitlist-sheet-signatures">
                     <div><span class="waitlist-sheet-line"></span><span>Assinatura da mãe, do pai ou do responsável legal</span></div>
                     <div><span class="waitlist-sheet-line"></span><span>Local e data</span></div>
                 </div>
+                <p class="waitlist-sheet-reference">Autorização de imagem e voz · {{ $reference }}</p>
             </section>
         </article>
     </main>
