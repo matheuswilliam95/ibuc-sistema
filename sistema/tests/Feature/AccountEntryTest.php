@@ -280,6 +280,34 @@ class AccountEntryTest extends PostgresTestCase
         $this->get(route('structure.classrooms'))->assertOk();
     }
 
+    public function test_mfa_challenge_can_cancel_the_pending_login(): void
+    {
+        $this->grantGlobalRoleToOperator();
+        $password = $this->passwordForOperator();
+        $this->login(self::OPERATOR, $password, 'accounts.mfa.setup');
+        [$secret] = $this->enroll();
+        $this->post(route('access.logout'))->assertRedirect(route('accounts.login'));
+        $this->login(self::OPERATOR, $password, 'accounts.mfa.challenge');
+
+        $cancelForm = [
+            'class="account-actions account-secondary"',
+            'method="POST" action="'.route('access.logout').'"',
+            'name="_token"',
+            'Cancelar login',
+        ];
+        $this->get(route('accounts.mfa.challenge'))->assertOk()->assertSeeInOrder($cancelForm, false);
+        $this->get(route('accounts.mfa.recovery'))->assertOk()->assertSeeInOrder($cancelForm, false);
+
+        $this->post(route('access.logout'))->assertRedirect(route('accounts.login'))
+            ->assertSessionMissing(AccountSession::KEY);
+        $this->assertGuest();
+        $this->get(route('accounts.mfa.challenge'))->assertRedirect(route('accounts.login'));
+        $this->travel(30)->seconds();
+        $this->post(route('accounts.mfa.verify'), ['mfa_code' => $this->otp($secret)])
+            ->assertRedirect(route('accounts.login'));
+        $this->login(self::OPERATOR, $password, 'accounts.mfa.challenge');
+    }
+
     public function test_recovery_code_works_once_across_sessions(): void
     {
         $this->grantGlobalRoleToOperator();

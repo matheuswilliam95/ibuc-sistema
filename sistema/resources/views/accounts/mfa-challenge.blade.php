@@ -18,4 +18,8 @@
     <x-ui.button :href="route($recovery ? 'accounts.mfa.challenge' : 'accounts.mfa.recovery')" variant="ghost" size="sm">
         {{ $recovery ? 'Usar autenticador' : 'Usar código de recuperação' }}
     </x-ui.button>
+    <form method="POST" action="{{ route('access.logout') }}">
+        @csrf
+        <x-ui.button type="submit" variant="secondary" size="sm" icon="close">Cancelar login</x-ui.button>
+    </form>
 @endsection
