@@ -49,6 +49,9 @@ final class CalendarAccess
                     $scopes['unit:'.$unit->id] = new CalendarScope($unit->name, $unit->region->timezone, $unit->region_id, $unit->id);
                 }
             }
+            if ($ability === self::PUBLISH && $binding->role === 'secretary') {
+                return $scopes;
+            }
             $classes = $this->access->query($actor, $context, Classroom::class);
         }
         foreach ($classes->with(['region', 'localUnit', 'offering'])->orderBy('name')->orderBy('id')->get() as $classroom) {
@@ -66,6 +69,11 @@ final class CalendarAccess
         $keys = array_unique(array_merge(...array_map(fn (CalendarScope $scope) => $scope->ancestors(), array_values($scopes))));
         $audience = $context->kind === 'family' ? Audience::Families : Audience::Staff;
         $events = CalendarEvent::published()->whereIn('audience', [Audience::Community->value, $audience->value]);
+        $classroomIds = array_filter(array_column($scopes, 'classroomId'));
+        if ($classroomIds !== [] && count($classroomIds) === count($scopes)) {
+            $events->where(fn (Builder $visible) => $visible->whereDoesntHave('recipientClassrooms')
+                ->orWhereHas('recipientClassrooms', fn (Builder $classrooms) => $classrooms->whereKey($classroomIds)));
+        }
 
         if ($context->kind !== 'assignment' || $descendantsOf === null || $descendantsOf->classroomId !== null) {
             return $events->whereIn('scope_key', $keys);

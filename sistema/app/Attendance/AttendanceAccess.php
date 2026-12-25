@@ -50,10 +50,11 @@ final class AttendanceAccess
 
     public function classrooms(User $actor, AccessContext $context, CalendarEvent $event): Builder
     {
-        return $this->permissions->query($actor, $context, Classroom::class)
+        $classrooms = $this->permissions->query($actor, $context, Classroom::class)
             ->when($event->region_id, fn (Builder $classrooms, int $id) => $classrooms->where('region_id', $id))
-            ->when($event->local_unit_id, fn (Builder $classrooms, int $id) => $classrooms->where('local_unit_id', $id))
-            ->when($event->classroom_id, fn (Builder $classrooms, int $id) => $classrooms->whereKey($id));
+            ->when($event->local_unit_id, fn (Builder $classrooms, int $id) => $classrooms->where('local_unit_id', $id));
+
+        return $event->restrictClassrooms($classrooms);
     }
 
     public function eligibleEnrollments(CalendarOccurrence $date, Classroom $classroom): Builder

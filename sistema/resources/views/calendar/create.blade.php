@@ -1,5 +1,5 @@
 @extends('layouts.structure')
-@section('structure-description', 'Escolha a agenda de origem, o público e o horário do evento.')
+@section('structure-description', $secretary ? 'Escolha quem receberá o evento no seu núcleo.' : 'Escolha a agenda de origem, o público e o horário do evento.')
 
 @section('structure-content')
     @php
@@ -17,8 +17,9 @@
             </x-ui.select>
             <div class="structure-form-row">
                 <x-ui.select name="audience" label="Público do evento" icon="users" :error="$errors->first('audience')" required>
+                    @if($secretary)<option value="">Selecione o público</option>@endif
                     @foreach(\App\Announcements\Audience::cases() as $audience)
-                        <option value="{{ $audience->value }}" @selected(old('audience', 'community') === $audience->value)>{{ $audience->label() }}</option>
+                        <option value="{{ $audience->value }}" @selected(old('audience', $secretary ? '' : 'community') === $audience->value)>{{ $audience->label() }}</option>
                     @endforeach
                 </x-ui.select>
                 <x-ui.select name="mandatory" label="Participação" icon="check" :error="$errors->first('mandatory')" required>
@@ -27,6 +28,37 @@
                     <option value="0" @selected(old('mandatory') === '0')>Facultativa</option>
                 </x-ui.select>
             </div>
+            @if($secretary)
+                @php($recipientScope = old('recipient_scope', $fields['recipient_scope'] ?? ''))
+                <x-ui.select name="recipient_scope" label="Grupos que receberão" icon="users"
+                    :error="$errors->first('recipient_scope')" data-calendar-recipient-scope
+                    :aria-controls="$recipientOptions ? 'calendar-recipient-classrooms' : null" required>
+                    <option value="">Selecione os grupos</option>
+                    <option value="unit" @selected($recipientScope === 'unit')>Todo o núcleo</option>
+                    @if($recipientOptions)
+                        <option value="classrooms" @selected($recipientScope === 'classrooms')>Turmas selecionadas</option>
+                    @endif
+                </x-ui.select>
+                @if($recipientOptions)
+                    @php($chosen = (array) old('recipient_classroom_ids', $fields['recipient_classroom_ids'] ?? []))
+                    @php($recipientError = $errors->first('recipient_classroom_ids') ?: $errors->first('recipient_classroom_ids.*'))
+                    <div id="calendar-recipient-classrooms" data-calendar-recipient-classrooms>
+                        <fieldset @if($recipientError) aria-describedby="calendar-recipient-error" @endif>
+                            <legend class="field__label">Turmas do núcleo</legend>
+                            <div class="announcement-choices">
+                                @foreach($recipientOptions as $scope)
+                                    <label class="announcement-choice">
+                                        <input type="checkbox" name="recipient_classroom_ids[]" value="{{ $scope->classroomId }}"
+                                            @checked(in_array((string) $scope->classroomId, $chosen, true))>
+                                        <span>{{ $scope->label }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @if($recipientError)<p id="calendar-recipient-error" class="field__message field__message--error">{{ $recipientError }}</p>@endif
+                        </fieldset>
+                    </div>
+                @endif
+            @endif
             <x-ui.select name="timezone" label="Fuso horário do evento" icon="clock" :error="$errors->first('timezone')" required>
                 @foreach($zones as $zone)<option value="{{ $zone }}" @selected(old('timezone', $fields['timezone']) === $zone)>{{ str_replace('_', ' ', $zone) }}</option>@endforeach
             </x-ui.select>

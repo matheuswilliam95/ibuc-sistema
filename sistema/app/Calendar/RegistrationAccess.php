@@ -60,10 +60,11 @@ final class RegistrationAccess
     {
         abort_if($event->audience === Audience::Staff, 404);
 
-        return $this->students->familyClassrooms($guardian)
+        $classrooms = $this->students->familyClassrooms($guardian)
             ->when($event->region_id, fn (Builder $query, int $region) => $query->where('region_id', $region))
-            ->when($event->local_unit_id, fn (Builder $query, int $unit) => $query->where('local_unit_id', $unit))
-            ->when($event->classroom_id, fn (Builder $query, int $classroom) => $query->whereKey($classroom));
+            ->when($event->local_unit_id, fn (Builder $query, int $unit) => $query->where('local_unit_id', $unit));
+
+        return $event->restrictClassrooms($classrooms);
     }
 
     public function history(GuardianLink $guardian): Builder

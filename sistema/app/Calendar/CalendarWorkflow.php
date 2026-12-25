@@ -9,6 +9,7 @@ use App\Models\CalendarComplement;
 use App\Models\CalendarEvent;
 use App\Models\CalendarPublication;
 use App\Models\CalendarSetting;
+use App\Models\Classroom;
 use App\Models\LocalUnit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,15 @@ final class CalendarWorkflow
                 throw ValidationException::withMessages(['ends_at' => 'O fim precisa ser depois do início.']);
             }
             $unit = $scope->unitId === null ? null : LocalUnit::whereKey($scope->unitId)->lockForUpdate()->firstOrFail();
+            $recipients = [];
+            if (($fields['recipient_scope'] ?? null) === 'classrooms') {
+                abort_unless($unit && $scope->classroomId === null, 404);
+                $selected = $fields['recipient_classroom_ids'] ?? [];
+                $recipients = Classroom::where('local_unit_id', $unit->id)->whereKey($selected)->orderBy('id')->pluck('id')->all();
+                if ($recipients === [] || count($recipients) !== count($selected)) {
+                    throw ValidationException::withMessages(['recipient_classroom_ids' => 'Selecione turmas do núcleo da agenda de origem.']);
+                }
+            }
             $data = $scope->columns() + [
                 'title' => $fields['title'], 'body' => $fields['body'] ?? null, 'location' => $fields['location'] ?? null,
                 'audience' => $fields['audience'], 'mandatory' => (bool) $fields['mandatory'], 'timezone' => $fields['timezone'],
@@ -39,9 +49,14 @@ final class CalendarWorkflow
             $frequency = SeriesFrequency::from($fields['frequency'] ?? SeriesFrequency::Once->value);
             $count = $frequency === SeriesFrequency::Once ? 1 : (int) $fields['occurrence_count'];
             $repeat = $count === 1 ? [] : ['frequency' => $frequency->value, 'occurrence_count' => $count];
+            $fingerprint = $recipients === [] ? $repeat : $repeat + ['recipient_classroom_ids' => $recipients];
             $event = $this->submit(CalendarEvent::query(), $actor, $context, $fields['request_key'], $data, $unit,
-                AuditAction::CalendarEventSubmitted, $repeat);
+                AuditAction::CalendarEventSubmitted, $fingerprint);
             if ($event->wasRecentlyCreated) {
+                if ($recipients !== []) {
+                    $event->recipientClassrooms()->attach($recipients, ['event_scope_key' => $event->scope_key,
+                        'local_unit_id' => $event->local_unit_id, 'region_id' => $event->region_id]);
+                }
                 CalendarSchedule::createOccurrences($event, $frequency, $count, $fields);
             }
 

@@ -63,12 +63,13 @@ final class StaffOccurrenceAccess
         $event = $date->event;
         $start = $date->starts_at->toIso8601String();
 
-        return AccessAssignment::where('region_id', $event->region_id)->whereNotNull('region_id')
+        $assignments = AccessAssignment::where('region_id', $event->region_id)->whereNotNull('region_id')
             ->when($event->local_unit_id, fn (Builder $query, int $id) => $query->where('local_unit_id', $id))
-            ->when($event->classroom_id, fn (Builder $query, int $id) => $query->where('classroom_id', $id))
             ->whereIn('status', ['active', 'revoked'])->where('approved_at', '<=', $start)->where('starts_at', '<=', $start)
             ->where(fn (Builder $query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', $start))
             ->where(fn (Builder $query) => $query->whereNull('revoked_at')->orWhere('revoked_at', '>', $start));
+
+        return $event->restrictClassrooms($assignments, 'access_assignments.classroom_id');
     }
 
     public function currentEligibleAssignments(CalendarOccurrence $date): Builder

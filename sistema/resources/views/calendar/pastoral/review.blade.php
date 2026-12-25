@@ -5,6 +5,11 @@
     <article class="panel structure-record structure-create-page">
         <x-ui.form-header :title="$kind === 'evento' ? 'Evento em análise' : 'Evento de origem'" icon="calendar" />
         @include('calendar.partials.event-details', ['item' => $event, 'date' => $kind === 'alteracao' ? $record->anchor : null])
+        @if($event->recipientClassrooms->isNotEmpty())
+            <dl class="structure-details">
+                <div><dt>Turmas destinatárias</dt><dd>{{ $event->recipientClassrooms->sortBy('name')->pluck('name')->join(', ') }}</dd></div>
+            </dl>
+        @endif
     </article>
     <section class="panel structure-record structure-create-page">
         <x-ui.form-header :title="match ($kind) {

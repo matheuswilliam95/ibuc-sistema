@@ -26,9 +26,12 @@ A consulta de uma agenda superior reúne os eventos publicados de seus níveis s
 | Direção regional | Escolher agendas da regional e de seus grupos, publicar nesse escopo e configurar o fluxo pastoral por núcleo |
 | Direção local | Consultar e publicar no núcleo e nas suas turmas, acrescentar orientações locais e aprovar quando designada |
 | Coordenação e professor | Consultar e publicar na turma atribuída |
-| Auxiliar, secretaria e responsáveis | Consultar as agendas admitidas por sua atribuição ou pelo vínculo com o filho em contexto |
+| Secretaria | Publicar no núcleo da atribuição ativa, com destino a todo o núcleo ou a turmas escolhidas |
+| Auxiliar e responsáveis | Consultar as agendas admitidas por sua atribuição ou pelo vínculo com o filho em contexto |
 
 O público pode ser **Famílias e colaboradores**, **Colaboradores** ou **Famílias**. A leitura exige um vínculo atual e um público compatível. O emissor acompanha o que publicou ou enviou para análise em **Meus eventos**. O evento também guarda participação **Obrigatória** ou **Facultativa**. O roteiro da T21 trata do registro de presença.
+
+Em **Agenda → Novo evento**, a Secretaria escolhe o público e, em **Grupos que receberão**, seleciona **Todo o núcleo** ou **Turmas selecionadas**. Ao abrir o formulário pela agenda de uma turma, ela já vem marcada. As turmas escolhidas compartilham o mesmo evento e as mesmas ocorrências. A seleção limita a exibição nas agendas das turmas, a elegibilidade para inscrições e presenças e os avisos de cancelamento. A equipe que acompanha a agenda do núcleo mantém a visão de sua programação conforme as permissões do contexto. A exigência de aprovação pastoral do núcleo também se aplica a esse fluxo.
 
 O início e o fim são informados no fuso do evento. O PostgreSQL guarda os instantes e o evento conserva o identificador do fuso de origem. O calendário usa o horário da agenda consultada. Se o fuso de origem for diferente, o detalhe mostra os dois horários. A validação exige fim posterior ao início e sinaliza horários locais inexistentes ou ambíguos.
 

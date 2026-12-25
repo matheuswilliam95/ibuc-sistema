@@ -10,6 +10,11 @@
         </div>
         <h2>{{ $item->title }}</h2>
         <p>{{ $item->audience->label() }}@if($item->series) · {{ $item->series->frequency->label() }} · {{ $item->series->occurrence_count }} datas @endif</p>
+        @if($item->local_unit_id && !$item->classroom_id)
+            <dl class="structure-details">
+                <div><dt>Grupos de destino</dt><dd>{{ $item->recipientClassrooms->sortBy('name')->pluck('name')->join(', ') ?: 'Todo o núcleo' }}</dd></div>
+            </dl>
+        @endif
         @if($lastEdit && $lastEdit->status !== \App\Calendar\CalendarStatus::Published)
             <x-ui.alert :tone="$lastEdit->status->tone()" :title="$lastEdit->status === \App\Calendar\CalendarStatus::Pending ? 'Alteração em análise' : 'Alteração recusada'">
                 {{ $lastEdit->scope->label() }} · {{ count($lastEdit->data['dates']) }} {{ count($lastEdit->data['dates']) === 1 ? 'data' : 'datas' }}

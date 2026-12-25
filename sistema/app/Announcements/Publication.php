@@ -8,8 +8,10 @@ use App\Audit\AuditTrail;
 use App\Models\Announcement;
 use App\Models\AnnouncementDelivery;
 use App\Models\AnnouncementVersion;
+use App\Models\CalendarEvent;
 use App\Models\CalendarOccurrence;
 use App\Models\CalendarOccurrenceChange;
+use App\Models\Classroom;
 use App\Models\Region;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -119,12 +121,8 @@ final class Publication
         $originTime = $date->starts_at->setTimezone($event->timezone)->format('d/m/Y \à\s H:i');
         $title = $date->title();
         foreach ($regions as $region) {
-            $target = [
-                'region_id' => $region->id, 'local_unit_id' => $event->local_unit_id, 'classroom_id' => $event->classroom_id,
-                'scope_key' => $event->region_id === null ? 'region:'.$region->id : $event->scope_key,
-                'label' => $event->region_id === null ? $region->name : $event->scope_label,
-            ];
-            $recipients = $this->audience->recipients([$target], $event->audience);
+            $targets = $this->calendarTargets($event, $region);
+            $recipients = $this->audience->recipients($targets, $event->audience);
             if ($recipients === []) {
                 continue;
             }
@@ -136,22 +134,34 @@ final class Publication
                 'body' => "O evento {$title} de {$originTime} ({$event->timezone}) foi cancelado.\n\n".$change->data['reason'],
                 'priority' => Priority::Important, 'audience' => $event->audience, 'published_at' => now(),
                 'publication_key' => $publicId, 'requires_acknowledgement' => true,
-            ], [$target], $recipients, $this->acknowledgements->plan($recipients, [$target['scope_key']]));
+            ], $targets, $recipients, $this->acknowledgements->plan($recipients, array_column($targets, 'scope_key')));
             AuditTrail::record(AuditAction::AnnouncementPublished, $actor->id, $version->id, $event->origin() ?? $region, $context);
         }
     }
 
     public function queueMeetingDecision(Announcement $notice, CalendarOccurrence $date, int $number, array $fields, array $recipients): AnnouncementVersion
     {
-        $event = $date->event;
-        $target = ['region_id' => $event->region_id, 'local_unit_id' => $event->local_unit_id, 'classroom_id' => $event->classroom_id,
-            'scope_key' => $event->scope_key, 'label' => $event->scope_label];
-        $obligations = $this->acknowledgements->plan($recipients, [$event->scope_key]);
+        $targets = $this->calendarTargets($date->event);
+        $obligations = $this->acknowledgements->plan($recipients, array_column($targets, 'scope_key'));
         abort_unless(count($obligations) === count($recipients), 409, 'Os destinatários mudaram. Confira a lista antes de publicar.');
 
         return $this->queueVersion($notice, ['number' => $number, 'title' => $fields['title'], 'body' => $fields['body'],
             'priority' => Priority::Important, 'audience' => Audience::Staff, 'published_at' => now(),
-            'publication_key' => $fields['request_key'], 'requires_acknowledgement' => true], [$target], $recipients, $obligations);
+            'publication_key' => $fields['request_key'], 'requires_acknowledgement' => true], $targets, $recipients, $obligations);
+    }
+
+    private function calendarTargets(CalendarEvent $event, ?Region $region = null): array
+    {
+        $targets = $event->recipientClassrooms->sortBy('id')->map(fn (Classroom $classroom) => [
+            'region_id' => $classroom->region_id, 'local_unit_id' => $classroom->local_unit_id, 'classroom_id' => $classroom->id,
+            'scope_key' => 'classroom:'.$classroom->id, 'label' => $classroom->name,
+        ])->values()->all();
+
+        return $targets ?: [[
+            'region_id' => $event->region_id ?? $region->id, 'local_unit_id' => $event->local_unit_id, 'classroom_id' => $event->classroom_id,
+            'scope_key' => $event->region_id === null ? 'region:'.$region->id : $event->scope_key,
+            'label' => $event->region_id === null ? $region->name : $event->scope_label,
+        ]];
     }
 
     private function queueVersion(Announcement $notice, array $fields, array $targets, array $recipients, array $obligations): AnnouncementVersion

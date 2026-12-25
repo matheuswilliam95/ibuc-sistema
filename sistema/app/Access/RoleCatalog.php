@@ -25,7 +25,7 @@ final class RoleCatalog
             'teacher' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'students.view', 'activities.manage', 'attendance.manage', 'followups.manage', 'orders.request'],
             'assistant' => [...$view, 'library.view', 'announcements.view', 'topics.view', 'calendar.view', 'students.view', 'attendance.draft', 'orders.request'],
             'coordinator' => [...$view, ...$library, ...$announcements, ...$topics, ...$calendar, 'topics.moderate', 'students.view', 'attendance.view', 'followups.manage', 'orders.request'],
-            'secretary' => [...$view, 'library.view', 'announcements.view', 'calendar.view', 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update', 'orders.request', 'orders.fulfill'],
+            'secretary' => [...$view, 'library.view', 'announcements.view', ...$calendar, 'students.view', 'invitations.manage', 'enrollments.manage', 'profiles.admin.view', 'profiles.admin.update', 'orders.request', 'orders.fulfill'],
             'unit_team' => ['responsibilities.own'],
             default => [],
         };

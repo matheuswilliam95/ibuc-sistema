@@ -19,6 +19,18 @@ all('[data-team-filters]').forEach((form) => {
 });
 const waitlistForm = one('[data-waitlist-form]');
 if (waitlistForm) initWaitlistForm(waitlistForm);
+const calendarRecipientScope = one('[data-calendar-recipient-scope]');
+const calendarRecipientClassrooms = one('[data-calendar-recipient-classrooms]');
+if (calendarRecipientScope && calendarRecipientClassrooms) {
+    const fieldset = one('fieldset', calendarRecipientClassrooms);
+    const updateRecipients = () => {
+        const chooseClassrooms = calendarRecipientScope.value === 'classrooms';
+        calendarRecipientClassrooms.hidden = !chooseClassrooms;
+        fieldset.disabled = !chooseClassrooms;
+    };
+    calendarRecipientScope.addEventListener('change', updateRecipients);
+    updateRecipients();
+}
 all('[data-print-document]').forEach((button) => {
     button.addEventListener('click', () => window.print());
 });

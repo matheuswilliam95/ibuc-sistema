@@ -6,6 +6,8 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Audit\AuditAction;
 use App\Calendar\CalendarStatus;
+use App\Calendar\RegistrationAccess;
+use App\Calendar\StaffOccurrenceAccess;
 use App\Models\AccessAssignment;
 use App\Models\Announcement;
 use App\Models\CalendarEvent;
@@ -279,6 +281,101 @@ class CalendarTest extends PostgresTestCase
         $this->get(route('calendar.create'))->assertForbidden();
         $this->post(route('calendar.store'), $this->fields('classroom:'.$teacher->classroom_id))->assertForbidden();
         $this->assertDatabaseCount('calendar_events', 0);
+    }
+
+    public function test_secretary_selects_recipients_and_can_only_publish_from_the_assigned_unit(): void
+    {
+        $secretary = $this->staff('eva');
+        $classroom = $this->garden();
+        $neighbor = $this->bridge();
+        $unit = 'unit:'.$secretary->local_unit_id;
+        $filters = ['region' => $secretary->region_id, 'month' => '2027-02', 'calendar' => 'classroom:'.$classroom->id,
+            'view' => 'monthly', 'day' => '2027-02-23', 'holidays' => '0'];
+        $form = route('calendar.create', $filters);
+        $this->get(route('calendar.index', $filters))->assertOk()->assertSee('Novo evento nesta data')->assertSee($form);
+        $this->get($form)->assertOk()->assertSee('Grupos que receberão')->assertSee('Todo o núcleo')
+            ->assertSee($classroom->name)->assertDontSee($neighbor->name)
+            ->assertSee(route('calendar.index', $filters).'#agenda-dia')
+            ->assertSee('2027-02-23T09:00')->assertViewHas('fields', fn (array $fields) => $fields['origin_scope'] === $unit
+                && $fields['recipient_classroom_ids'] === [(string) $classroom->id]);
+        $store = route('calendar.store');
+        $this->post($store, $this->fields($unit))->assertSessionHasErrors('recipient_scope');
+        $this->post($store, $this->fields($unit, ['recipient_scope' => 'classrooms']))->assertSessionHasErrors('recipient_classroom_ids');
+        foreach (['global', 'region:'.$secretary->region_id, 'unit:'.$neighbor->local_unit_id] as $outside) {
+            $this->post($store, $this->fields($outside, ['recipient_scope' => 'unit']))->assertNotFound();
+        }
+        $this->post($store, $this->fields($unit, ['recipient_scope' => 'classrooms',
+            'recipient_classroom_ids' => [$classroom->id, $neighbor->id]]))->assertSessionHasErrors('recipient_classroom_ids');
+        $this->assertDatabaseCount('calendar_events', 0);
+
+        $event = $this->publish('eva', $unit, ['recipient_scope' => 'unit', 'audience' => 'staff']);
+        $this->assertSame($secretary->local_unit_id, $event->local_unit_id);
+        $this->assertDatabaseCount('calendar_event_classrooms', 0);
+        $this->staff('ana');
+        $this->get($this->eventUrl($event))->assertOk();
+        $this->family('lia');
+        $this->get($this->eventUrl($event))->assertNotFound();
+    }
+
+    public function test_selected_classes_share_one_event_and_keep_the_same_audience_through_approval_and_cancellation(): void
+    {
+        $first = $this->garden();
+        $second = Classroom::where('local_unit_id', $first->local_unit_id)->whereKeyNot($first->id)->sole();
+        $omitted = $second->replicate();
+        $omitted->fill(['name' => 'Turma fora do evento fictício', 'code' => 'SEM-CONVITE'])->save();
+        $director = $this->assignment('dora');
+        $this->configure($director);
+        $secretary = $this->staff('eva');
+        $fields = $this->fields('unit:'.$secretary->local_unit_id, ['recipient_scope' => 'classrooms',
+            'recipient_classroom_ids' => [$first->id, $second->id]]);
+        $store = route('calendar.store');
+        $this->post($store, $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($store, ['recipient_classroom_ids' => [$second->id, $first->id]] + $fields)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($store, ['recipient_classroom_ids' => [$first->id, $omitted->id]] + $fields)->assertStatus(409);
+        $event = CalendarEvent::sole();
+        $date = $event->occurrences()->sole();
+        $this->assertSame(CalendarStatus::Pending, $event->status);
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $event->recipientClassrooms->modelKeys());
+        $this->get(route('calendar.publications.show', $event->public_id))->assertOk()->assertSee($second->name);
+        $this->post($this->reviewUrl($event), ['decision' => 'approve'])->assertForbidden();
+        $this->family('lia');
+        $this->get($this->eventUrl($event))->assertNotFound();
+
+        $this->staff('dora');
+        $this->get($this->reviewUrl($event, post: false))->assertOk()->assertSee($second->name)->assertDontSee($omitted->name);
+        $this->post($this->reviewUrl($event), ['decision' => 'approve'])->assertRedirect();
+        $this->get($this->eventUrl($event, ['calendar' => 'classroom:'.$second->id]))->assertOk();
+        $this->get($this->eventUrl($event, ['calendar' => 'classroom:'.$omitted->id]))->assertNotFound();
+
+        $lucas = $this->family('lucas');
+        $membership = ClassroomPersonLink::where('person_id', $lucas->dependent_person_id);
+        $membership->update(['classroom_id' => $second->id]);
+        $this->get($this->occurrenceUrl($date))->assertOk();
+        $membership->update(['classroom_id' => $omitted->id]);
+        $this->get($this->occurrenceUrl($date))->assertNotFound();
+        $this->get(route('calendar.index', ['day' => '2026-12-15', 'holidays' => '0']))->assertOk()->assertDontSee($event->title);
+        $this->assertFalse(app(RegistrationAccess::class)->classrooms($event, $lucas)->exists());
+
+        $teacher = $this->staff('ana');
+        $assistant = $this->assignment('gabi');
+        $assistant->update(['classroom_id' => $omitted->id]);
+        $eligible = app(StaffOccurrenceAccess::class)->assignmentsAtOccurrence($date)->pluck('id')->all();
+        $this->assertContains($teacher->id, $eligible);
+        $this->assertNotContains($assistant->id, $eligible);
+        $this->staff('gabi');
+        $this->get($this->eventUrl($event))->assertNotFound();
+
+        $this->staff('eva');
+        $this->post($this->occurrenceUrl($date, 'cancel.store'), $this->cancelFields($date))->assertRedirect()->assertSessionHasNoErrors();
+        $notice = Announcement::sole();
+        $version = $notice->currentVersion;
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $version->targets()->pluck('classroom_id')->all());
+        $noticeUrl = route('announcements.show', ['announcement' => $notice->public_id, 'version' => $version->number]);
+        $this->family('lucas');
+        $this->get($noticeUrl)->assertNotFound();
+        $this->family('lia');
+        $this->get($noticeUrl)->assertOk();
+        $this->get($this->occurrenceUrl($date))->assertOk()->assertSee('Cancelado');
     }
 
     public function test_period_modes_and_selected_day_cover_year_boundaries_and_keep_the_create_flow(): void

@@ -17,6 +17,7 @@ use App\Calendar\HolidayCatalog;
 use App\Calendar\RegistrationAccess;
 use App\Calendar\SeriesFrequency;
 use App\Calendar\StaffOccurrenceAccess;
+use App\Models\AccessAssignment;
 use App\Models\CalendarOccurrence;
 use App\Models\Region;
 use Carbon\CarbonImmutable;
@@ -120,27 +121,42 @@ final class CalendarEventController extends Controller
     public function create(Request $request): View
     {
         $data = $this->pages->data($request, 'Novo evento');
-        $scopes = $this->access->scopes($request->user(), $data['currentContext'], CalendarAccess::PUBLISH);
-        $selected = $scopes[$data['filters']['calendar'] ?? ''] ?? reset($scopes);
+        $actor = $request->user();
+        $context = $data['currentContext'];
+        $secretary = $data['binding'] instanceof AccessAssignment && $data['binding']->role === 'secretary';
+        $scopes = $this->access->scopes($actor, $context, CalendarAccess::PUBLISH);
+        $requested = $data['filters']['calendar'] ?? '';
+        $selected = $scopes[$requested] ?? reset($scopes);
+        abort_unless($selected, 404);
         $originTimezone = $selected->timezone;
         $zones = array_unique([$originTimezone, ...DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'), 'UTC',
             ...DateTimeZone::listIdentifiers()]);
         $fields = ['origin_scope' => $selected->key(), 'timezone' => $originTimezone];
+        $recipientOptions = $secretary ? array_filter($this->access->scopes($actor, $context),
+            fn (CalendarScope $scope) => $scope->classroomId !== null) : [];
+        if (isset($recipientOptions[$requested])) {
+            $fields['recipient_scope'] = 'classrooms';
+            $fields['recipient_classroom_ids'] = [(string) $recipientOptions[$requested]->classroomId];
+        }
         if (isset($data['filters']['day'])) {
             $fields['starts_at'] = $data['filters']['day'].'T09:00';
             $fields['ends_at'] = $data['filters']['day'].'T10:00';
         }
 
-        return view('calendar.create', $data + compact('scopes', 'zones', 'fields'));
+        return view('calendar.create', $data + compact('scopes', 'zones', 'fields', 'secretary', 'recipientOptions'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->pages->data($request, 'Novo evento');
+        $secretary = $data['binding'] instanceof AccessAssignment && $data['binding']->role === 'secretary';
         $fields = $request->validate([
             'request_key' => ['required', 'uuid'], 'origin_scope' => ['required', 'string', 'max:32'],
             'title' => ['required', 'string', 'max:140'], 'body' => ['nullable', 'string', 'max:4000'],
             'location' => ['nullable', 'string', 'max:180'], 'audience' => ['required', Rule::enum(Audience::class)],
+            'recipient_scope' => [Rule::requiredIf($secretary), 'string', Rule::in(['unit', 'classrooms'])],
+            'recipient_classroom_ids' => ['exclude_unless:recipient_scope,classrooms', 'required', 'array', 'list', 'min:1'],
+            'recipient_classroom_ids.*' => ['integer', 'min:1', 'distinct'],
             'mandatory' => ['required', 'boolean'], 'timezone' => ['required', 'timezone:all'],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i', 'regex:/\A[1-9][0-9]{3}-/'],
             'ends_at' => ['required', 'date_format:Y-m-d\TH:i', 'regex:/\A[1-9][0-9]{3}-/'],
@@ -148,6 +164,8 @@ final class CalendarEventController extends Controller
             'occurrence_count' => ['exclude_unless:frequency,weekly,biweekly,monthly', 'required', 'integer', 'between:2,156'],
         ], ['title.required' => 'Informe o título do evento.', 'starts_at.date_format' => 'Informe uma data e hora de início válidas.',
             'ends_at.date_format' => 'Informe uma data e hora de fim válidas.', 'timezone.timezone' => 'Escolha um fuso horário válido.',
+            'recipient_scope.required' => 'Escolha quais grupos receberão o evento.',
+            'recipient_classroom_ids.required' => 'Marque pelo menos uma turma do núcleo.',
             'occurrence_count.required' => 'Informe o total de datas da série.', 'occurrence_count.between' => 'Escolha entre 2 e 156 datas.']);
         $item = $this->workflow->submitEvent($request->user(), $data['currentContext'], $fields);
         $message = match ($item->status) {
