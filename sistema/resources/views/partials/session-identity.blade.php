@@ -1,4 +1,7 @@
-<div class="session-identity" role="group" aria-label="Conta e contexto atual">
-    <strong>{{ auth()->user()->name }}</strong>
-    <span>{{ $contextLabel ?? app(\App\Access\AccessControl::class)->currentLabel(auth()->user()) ?? 'Nenhum contexto selecionado' }}</span>
+@php
+    $account = auth()->user();
+    $activeContextLabel = $contextLabel ?? app(\App\Access\AccessControl::class)->currentLabel($account) ?? 'Nenhum contexto selecionado';
+@endphp
+<div class="session-identity" role="group" aria-label="Contexto atual e conta">
+    <span>{{ $activeContextLabel }}</span> - <strong>{{ $account->name }}</strong>
 </div>
