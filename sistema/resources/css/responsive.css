@@ -48,7 +48,7 @@
     .sidebar { display: none; }
     .topbar .mobile-menu-button { display: inline-flex; margin-left: -8px; }
     .mobile-brand { display: inline-flex; align-items: center; }
-    .topbar { justify-content: start; height: 65px; gap: 10px; }
+    .topbar { justify-content: start; min-height: 65px; gap: 10px; }
     .topbar__actions { margin-left: auto; }
     .main { padding-top: 26px; }
     .intro h1 { font-size: 32px; }
@@ -65,7 +65,7 @@
     html { scroll-padding-top: 84px; }
     .topbar { padding-inline: 18px; gap: 3px; }
     .breadcrumbs { gap: 7px; font-size: var(--font-size-caption); }
-    .breadcrumbs > span:first-child, .breadcrumbs__divider, .demo-label { display: none; }
+    .breadcrumbs > span:first-child, .breadcrumbs__divider, .demo-label, .topbar--signed-in .breadcrumbs { display: none; }
     .breadcrumbs strong { font-size: var(--font-size-caption); }
     .topbar__actions { gap: 1px; }
     .icon-button { min-height: 44px; min-width: 44px; }

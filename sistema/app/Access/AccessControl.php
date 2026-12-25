@@ -165,6 +165,19 @@ final class AccessControl
         return in_array($ability, RoleCatalog::permissions($binding->role), true);
     }
 
+    public function currentLabel(User $user): ?string
+    {
+        try {
+            return $this->label($user, $this->current($user));
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 403) {
+                throw $exception;
+            }
+
+            return null;
+        }
+    }
+
     public function label(User $user, AccessContext $context): string
     {
         $binding = $this->resolve($user, $context);

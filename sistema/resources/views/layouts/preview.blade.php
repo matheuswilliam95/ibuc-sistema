@@ -58,12 +58,14 @@
     </aside>
 
     <div class="workspace">
-        <header class="topbar">
+        <header @class(['topbar', 'topbar--signed-in' => auth()->check()])>
             <button class="icon-button mobile-menu-button" type="button" data-open-dialog="navigation-dialog" aria-label="Abrir navegação"><x-ui.icon name="menu" /></button>
             <a href="{{ $isStructurePreview ? '#conteudo' : ($isJourneyPreview ? '#familia' : '#apresentacao') }}" class="mobile-brand" aria-label="IBUC, apresentação"><img src="{{ asset('brand/ibuc-original.png') }}" alt="IBUC" width="43" height="26"></a>
             <div class="breadcrumbs"><span>Experiência IBUC</span><span class="breadcrumbs__divider">/</span><strong>{{ $pageTitle }}</strong></div>
             <div class="topbar__actions">
-                @if($showExamples)
+                @if(auth()->check())
+                    @include('partials.session-identity')
+                @elseif($showExamples)
                     <span class="demo-label"><span></span>Prévia interativa</span>
                 @elseif(app()->environment('homologation'))
                     <span class="demo-label"><span></span>Homologação</span>

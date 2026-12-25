@@ -147,6 +147,31 @@ class ScopedAccessTest extends PostgresTestCase
         $this->assertFalse(app(AccessControl::class)->permits($this->account('ana'), $family, 'attendance.manage'));
     }
 
+    public function test_header_shows_the_signed_in_account_and_updates_to_the_selected_context(): void
+    {
+        $header = 'aria-label="Conta e contexto atual"';
+        $this->get(route('design-system'))->assertOk()->assertDontSee($header, false);
+
+        $user = $this->account('ana');
+        $name = '<strong>'.e($user->name).'</strong>';
+        $this->actingAs($user)->get(route('access.contexts'))->assertOk()
+            ->assertSeeInOrder([$header, $name, '<span>Nenhum contexto selecionado</span>'], false);
+
+        $teaching = $this->context('ana');
+        $this->post(route('access.activate'), ['kind' => $teaching->kind, 'reference_id' => $teaching->id])
+            ->assertRedirect(route('home.work'));
+        $teachingLabel = '<span>'.e(app(AccessControl::class)->label($user, $teaching)).'</span>';
+        $this->get(route('home.work'))->assertOk()->assertSeeInOrder([$header, $name, $teachingLabel], false);
+        $this->get(route('access.contexts'))->assertOk()->assertSeeInOrder([$header, $name, $teachingLabel], false);
+
+        $family = $this->context('ana', 'lucas');
+        $this->post(route('access.activate'), ['kind' => $family->kind, 'reference_id' => $family->id])
+            ->assertRedirect(route('home.family'));
+        $familyLabel = '<span>Responsável por '.e($this->person('lucas')->name).'</span>';
+        $this->get(route('home.family'))->assertOk()->assertSeeInOrder([$header, $name, $familyLabel], false)
+            ->assertDontSee($teachingLabel, false);
+    }
+
     public function test_guardian_selects_each_child_independently_without_access_to_classmates(): void
     {
         $this->enter('bruno', 'lia');
