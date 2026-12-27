@@ -17,6 +17,7 @@ use App\Models\AccessAssignment;
 use App\Models\GuardianLink;
 use App\Models\User;
 use App\Organization\ResponsibilityAccess;
+use App\Organization\SecretaryDashboard;
 use App\Profiles\ProfilePages;
 use App\Representation\FamilyPower;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,7 +59,7 @@ final class CommunityHomeController extends Controller
         return view('home.family', $data + compact('dependents', 'nextEvent', 'timezone', 'orders', 'pendingAcknowledgements'));
     }
 
-    public function work(Request $request): View
+    public function work(Request $request, SecretaryDashboard $secretary): View
     {
         $data = $this->pages->data($request, 'Meu trabalho', 'work-home');
         $binding = $data['binding'];
@@ -74,6 +75,13 @@ final class CommunityHomeController extends Controller
             ->whereIn('status', [OrderStatus::Ready->value, OrderStatus::Partial->value])
             ->with(['beneficiary:id,name', 'requester:id,name'])->oldest('id')->limit(self::SUMMARY_LIMIT)->get() : null;
         $pendingAcknowledgements = $this->pendingAcknowledgements($actor, $context);
+        if ($binding->role === 'secretary' && ($unit = $binding->localUnit)) {
+            return view('home.secretary', $data + [
+                'unit' => $unit,
+                'secretarySections' => $secretary->sections($actor, $context, $binding, $unit),
+            ] + compact('deliveries', 'pendingAcknowledgements'));
+        }
+
         $canFollowUp = $this->access->permits($actor, $context, AbsenceFollowups::MANAGE);
         $canTrackAcknowledgements = $this->access->permits($actor, $context, AudienceResolver::PUBLISH);
         $canReviewCalendar = $this->calendar->reviewUnit($actor, $context) !== null;

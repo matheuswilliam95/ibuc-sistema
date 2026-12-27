@@ -10,9 +10,11 @@ use App\Models\Announcement;
 use App\Models\CalendarEvent;
 use App\Models\Classroom;
 use App\Models\GuardianLink;
+use App\Models\LocalUnit;
 use App\Models\MaterialOrder;
 use App\Models\MaterialVariant;
 use App\Models\User;
+use Database\Seeders\AccountEntryDemoSeeder;
 use Database\Seeders\AttendanceDemoSeeder;
 use Database\Seeders\MaterialDemoSeeder;
 use Illuminate\Support\Carbon;
@@ -159,7 +161,8 @@ class CommunityHomeTest extends PostgresTestCase
         $this->get(route('home.work'))->assertRedirect();
         $teacher = $this->assignment('ana');
         $this->staff($teacher);
-        $this->get(route('home.work'))->assertOk()->assertSee('Meu trabalho')->assertDontSee('Minha família')->assertDontSee('Pedidos a entregar');
+        $this->get(route('home.work'))->assertOk()->assertViewIs('home.work')
+            ->assertSee('Meu trabalho')->assertDontSee('Minha família')->assertDontSee('Pedidos a entregar');
         $this->get(route('home.family'))->assertForbidden();
         $this->get(route('profiles.collaborators.show', $teacher->id))->assertOk()->assertSee('Perfil do colaborador');
         $this->family('lucas', 'ana');
@@ -207,6 +210,55 @@ class CommunityHomeTest extends PostgresTestCase
         $this->get($link)->assertNotFound();
     }
 
+    public function test_secretary_dashboard_shows_authorized_destinations_in_the_active_unit(): void
+    {
+        $operator = User::where('email', AccountEntryDemoSeeder::OPERATOR_EMAIL)->sole();
+        $password = Str::random(28);
+        $operator->forceFill(['password' => $password])->save();
+        $this->post(route('accounts.authenticate'), ['email' => $operator->email, 'password' => $password])
+            ->assertRedirect(route('access.contexts'));
+        $assignment = AccessAssignment::where('user_id', $operator->id)->where('role', 'secretary')->sole();
+        $assignment->forceFill(['representation_designated_at' => null])->save();
+        $this->staff($assignment);
+
+        $region = ['region' => $assignment->region_id];
+        $scope = $region + ['unit' => $assignment->local_unit_id];
+        $neighbor = LocalUnit::where('region_id', $assignment->region_id)
+            ->where('id', '<>', $assignment->local_unit_id)->firstOrFail();
+        $home = $this->get(route('home.work', $region + ['unit' => $neighbor->id]))
+            ->assertOk()->assertViewIs('home.secretary')
+            ->assertSee('Atendimento às famílias')->assertSee('Rotina do núcleo')->assertSee('Consultas do núcleo')
+            ->assertDontSee('Representação familiar')->assertDontSee('Tesouraria')->assertDontSee('Aprovações pastorais');
+        $cards = collect($home->viewData('secretarySections'))->collapse()->pluck('url', 'title');
+        $this->assertSame([
+            'Fila de espera' => route('waitlist.queue', $scope),
+            'Solicitações de matrícula' => route('enrollment.staff.index', $region),
+            'Matrículas e histórico' => route('enrollment.staff.memberships', $region),
+            'Alunos' => route('profiles.students.index', $region),
+            'Convites às famílias' => route('accounts.invitations', $region),
+            'Agenda' => route('calendar.index'),
+            'Atender pedidos' => route('orders.fulfillment.index', $region),
+            'Pedidos de materiais' => route('orders.index', $region),
+            'Mural de avisos' => route('announcements.index', $region),
+            'Acervo privado' => route('library.index', $region),
+            'Turmas' => route('structure.classrooms', $scope),
+            'Ofertas de módulos' => route('structure.offerings', $scope),
+            'Currículo' => route('structure.curriculum', $scope),
+            'Equipe e acessos' => route('team.index', $scope),
+            'Informações do núcleo' => route('structure.units.show', $scope),
+        ], $cards->all());
+
+        $this->get($cards['Fila de espera'])->assertOk();
+        $this->get($cards['Solicitações de matrícula'])->assertOk();
+        $this->get($cards['Matrículas e histórico'])->assertOk();
+        $this->get(route('waitlist.queue', $region + ['unit' => $neighbor->id]))->assertNotFound();
+        $this->get(route('representation.review.index', $region))->assertForbidden();
+
+        $assignment->forceFill(['representation_designated_at' => now()])->save();
+        $this->get(route('home.work'))->assertOk()->assertSee('Representação familiar');
+        $this->get(route('representation.review.index', $region))->assertOk();
+    }
+
     public function test_secretary_finds_only_the_units_ready_orders_and_partial_delivery_updates_the_task(): void
     {
         $jardim = $this->requestMaterial('lia', 'JARDIM');
@@ -218,7 +270,9 @@ class CommunityHomeTest extends PostgresTestCase
         $this->release($ponte);
 
         $this->staff($secretary);
-        $this->get(route('home.work'))->assertOk()->assertSee('Pedidos a entregar')->assertDontSee($jardim->product)->assertDontSee($ponte->product);
+        $this->get(route('home.work'))->assertOk()->assertViewIs('home.secretary')->assertSee('Pedidos a entregar')
+            ->assertDontSee('Solicitações de matrícula')->assertDontSee('Convites às famílias')
+            ->assertDontSee($jardim->product)->assertDontSee($ponte->product);
         $this->release($jardim);
         $deliveryLink = route('orders.fulfillment.delivery.create', ['order' => $jardim->public_id, 'region' => $secretary->region_id]);
         $this->get(route('home.work'))->assertOk()->assertSee($jardim->product)->assertSee('2 unidades pendentes')->assertSee(e($deliveryLink), false)

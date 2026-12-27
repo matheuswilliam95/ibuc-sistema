@@ -28,6 +28,31 @@ A escolha de conta da T07 é um adaptador de demonstração por loopback, com op
 
 `Prepare` é repetível e não reativa contas desativadas, atribuições revogadas ou poderes familiares retirados. A T06 mantém seu seeder sem usuários; o novo `AccessDemoSeeder` acrescenta as contas fictícias e vínculos de avaliação. Não use esses seeders em produção.
 
+### Painel da Secretaria
+
+Ao ativar **Secretaria**, **Meu trabalho** abre os atalhos do núcleo da atribuição vigente.
+
+- **Atendimento às famílias** reúne fila de espera, solicitações de matrícula, matrículas e histórico, fichas de alunos e convites. **Representação familiar** aparece quando a Secretaria tem designação para conferir vínculos.
+- **Rotina do núcleo** abre agenda, atendimento de pedidos, solicitação de materiais, mural de avisos e acervo privado. A agenda permite criar eventos para o núcleo ou para turmas desse núcleo.
+- **Consultas do núcleo** abre turmas, ofertas de módulos, currículo, equipe e informações do núcleo.
+
+A fila de espera leva diretamente à lista de solicitações do núcleo. Matrículas e convites seguem as exigências do fluxo de contas. Os pedidos disponíveis para retirada e as entregas parciais aparecem em **Pedidos a entregar**.
+
+<details>
+<summary>Ilustrações do painel</summary>
+
+As duas ilustrações foram criadas com o ImageGen integrado e exportadas em WebP de 720 × 480. Os demais cartões reutilizam a arte do IBUC.
+
+[Convites](../../sistema/public/brand/secretaria/convites.webp)
+
+> Ilustração editorial para um card do aplicativo IBUC, no tema convites às famílias. Um envelope aberto com um cartão em branco e dois papéis menores em camadas. Guache fosco e recortes de papel, poucas formas, sombras suaves. Fundo marfim #F7F8F5, verde-floresta, sálvia e coral discreto. Composição horizontal 3:2 com os objetos centralizados e margens generosas. Sem texto, letras, pessoas, logotipos ou elementos de interface.
+
+[Entregas](../../sistema/public/brand/secretaria/entregas.webp)
+
+> Ilustração editorial para um card do aplicativo IBUC, no tema entrega de materiais didáticos. Uma caixa de papelão aberta com dois livros de estudo empilhados e uma pequena ficha de conferência com marca de concluído. Guache fosco e recortes de papel, poucas formas, sombras suaves. Fundo marfim #F7F8F5, verde-floresta, sálvia e ocre discreto. Composição horizontal 3:2, objetos centralizados e margens generosas. Sem texto, letras, pessoas, logotipos ou elementos de interface.
+
+</details>
+
 ## 2. Contrato de autorização
 
 Foi adotado RBAC com escopo e vínculo vigente. O papel permite uma ação; a atribuição limita os recursos; o contexto selecionado identifica em qual vínculo a conta está atuando. Cada operação consulta novamente a conta e o vínculo no banco.
