@@ -1,0 +1,59 @@
+.direct-enrollment-form {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.direct-enrollment-form__classroom {
+    grid-column: 1 / -1;
+}
+
+.direct-enrollment-form .waitlist-field-grid {
+    align-items: end;
+}
+
+.direct-enrollment-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.direct-enrollment-form__actions p {
+    color: var(--color-muted);
+    font-size: var(--font-size-sm);
+}
+
+.direct-enrollment-form__actions .button {
+    white-space: normal;
+}
+
+@media (min-width: 1050px) {
+    .direct-enrollment-form {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+
+    .direct-enrollment-form .waitlist-card {
+        --waitlist-section-padding: var(--space-5);
+    }
+
+    .direct-enrollment-form .waitlist-section-art {
+        --waitlist-art-size: 64px;
+    }
+
+    .direct-enrollment-form .waitlist-card--guardian {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+
+    .direct-enrollment-form__classroom {
+        grid-column: 1;
+        grid-row: 2;
+    }
+}
+
+@media (max-width: 620px) {
+    .direct-enrollment-form__actions .button {
+        width: 100%;
+    }
+}

@@ -6,15 +6,16 @@ use App\Access\AccessContext;
 use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Models\Classroom;
+use App\Models\DirectEnrollmentIntake;
 use App\Models\Enrollment;
 use App\Models\EnrollmentRequest;
+use App\Models\EnrollmentSignedDocument;
 use App\Models\LocalUnit;
 use App\Models\ModuleOffering;
 use App\Models\Person;
 use App\Models\UnitWaitlistEntry;
 use App\Models\User;
 use App\Representation\FamilyPower;
-use App\Waitlist\WaitlistStudents;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +29,7 @@ final class EnrollmentOperations
 
     public function __construct(
         private readonly EnrollmentAccess $access,
-        private readonly WaitlistStudents $waitlistStudents,
+        private readonly EnrollmentStudents $students,
         private readonly SignedEnrollmentDocuments $documents,
     ) {}
 
@@ -114,9 +115,9 @@ final class EnrollmentOperations
             if ($entry->enrollment()->exists()) {
                 return;
             }
-            $classroom = $this->access->waitlistClassrooms($unit->id)->findOrFail($classroomId);
+            $classroom = $this->access->intakeClassrooms($unit->id)->findOrFail($classroomId);
             $this->ensureOfferingAcceptsIntake($classroom->offering, now());
-            $student = $this->waitlistStudents->selection($unit, $entry, $personId);
+            $student = $this->students->selection($unit, $entry->details, $personId);
             $entry->fill(['prepared_classroom_id' => $classroom->id, 'prepared_person_id' => $student?->id,
                 'prepared_new_person' => $personId === 0]);
             if ($entry->isDirty()) {
@@ -140,24 +141,12 @@ final class EnrollmentOperations
                     throw ValidationException::withMessages(['preparation_version' => 'Confira a preparação atual antes de registrar a assinatura.']);
                 }
 
-                $classroom = $this->access->waitlistClassrooms($unit->id)->findOrFail($entry->prepared_classroom_id);
+                $classroom = $this->access->intakeClassrooms($unit->id)->findOrFail($entry->prepared_classroom_id);
                 $personId = $entry->prepared_person_id ?? ($entry->prepared_new_person ? 0 : null);
-                [$student, $guardian] = $this->waitlistStudents->prepare($actor, $unit, $entry, $personId);
-                $offering = $this->lockOfferings($unit->id, [$classroom->module_offering_id], demo: false)->get($classroom->module_offering_id);
-                $instant = now();
-                $this->ensureOfferingAcceptsIntake($offering, $instant);
-                $this->ensureNoOngoingEnrollment($student->id, $offering, $instant, 'classroom_id');
-                if (! $this->hasSpace($classroom, $offering, $instant)) {
-                    throw ValidationException::withMessages(['classroom_id' => EnrollmentRequest::WAITING_LABELS['capacity']]);
-                }
-
-                $stored = $this->documents->store($file, $unit->id);
-                $enrollment = $entry->enrollment()->create($this->enrollmentFields($classroom, $offering, $actor, $instant, 'FILA-'.$entry->id) + [
-                    'dependent_person_id' => $student->id, 'enrollment_demo' => false, 'intake_guardian_link_id' => $guardian->id,
-                    'signed_document_id' => $stored->id,
-                ]);
+                $enrollment = $entry->enrollment()->create($this->signedIntakeFields($actor, $unit, $classroom,
+                    $entry->details, $personId, 'FILA-'.$entry->id, $file, $stored));
                 if ($entry->contacted_at === null) {
-                    $entry->update(['contacted_at' => $instant]);
+                    $entry->update(['contacted_at' => $enrollment->approved_at]);
                 }
                 AuditTrail::record(AuditAction::WaitlistEntryEnrolled, $actor->id, $entry->id, $classroom, $context);
 
@@ -171,11 +160,112 @@ final class EnrollmentOperations
         }
     }
 
+    public function prepareDirectEnrollment(User $actor, AccessContext $context, array $details, array $placement, ?int $id = null): DirectEnrollmentIntake
+    {
+        return DB::transaction(function () use ($actor, $context, $details, $placement, $id) {
+            $unit = $this->lockIntakeUnit($actor, $context);
+            $draft = $id === null
+                ? DirectEnrollmentIntake::where('local_unit_id', $unit->id)->where('submission_key', $placement['submission_key'])->lockForUpdate()->first()
+                : $this->access->directIntakes($unit->id)->lockForUpdate()->findOrFail($id);
+            if ($draft?->expires_at?->isPast()) {
+                throw ValidationException::withMessages(['submission_key' => 'A preparação expirou. Confira os dados e salve uma nova ficha.']);
+            }
+            if ($draft && ($id === null || $draft->enrollment()->exists())) {
+                return $draft;
+            }
+            if ($draft && $draft->version !== (int) $placement['version']) {
+                throw ValidationException::withMessages(['version' => 'A ficha foi alterada. Reabra a preparação para conferir os dados atuais.']);
+            }
+
+            $classroom = $this->access->intakeClassrooms($unit->id)->findOrFail($placement['classroom_id']);
+            $offering = $classroom->offering;
+            $instant = now();
+            $this->ensureOfferingAcceptsIntake($offering, $instant);
+            $personId = isset($placement['person_id']) ? (int) $placement['person_id'] : null;
+            $student = $this->students->selection($unit, $details, $personId);
+            if ($student) {
+                $this->ensureNoOngoingEnrollment($student->id, $offering, $instant, 'classroom_id');
+            }
+            if (! $this->hasSpace($classroom, $offering, $instant)) {
+                throw ValidationException::withMessages(['classroom_id' => EnrollmentRequest::WAITING_LABELS['capacity']]);
+            }
+
+            $draft ??= new DirectEnrollmentIntake(['region_id' => $unit->region_id, 'local_unit_id' => $unit->id,
+                'submission_key' => $placement['submission_key'], 'version' => 0]);
+            $draft->fill(['classroom_id' => $classroom->id, 'student_id' => $student?->id,
+                'create_student' => $personId === 0, 'details' => $details]);
+            if ($draft->isDirty()) {
+                $draft->version++;
+                $draft->fill(['prepared_by' => $actor->id, 'expires_at' => $instant->copy()->addDays(DirectEnrollmentIntake::DRAFT_DAYS)])->save();
+                AuditTrail::record(AuditAction::DirectIntakePrepared, $actor->id, $draft->id, $classroom, $context);
+            }
+
+            return $draft;
+        }, 3);
+    }
+
+    public function confirmDirectEnrollment(User $actor, AccessContext $context, int $id, int $version, UploadedFile $file): Enrollment
+    {
+        $stored = null;
+        try {
+            return DB::transaction(function () use ($actor, $context, $id, $version, $file, &$stored) {
+                $unit = $this->lockIntakeUnit($actor, $context);
+                $draft = $this->access->directIntakes($unit->id)->lockForUpdate()->findOrFail($id);
+                if ($enrollment = $draft->enrollment) {
+                    return $enrollment;
+                }
+                if ($draft->version !== $version) {
+                    throw ValidationException::withMessages(['preparation_version' => 'Imprima e confira a ficha atual antes de registrar a assinatura.']);
+                }
+
+                $classroom = $this->access->intakeClassrooms($unit->id)->findOrFail($draft->classroom_id);
+                $personId = $draft->student_id ?? ($draft->create_student ? 0 : null);
+                $enrollment = $draft->enrollment()->create($this->signedIntakeFields($actor, $unit, $classroom,
+                    $draft->details, $personId, 'PRESENCIAL-'.$draft->id, $file, $stored));
+                $draft->update(['details' => null, 'expires_at' => null]);
+                AuditTrail::record(AuditAction::DirectEnrollmentConfirmed, $actor->id, $draft->id, $classroom, $context);
+
+                return $enrollment;
+            });
+        } catch (Throwable $failure) {
+            if ($stored) {
+                $this->documents->discard($stored);
+            }
+            throw $failure;
+        }
+    }
+
+    private function signedIntakeFields(User $actor, LocalUnit $unit, Classroom $classroom, array $details, ?int $personId,
+        string $reference, UploadedFile $file, ?EnrollmentSignedDocument &$stored): array
+    {
+        [$student, $guardian] = $this->students->prepare($actor, $unit, $details, $personId, $reference);
+        $offering = $this->lockOfferings($unit->id, [$classroom->module_offering_id], demo: false)->get($classroom->module_offering_id);
+        $instant = now();
+        $this->ensureOfferingAcceptsIntake($offering, $instant);
+        $this->ensureNoOngoingEnrollment($student->id, $offering, $instant, 'classroom_id');
+        if (! $this->hasSpace($classroom, $offering, $instant)) {
+            throw ValidationException::withMessages(['classroom_id' => EnrollmentRequest::WAITING_LABELS['capacity']]);
+        }
+
+        $stored = $this->documents->store($file, $unit->id);
+
+        return $this->enrollmentFields($classroom, $offering, $actor, $instant, $reference) + [
+            'dependent_person_id' => $student->id, 'enrollment_demo' => false, 'intake_guardian_link_id' => $guardian->id,
+            'signed_document_id' => $stored->id,
+        ];
+    }
+
+    private function lockIntakeUnit(User $actor, AccessContext $context): LocalUnit
+    {
+        $unitId = $this->access->secretary($actor, $context)->local_unit_id;
+
+        // Both intake routes serialize matching and creation of students within the unit.
+        return LocalUnit::whereKey($unitId)->lockForUpdate()->firstOrFail();
+    }
+
     private function lockWaitlistEntry(User $actor, AccessContext $context, LocalUnit $unit, int $entryId): UnitWaitlistEntry
     {
-        abort_unless($this->access->secretary($actor, $context)->local_unit_id === $unit->id, 404);
-        // Serialize matching students even when the family submitted separate entries for the same child.
-        LocalUnit::whereKey($unit->id)->lockForUpdate()->firstOrFail();
+        abort_unless($this->lockIntakeUnit($actor, $context)->id === $unit->id, 404);
 
         return UnitWaitlistEntry::whereRelation('waitlist', 'local_unit_id', $unit->id)
             ->unexpired()->lockForUpdate()->findOrFail($entryId);

@@ -6,6 +6,7 @@ use App\Access\AccessContext;
 use App\Access\AccessControl;
 use App\Models\AccessAssignment;
 use App\Models\Classroom;
+use App\Models\DirectEnrollmentIntake;
 use App\Models\Enrollment;
 use App\Models\EnrollmentRequest;
 use App\Models\GuardianLink;
@@ -45,9 +46,15 @@ final class EnrollmentAccess
         return Classroom::where('local_unit_id', $unitId)->whereHas('offering', fn (Builder $offering) => $offering->enrollmentDemo());
     }
 
-    public function waitlistClassrooms(int $unitId): Builder
+    public function intakeClassrooms(int $unitId): Builder
     {
         return Classroom::where('local_unit_id', $unitId)->whereRelation('offering', 'enrollment_demo', false);
+    }
+
+    public function directIntakes(int $unitId): Builder
+    {
+        return DirectEnrollmentIntake::where('local_unit_id', $unitId)
+            ->where(fn (Builder $intakes) => $intakes->pending()->orWhereHas('enrollment'));
     }
 
     public function requests(int $unitId): Builder

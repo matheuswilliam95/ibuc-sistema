@@ -44,6 +44,16 @@ As autorizações e ofertas habilitadas pertencem à demonstração local. Corte
 
 Os vínculos vigentes da matrícula servem à consulta de turma no perfil do aluno. [Perfis da T11](T11-PERFIS.md).
 
+## Matrícula presencial pela Secretaria
+
+Em **Meu trabalho → Nova matrícula**, a Secretaria abre o formulário do núcleo em que está atuando. Os cartões ilustrados separam **Dados do aluno**, **Dados do responsável legal** e **Turma do núcleo**. Informe nome e nascimento do aluno, nome, vínculo e telefone principal do responsável. O segundo telefone e o e-mail são opcionais e aparecem na ficha quando informados. Os telefones e o nascimento têm máscara e validação no servidor. Os dados de contato, identificação e turma bastam para preparar a ficha presencial.
+
+1. Selecione uma turma com oferta aberta e vaga. Se houver um cadastro do núcleo com o mesmo nome e data de nascimento, o formulário pede que a Secretaria confirme qual cadastro usar.
+2. Em **Salvar e abrir ficha para impressão**, imprima a ficha A4 Modelo 2 com o pedido de matrícula e o termo separado e facultativo de imagem e voz. Uma alteração nos dados ou na turma gera uma nova versão da ficha.
+3. Depois da assinatura em papel, abra **Registrar assinatura**. Confira o vínculo do responsável, a assinatura e a referência da ficha. Anexe a digitalização em PDF, JPG ou PNG de até 10 MB e use **Registrar assinatura e efetivar**. A vaga é conferida novamente, e a matrícula e o documento assinado aparecem em **Matrículas e histórico**.
+
+**Aguardando assinatura** reúne as preparações abertas do núcleo, disponíveis por sete dias. A preparação cifrada é descartada ao efetivar ou ao vencer. A matrícula efetivada mantém a origem presencial, o vínculo de contato e o documento assinado protegido. A família atende presencialmente e o cadastro segue direto para esse fluxo, sem pedido na fila de espera ou criação de conta para a criança. O prazo de guarda dos documentos de matrícula segue na D06.
+
 ## Lista de espera do núcleo
 
 Em **Organização → Núcleos → Abrir núcleo → Lista de espera**, a administração global e as direções autorizadas configuram a divulgação. **Salvar link fechado** reserva um endereço por núcleo. **Ver prévia do formulário** mostra a experiência das famílias com os campos desativados. Para abrir as inscrições, preencha a identificação da instituição responsável, o e-mail do núcleo para pedidos sobre os dados e o prazo de guarda. O formulário destaca esse e-mail para as famílias que querem retirar o nome da lista. Registre a confirmação da direção na tela. **Pausar inscrições** fecha o formulário e mantém o endereço para uma reabertura.

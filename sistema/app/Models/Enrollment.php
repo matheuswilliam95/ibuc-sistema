@@ -20,7 +20,7 @@ class Enrollment extends Model
     protected $fillable = ['dependent_person_id', 'classroom_id', 'module_offering_id', 'curriculum_module_id',
         'pedagogical_rule_id', 'rule_version', 'enrollment_request_id', 'previous_enrollment_id', 'approved_by',
         'approved_at', 'decision_reference', 'transfer_reason', 'starts_at', 'ends_at', 'enrollment_demo',
-        'waitlist_entry_id', 'intake_guardian_link_id', 'signed_document_id'];
+        'waitlist_entry_id', 'direct_intake_id', 'intake_guardian_link_id', 'signed_document_id'];
 
     protected function casts(): array
     {

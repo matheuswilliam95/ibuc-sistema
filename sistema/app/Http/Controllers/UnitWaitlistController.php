@@ -7,13 +7,13 @@ use App\Audit\AuditAction;
 use App\Audit\AuditTrail;
 use App\Enrollment\EnrollmentAccess;
 use App\Enrollment\EnrollmentOperations;
+use App\Enrollment\EnrollmentStudents;
 use App\Library\LibraryFormat;
 use App\Models\LocalUnit;
 use App\Models\UnitWaitlist;
 use App\Models\UnitWaitlistEntry;
 use App\Waitlist\UnitWaitlists;
 use App\Waitlist\WaitlistAccess;
-use App\Waitlist\WaitlistStudents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -89,7 +89,7 @@ final class UnitWaitlistController extends Controller
         return view('waitlist.show', $data + ['entry' => $record, 'details' => $record->details]);
     }
 
-    public function enrollmentForm(Request $request, int $unit, int $entry, EnrollmentAccess $enrollments, WaitlistStudents $students): View|RedirectResponse
+    public function enrollmentForm(Request $request, int $unit, int $entry, EnrollmentAccess $enrollments, EnrollmentStudents $students): View|RedirectResponse
     {
         $data = $this->data($request, $unit, 'Preparar matrícula', 'read');
         $list = $data['list'];
@@ -101,12 +101,12 @@ final class UnitWaitlistController extends Controller
 
         AuditTrail::record(AuditAction::WaitlistEntryViewed, $request->user()->id, $record->id, $data['unit'], $data['currentContext']);
         $instant = now();
-        $classrooms = $enrollments->waitlistClassrooms($unit)->with(['level', 'offering.module'])->orderBy('name')->orderBy('id')->get()
+        $classrooms = $enrollments->intakeClassrooms($unit)->with(['level', 'offering.module'])->orderBy('name')->orderBy('id')->get()
             ->filter(fn ($classroom) => $classroom->offering->enrollmentWaitingReason($instant) === null);
 
         return view('waitlist.enroll', $data + [
             'entry' => $record, 'details' => $record->details, 'classrooms' => $classrooms,
-            'matches' => $students->matches($data['unit'], $record),
+            'matches' => $students->matches($data['unit'], $record->details),
         ]);
     }
 
@@ -148,8 +148,10 @@ final class UnitWaitlistController extends Controller
 
         AuditTrail::record(AuditAction::WaitlistEnrollmentSheetViewed, $request->user()->id, $record->id, $classroom, $data['currentContext']);
 
-        return view('waitlist.enrollment-sheet', $data + [
-            'entry' => $record, 'classroom' => $classroom,
+        return view('enrollment.staff.sheet', $data + [
+            'classroom' => $classroom, 'reference' => 'Solicitação '.$record->id.' · Preparação '.$record->preparation_version,
+            'institution' => $list->controller_name ?: $data['unit']->name, 'privacyEmail' => $list->privacy_email,
+            'returnUrl' => route('waitlist.entries.signature.form', $route), 'returnLabel' => 'Voltar ao registro da assinatura',
             'details' => Arr::only($record->details, ['child_name', 'birth_date', 'guardian_name',
                 'guardian_relationship', 'guardian_phone', 'guardian_email']),
         ]);

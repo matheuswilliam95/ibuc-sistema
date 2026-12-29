@@ -26,6 +26,10 @@ final class SecretaryDashboard
 
         $sections = [
             'Atendimento às famílias' => [
+                $enrollments ? $this->card(
+                    'Nova matrícula', 'Cadastre o aluno, escolha a turma e imprima a ficha para assinatura.',
+                    'cadastros/edition.webp', route('enrollment.staff.direct.create', $region),
+                ) : null,
                 $this->waitlist->permissions($actor, $context, $unit)['read'] ? $this->card(
                     'Fila de espera', 'Acompanhe inscrições, registre contatos e prepare matrículas.',
                     'lista-de-espera/responsaveis.webp', route('waitlist.queue', $scope),

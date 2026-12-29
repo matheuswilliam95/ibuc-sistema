@@ -231,6 +231,7 @@ class CommunityHomeTest extends PostgresTestCase
             ->assertDontSee('Representação familiar')->assertDontSee('Tesouraria')->assertDontSee('Aprovações pastorais');
         $cards = collect($home->viewData('secretarySections'))->collapse()->pluck('url', 'title');
         $this->assertSame([
+            'Nova matrícula' => route('enrollment.staff.direct.create', $region),
             'Fila de espera' => route('waitlist.queue', $scope),
             'Solicitações de matrícula' => route('enrollment.staff.index', $region),
             'Matrículas e histórico' => route('enrollment.staff.memberships', $region),

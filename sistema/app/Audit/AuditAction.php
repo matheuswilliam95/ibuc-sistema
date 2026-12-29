@@ -53,6 +53,11 @@ enum AuditAction: string
     case WaitlistEnrollmentPrepared = 'unit_waitlist.prepare_enrollment';
     case WaitlistEnrollmentSheetViewed = 'unit_waitlist.view_enrollment_sheet';
     case WaitlistEntryEnrolled = 'unit_waitlist.enroll_entry';
+    case DirectIntakesViewed = 'enrollment.view_direct_intakes';
+    case DirectIntakeViewed = 'enrollment.view_direct_intake';
+    case DirectIntakePrepared = 'enrollment.prepare_direct_intake';
+    case DirectEnrollmentSheetViewed = 'enrollment.view_direct_sheet';
+    case DirectEnrollmentConfirmed = 'enrollment.confirm_direct_intake';
     case EnrollmentSignedDocumentOpened = 'enrollment.open_signed_document';
     case StudentProfileViewed = 'student_profile.view';
     case StudentProfileUpdated = 'student_profile.update';

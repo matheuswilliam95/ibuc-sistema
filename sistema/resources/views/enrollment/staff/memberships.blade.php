@@ -1,6 +1,10 @@
 @extends('layouts.structure')
 @section('structure-description', 'Consulte as turmas vigentes e os vínculos anteriores do '.$unit->name.'.')
 
+@section('structure-actions')
+    <x-ui.button :href="route('enrollment.staff.direct.create', ['region' => $region->id])" icon="plus">Nova matrícula</x-ui.button>
+@endsection
+
 @section('structure-content')
     @include('enrollment.partials.staff-nav')
     <div class="structure-records">

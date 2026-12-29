@@ -1,24 +1,21 @@
 <?php
 
-namespace App\Waitlist;
+namespace App\Enrollment;
 
 use App\Models\GuardianLink;
 use App\Models\LocalUnit;
 use App\Models\Person;
 use App\Models\StudentProfile;
-use App\Models\UnitWaitlistEntry;
 use App\Models\User;
 use App\Representation\FamilyPower;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
-final class WaitlistStudents
+final class EnrollmentStudents
 {
-    public function matches(LocalUnit $unit, UnitWaitlistEntry $entry): Collection
+    public function matches(LocalUnit $unit, array $details): Collection
     {
-        $details = $entry->details;
-
         return StudentProfile::query()->where('local_unit_id', $unit->id)
             ->whereHas('person', fn (Builder $person) => $person->whereRaw('lower(name) = lower(?)', [$details['child_name']]))
             ->with('person:id,name,reference')->get()
@@ -26,12 +23,12 @@ final class WaitlistStudents
             ->pluck('person')->values();
     }
 
-    public function selection(LocalUnit $unit, UnitWaitlistEntry $entry, ?int $personId): ?Person
+    public function selection(LocalUnit $unit, array $details, ?int $personId): ?Person
     {
         if ($personId === 0) {
             return null;
         }
-        $matches = $this->matches($unit, $entry);
+        $matches = $this->matches($unit, $details);
         if ($personId === null && $matches->isNotEmpty()) {
             throw ValidationException::withMessages(['person_id' => 'Confira o cadastro encontrado e escolha como prosseguir.']);
         }
@@ -43,11 +40,9 @@ final class WaitlistStudents
         return $selected;
     }
 
-    public function prepare(User $actor, LocalUnit $unit, UnitWaitlistEntry $entry, ?int $personId): array
+    public function prepare(User $actor, LocalUnit $unit, array $details, ?int $personId, string $reference): array
     {
-        $details = $entry->details;
-        $reference = 'FILA-'.$entry->id;
-        $selected = $this->selection($unit, $entry, $personId);
+        $selected = $this->selection($unit, $details, $personId);
 
         if ($selected) {
             $student = Person::whereKey($selected->id)->lockForUpdate()->firstOrFail();

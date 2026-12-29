@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\UnitWaitlist;
 use App\Models\UnitWaitlistEntry;
 use App\Profiles\ProfilePages;
+use App\Support\FamilyIntakeFields;
 use App\Waitlist\UnitWaitlists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ final class PublicWaitlistController extends Controller
         ]);
         $data = $input;
         if (is_string($data['birth_date'] ?? null)) {
-            $data['birth_date'] = preg_replace('/\A([0-9]{2})(\/?)([0-9]{2})\2([0-9]{4})\z/', '$4-$3-$1', $data['birth_date']);
+            $data['birth_date'] = FamilyIntakeFields::birthDate($data['birth_date']);
         }
         $today = now($list->localUnit->region->timezone)->toDateString();
         $validator = Validator::make($data, [
@@ -88,7 +89,7 @@ final class PublicWaitlistController extends Controller
                 if (! isset($input[$field]) || $validator->errors()->has($field)) {
                     continue;
                 }
-                $phone = $this->phone($input[$field]);
+                $phone = FamilyIntakeFields::phone($input[$field]);
                 if ($phone === null) {
                     $validator->errors()->add($field, $error);
                 } else {
@@ -123,18 +124,5 @@ final class PublicWaitlistController extends Controller
     private function openList(string $token): UnitWaitlist
     {
         return UnitWaitlist::where('public_token', $token)->where('is_open', true)->with('localUnit.region')->firstOrFail();
-    }
-
-    private function phone(string $input): ?string
-    {
-        $compact = preg_replace('/[(). -]/', '', $input);
-        $phone = match (true) {
-            preg_match('/\A[1-9]\d{9,10}\z/', $compact) === 1 => '+55'.$compact,
-            preg_match('/\A55[1-9]\d{9,10}\z/', $compact) === 1 => '+'.$compact,
-            default => $compact,
-        };
-        $pattern = str_starts_with($phone, '+55') ? '/\A\+55[1-9]\d{9,10}\z/' : '/\A\+[1-9]\d{9,14}\z/';
-
-        return preg_match($pattern, $phone) === 1 ? $phone : null;
     }
 }

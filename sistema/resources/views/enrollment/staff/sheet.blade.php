@@ -8,17 +8,18 @@
 </head>
 <body class="waitlist-sheet-page">
     @php
-        $institution = $list->controller_name ?: $unit->name;
         $relationship = \App\Models\UnitWaitlistEntry::RELATIONSHIPS[$details['guardian_relationship']] ?? 'Responsável legal';
-        $reference = 'Solicitação '.$entry->id.' · Preparação '.$entry->preparation_version.' · Modelo 2';
+        $reference .= ' · Modelo 2';
         $offering = $classroom->offering;
-        $returnUrl = route('waitlist.entries.signature.form', ['entry' => $entry->id] + $listRoute);
     @endphp
 
     <main class="waitlist-sheet-pages">
         <div class="account-actions waitlist-sheet-toolbar">
-            <x-ui.button :href="$returnUrl" icon="arrow-left" variant="secondary">Voltar ao registro da assinatura</x-ui.button>
             <x-ui.button type="button" icon="book" data-print-document>Imprimir ficha e termo</x-ui.button>
+            <x-ui.button :href="$returnUrl" icon="check" variant="secondary">{{ $returnLabel }}</x-ui.button>
+            @isset($editUrl)
+                <x-ui.button :href="$editUrl" icon="text" variant="ghost">Revisar dados</x-ui.button>
+            @endisset
             <noscript>Use o comando de impressão do navegador.</noscript>
         </div>
 
@@ -42,6 +43,9 @@
                     <div><dt>Vínculo</dt><dd>{{ $relationship }}</dd></div>
                     <div><dt>Telefone principal</dt><dd>{{ $details['guardian_phone'] }}</dd></div>
                     <div><dt>E-mail</dt><dd>{{ $details['guardian_email'] ?? 'Não informado' }}</dd></div>
+                    @if(! empty($details['guardian_additional_phone']))
+                        <div><dt>Segundo telefone</dt><dd>{{ $details['guardian_additional_phone'] }}</dd></div>
+                    @endif
                 </dl>
             </section>
 
@@ -61,8 +65,8 @@
                 <p class="waitlist-sheet-text">Comprometo-me a acompanhar a programação da turma, manter os contatos atualizados e informar à Secretaria ausências ou mudanças na representação da criança ou do adolescente.</p>
                 <p class="waitlist-sheet-text">Estou ciente de que {{ $institution }} usa os dados necessários para conferir o vínculo do responsável, registrar a matrícula, organizar a turma e acompanhar as atividades, a frequência e a comunicação com a família. O acesso é limitado à equipe autorizada de acordo com sua função.</p>
                 <p class="waitlist-sheet-text">Para consultar ou corrigir os dados e exercer os demais direitos de privacidade, fale com
-                    @if($list->privacy_email)
-                        a Secretaria pelo e-mail <span class="waitlist-sheet-email">{{ $list->privacy_email }}.</span>
+                    @if($privacyEmail)
+                        a Secretaria pelo e-mail <span class="waitlist-sheet-email">{{ $privacyEmail }}.</span>
                     @else
                         a Secretaria.
                     @endif
@@ -165,8 +169,8 @@
             <section class="waitlist-sheet-section" aria-labelledby="image-signature-title">
                 <h3 id="image-signature-title">Confirmação do responsável</h3>
                 <p class="waitlist-sheet-text">Declaro que posso decidir pelo aluno. Autorizo apenas as opções preenchidas e marcadas em “Autorizo”, nas datas indicadas. O IBUC respeita a recusa do aluno. Outras pessoas podem copiar o conteúdo publicado em páginas abertas. Posso retirar a autorização a qualquer momento, sem custo, e pedir a retirada do conteúdo dos canais do IBUC. Para isso, falo com
-                    @if($list->privacy_email)
-                        a Secretaria pelo e-mail <span class="waitlist-sheet-email">{{ $list->privacy_email }}.</span>
+                    @if($privacyEmail)
+                        a Secretaria pelo e-mail <span class="waitlist-sheet-email">{{ $privacyEmail }}.</span>
                     @else
                         a Secretaria.
                     @endif
